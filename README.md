@@ -91,6 +91,11 @@ No GitHub Actions workflows are included. CI is intentionally not used for this 
 
 ## Version history
 
+### 0.3.13 — Transparent official logo
+
+- Replaced the official artwork and extension icon with the transparent-background variant.
+- No functional changes or additional permissions.
+
 ### 0.3.12 — Official branding
 
 - Adopted the official AgentMason logo in the repository and Chrome extension.
