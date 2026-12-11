@@ -1,0 +1,32 @@
+{
+  "manifest_version": 3,
+  "name": "AgentMason",
+  "version": "0.3.11",
+  "description": "Local conversation monitoring with optional signal-gated continuation and read-only GitHub status checks.",
+  "minimum_chrome_version": "120",
+  "permissions": [
+    "storage",
+    "tabs",
+    "alarms",
+    "scripting",
+    "notifications",
+    "clipboardWrite"
+  ],
+  "host_permissions": [
+    "https://chatgpt.com/*"
+  ],
+  "optional_host_permissions": [
+    "https://api.github.com/*"
+  ],
+  "background": {
+    "service_worker": "worker.js",
+    "type": "module"
+  },
+  "action": {
+    "default_title": "AgentMason",
+    "default_icon": "icon.png"
+  },
+  "icons": {
+    "128": "icon.png"
+  }
+}

@@ -1,0 +1,37 @@
+"""Read-only dashboard rendering test, using mocked Chrome list and local files."""
+from pathlib import Path
+from playwright.sync_api import sync_playwright
+import json
+root = Path(__file__).resolve().parents[1]
+mock = r'''(() => {
+const url = (project, slug, id) => `https://chatgpt.com/g/${project}-${slug}/c/${id}`;
+const q=url('g-p-abc','example-alpha','one'), m=url('g-p-def','example-beta','two');
+const config = (name,packageId,repo) => ({name,packageId,autoContinue:true,github:{repo}});
+window.mockSnapshot={language:'sk',theme:'system',hasToken:true,history:[],profiles:[{name:'Example Alpha',project:'g-p-abc',github:{repo:'fixture/alpha'}},{name:'Example Beta',project:'g-p-def',github:{repo:'fixture/beta'}}],agents:[{id:'a',key:'https://chatgpt.com/c/one',url:q,tabId:1,config:config('A03','EX-085','fixture/alpha'),state:'WAITING',mode:'running',cycles:11},{id:'b',key:'https://chatgpt.com/c/two',url:m,tabId:2,config:config('A04','QA-004','fixture/beta'),state:'STOPPED',mode:'stopped',cycles:1}],tabs:[{id:1,title:'Dokončenie EX-085',url:q},{id:2,title:'Prevzatie QA-004',url:m}]};
+let stored={}; window.mockRefresh=null;
+window.chrome={runtime:{sendMessage:async m=>{if(m.type!=='list')throw Error('Unexpected non-read-only request');return {ok:true,data:structuredClone(window.mockSnapshot)}}},storage:{local:{get:async k=>({[k]:stored[k]}),set:async data=>Object.assign(stored,data)},onChanged:{addListener:fn=>{window.mockRefresh=()=>fn({watchdog:{}},'local')}}}};
+})();'''
+with sync_playwright() as p:
+    browser=p.chromium.launch(executable_path='/usr/bin/chromium',headless=True,args=['--no-sandbox','--allow-file-access-from-files'])
+    page=browser.new_page(viewport={'width':1500,'height':900})
+    errors=[]
+    page.on('pageerror',lambda e: errors.append(str(e)))
+    page.add_init_script(mock)
+    page.goto((root/'dashboard.html').as_uri())
+    page.locator('#rows tr').first.wait_for()
+    assert page.locator('#rows tr .conversation-name strong').all_text_contents()==['Dokončenie EX-085','Prevzatie QA-004']
+    assert page.locator('#rows tr .conversation-name small:first-of-type').all_text_contents()==['EX-085 · A03 · Example Alpha','QA-004 · A04 · Example Beta']
+    print('PASS: titles and project/role/package metadata rendered in two separate rows')
+    page.evaluate("mockSnapshot.tabs[0].title='Nový názov EX-085'; mockRefresh()")
+    page.get_by_text('Nový názov EX-085',exact=True).wait_for()
+    print('PASS: title changes on refresh')
+    page.evaluate('mockSnapshot.tabs.shift(); mockRefresh()')
+    page.wait_for_timeout(300)
+    assert page.locator('#rows tr .conversation-name strong').first.inner_text()=='Nový názov EX-085'
+    assert '11' in page.locator('#rows tr').first.inner_text()
+    print('PASS: closed tab retains title and cycles')
+    page.evaluate("mockSnapshot.language='en'; mockRefresh()")
+    page.get_by_text('Conversation / package',exact=True).wait_for()
+    print('PASS: English localization')
+    assert not errors, errors
+    browser.close()

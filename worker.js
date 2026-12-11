@@ -1,0 +1,75 @@
+import {chatKey,config,newAgent,transition,advance,reserveSignal,settleSignal,upgradeAgent,isGithubStopped,canReopen,reopenAgent} from './core.js';
+import {githubClient,checkGithub,readProfileDocument} from './github.js';
+import {profile,discover,packageKey} from './profiles.js';
+import {probePage} from './probe.js';
+import {registerNewAgents} from './registration.js';
+const KEY='watchdog', ALARM='watchdog-tick';
+let queue=Promise.resolve();
+const serial=fn=>{const p=queue.then(fn);queue=p.catch(()=>{});return p;};
+const load=async()=>{const s={agents:[],history:[],language:'sk',theme:'system',token:'',profiles:[],registrationExcluded:[],registrationErrors:{},...(await chrome.storage.local.get(KEY))[KEY]};let changed=false;
+ s.agents=s.agents.map(a=>{const b=upgradeAgent(a);if(b!==a){changed=true;log(s,b,b.reason||'SIGNAL_MODE_MIGRATED');}return b;});
+ s.profiles=s.profiles.map(p=>{if(typeof p.defaults?.autoContinue==='boolean')return p;changed=true;return {...p,defaults:{...p.defaults,autoContinue:true}};});
+ if(changed)await save(s);return s;};
+const save=s=>chrome.storage.local.set({[KEY]:s});
+const log=(s,a,event)=>{s.history.unshift({at:Date.now(),agent:a?.config.name||'',packageId:a?.config.packageId||'',event});};
+async function alarm(){if(!await chrome.alarms.get(ALARM))await chrome.alarms.create(ALARM,{periodInMinutes:0.5});}
+async function tabs(){return chrome.tabs.query({url:'https://chatgpt.com/*'});}
+function match(a,ts){return ts.find(t=>t.id===a.tabId&&chatKey(t.url)===a.key)||ts.find(t=>chatKey(t.url)===a.key);}
+async function inspect(t,a){if(!t||t.discarded||t.status==='loading')return {kind:'missing'};try{const [r]=await chrome.scripting.executeScript({target:{tabId:t.id},func:probePage,args:[{signal:!!a.config.autoContinue}]});return r?.result||{kind:'unknown'};}catch{return {kind:'unknown',reason:'PROBE_FAILED'};}}
+function notify(a){const msg=`${a.config.packageId} · ${a.state} · ${a.reason}`;chrome.notifications.create('aw-'+a.id,{type:'basic',iconUrl:'icon.png',title:a.config.name,message:msg}).catch(()=>{});}
+async function dispatch(a){
+  try{const t=await chrome.tabs.get(a.tabId);if(t.discarded||t.status==='loading'||chatKey(t.url)!==a.key)return {reason:'TAB_CHANGED'};
+    const [r]=await chrome.scripting.executeScript({target:{tabId:t.id},func:probePage,args:[{action:'send',key:a.key,signalId:a.dispatch.signalId,prompt:a.config.prompt}]});
+    return r?.result||{reason:'SEND_UNCERTAIN'};
+  }catch{return {reason:'SEND_UNCERTAIN'};}
+}
+async function tick(s,force=false){
+ const ts=await tabs(),get=githubClient(s.token);
+ // Existing 30-second alarm also discovers new conversations. No extra permissions.
+ try{await registerNewAgents(s,ts,get,{readTabs:tabs,log});}catch{log(s,null,'AUTO_DISCOVERY_ERROR: SCAN_FAILED');}
+ // Poll only agents stopped by GitHub; never poll manual stops or pauses for reopening.
+ const due=a=>force||Date.now()-a.lastCheck>=a.config.interval*1000;
+ const checked=new Set();
+ s.agents=await Promise.all(s.agents.map(async a=>{
+   if(!isGithubStopped(a)||!due(a))return a;
+   const gh=await checkGithub(a,get);checked.add(a.id);
+   return {...a,lastCheck:Date.now(),githubState:gh};
+ }));
+ const conflict=(a,b)=>a.id!==b.id&&(a.key===b.key||(packageKey(a.config)&&packageKey(a.config)===packageKey(b.config)));
+ const reopenable=s.agents.filter(a=>checked.has(a.id)&&canReopen(a,a.githubState));
+ const competing=s.agents.filter(a=>a.mode==='running'||isGithubStopped(a));
+ s.agents=s.agents.map(a=>{
+   if(!reopenable.includes(a)||competing.some(b=>conflict(a,b)))return a;
+   const b=reopenAgent(a,a.githubState);log(s,b,'AUTO_REOPENED');return b;
+ });
+ const running=s.agents.filter(a=>a.mode==='running');
+ const duplicate=a=>running.some(b=>conflict(a,b));
+ const updates=await Promise.all(s.agents.map(async a=>{
+   if(a.mode!=='running'||(!force&&Date.now()-a.lastCheck<a.config.interval*1000))return a;
+   if(a.config.autoContinue&&duplicate(a))return {...a,mode:'paused',state:'PAUSED',reason:'DUPLICATE_PACKAGE',lastActivity:Date.now()};
+   const t=match(a,ts),b={...a,tabId:t?.id??null,url:t?.url??a.url};
+   const [probe,gh]=await Promise.all([inspect(t,b),checkGithub(b,get)]);return advance(b,probe,gh);
+ }));
+ for(let i=0;i<updates.length;i++){const a=s.agents[i],b=updates[i];if(a.state!==b.state||a.reason!==b.reason||a.cycles!==b.cycles){log(s,b,`${b.state}: ${b.reason}`);if(['PAUSED','STOPPED'].includes(b.state)||(b.state==='READY'&&!b.config.autoContinue)||(b.state==='WAITING'&&b.reason.startsWith('SIGNAL_')))notify(b);}}
+ s.agents=updates;
+ const reserved=[];
+ for(let i=0;i<s.agents.length;i++){
+   const a=s.agents[i];if(a.mode==='running'&&a.state==='READY'&&a.config.autoContinue){
+     const b=reserveSignal(a);s.agents[i]=b;reserved.push({i,b});log(s,b,'SIGNAL_RESERVED');
+   }
+ }
+ // Store all reservations before dispatch; restart recovery never replays them.
+ await save(s);
+ if(!reserved.length)return;
+ const results=await Promise.all(reserved.map(async ({i,b})=>({i,b,result:await dispatch(b)})));
+ for(const {i,b,result} of results){const after=settleSignal(b,result);s.agents[i]=after;log(s,after,result.kind==='sent'?'SIGNAL_SENT':`${after.state}: ${after.reason}`);if(after.mode!=='running')notify(after);}
+ await save(s);
+}
+async function handle(m){const s=await load();const a=s.agents.find(x=>x.id===m.id);const requireAgent=()=>{if(!a)throw Error('Agent not found');};switch(m.type){case 'list':return {...s,token:undefined,hasToken:!!s.token,tabs:(await tabs()).filter(t=>chatKey(t.url)).map(t=>({id:t.id,title:t.title,url:t.url}))};case 'profileSave':{const p=profile(m.profile);s.profiles=s.profiles.filter(x=>x.id!==p.id);s.profiles.push(p);break;}case 'profileRemove':s.profiles=s.profiles.filter(x=>x.id!==m.profileId);delete s.registrationErrors[m.profileId];break;case 'discover':case 'bulkAdd':{const p=s.profiles.find(x=>x.id===m.profileId);if(!p)throw Error('Profile not found');const doc=await readProfileDocument(p,githubClient(s.token));const results=discover(await tabs(),s.agents,p,doc);if(m.type==='discover')return results;const selected=new Set(m.tabIds||[]);let count=0;for(const r of results){if(r.reason||!selected.has(r.tabId))continue;const t=await chrome.tabs.get(r.tabId).catch(()=>null);if(!t||chatKey(t.url)!==r.key||s.agents.some(x=>x.key===r.key||packageKey(x.config)===packageKey(r.config)))continue;const b=newAgent(t.url,t.id,r.config);s.agents.push(b);s.registrationExcluded=s.registrationExcluded.filter(k=>k!==b.key);log(s,b,'AUTO_CONFIGURED');count++;}await save(s);return {count};}case 'add':{const t=await chrome.tabs.get(m.tabId);const key=chatKey(t.url);if(!key||s.agents.some(x=>x.key===key))throw Error('Invalid or already tracked conversation');const b=newAgent(t.url,t.id,m.config);s.agents.push(b);s.registrationExcluded=s.registrationExcluded.filter(k=>k!==b.key);log(s,b,'ADDED');break;}case 'edit':requireAgent();a.config=config(m.config);a.readySignal=null;a.readySince=null;a.lastCheck=0;a.pending=false;if(a.mode==='running')a.state='CHECKING';log(s,a,'CONFIG_UPDATED');break;case 'remove':requireAgent();s.registrationExcluded=[...new Set([...s.registrationExcluded,a.key])];s.agents=s.agents.filter(x=>x.id!==a.id);log(s,a,'REMOVED');break;case 'action':requireAgent();Object.assign(a,transition(a,m.action));log(s,a,m.action);break;case 'all':if(!['start','pause','resume','stop'].includes(m.action))throw Error('Invalid action');s.agents=s.agents.map(x=>((m.action==='resume'&&x.mode==='paused')||(m.action==='start'&&x.mode==='stopped')||(m.action==='pause'&&x.mode==='running')||(m.action==='stop'&&(x.mode!=='stopped'||isGithubStopped(x))))?transition(x,m.action):x);log(s,null,'ALL '+m.action);break;case 'settings':if(['sk','en'].includes(m.language))s.language=m.language;if(['system','light','dark'].includes(m.theme))s.theme=m.theme;if(typeof m.token==='string')s.token=m.token.trim();break;case 'open':requireAgent();{const t=match(a,await tabs());if(t){await chrome.tabs.update(t.id,{active:true});await chrome.windows.update(t.windowId,{focused:true});}else await chrome.tabs.create({url:a.url});return true;}case 'prepare':requireAgent();{await tick(s,true);const b=s.agents.find(x=>x.id===m.id);Object.assign(b,transition(b,'prepare'));log(s,b,'USER_REVIEW');await save(s);return {prompt:b.config.prompt};}case 'check':await tick(s,true);return true;case 'clearHistory':s.history=[];break;default:throw Error('Unknown command');}await save(s);return true;}
+chrome.runtime.onMessage.addListener((m,sender,respond)=>{if(sender.id!==chrome.runtime.id||!sender.url?.startsWith(chrome.runtime.getURL('')))return false;serial(()=>handle(m)).then(data=>respond({ok:true,data}),e=>respond({ok:false,error:String(e.message)}));return true;});
+chrome.alarms.onAlarm.addListener(a=>{if(a.name===ALARM)serial(async()=>tick(await load())).catch(console.error);});
+chrome.runtime.onInstalled.addListener(()=>{chrome.storage.local.setAccessLevel({accessLevel:'TRUSTED_CONTEXTS'}).catch(()=>{});alarm().catch(console.error);});
+chrome.runtime.onStartup.addListener(()=>{alarm().catch(console.error);serial(async()=>tick(await load(),true)).catch(console.error);});
+chrome.action.onClicked.addListener(()=>chrome.tabs.create({url:chrome.runtime.getURL('dashboard.html')}));
+chrome.notifications.onClicked.addListener(()=>chrome.tabs.create({url:chrome.runtime.getURL('dashboard.html')}));
+alarm().catch(console.error);

@@ -1,0 +1,113 @@
+import {TEST_PROFILE as PROFILE_TEMPLATE} from './fixture-profile.js';
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {newAgent,transition,advance,reserveSignal} from '../core.js';
+import {profile} from '../profiles.js';
+const copy=x=>structuredClone(x);
+const agents=Array.from({length:15},(_,i)=>transition(newAgent(`https://chatgpt.com/c/fixture-${i}`,i+1,{autoContinue:true,delay:0,packageId:`EX-${i}`,github:{enabled:true,repo:'fixture/repo',issue:String(i+1)}},1),'start',2));
+let store={watchdog:{agents,history:[],language:'sk',theme:'system',token:'test-token',profiles:[]}};
+const tabs=agents.map(a=>({id:a.tabId,url:a.url,title:a.config.packageId,status:'complete'}));
+const probes=new Map(tabs.map(t=>[t.id,{kind:'idle',signalId:'signal-'+t.id}]));
+const submitted=[];let listener,alarmListener;
+const issueOverrides=new Map();
+const event=()=>({addListener(){}});
+globalThis.chrome={
+ storage:{local:{get:async k=>({[k]:copy(store[k])}),set:async o=>{Object.assign(store,copy(o));},setAccessLevel:async()=>{}}},
+ tabs:{query:async()=>copy(tabs),get:async id=>copy(tabs.find(t=>t.id===id))},
+ alarms:{get:async()=>({name:'watchdog-tick'}),create:async()=>{},onAlarm:{addListener:fn=>{alarmListener=fn;}}},
+ notifications:{create:async()=>{},onClicked:event()},
+ runtime:{id:'fixture',getURL:path=>'chrome-extension://fixture/'+path,onMessage:{addListener:fn=>{listener=fn;}},onInstalled:event(),onStartup:event()},
+ action:{onClicked:event()},
+ scripting:{executeScript:async ({target,args})=>{
+   const request=args[0],id=target.tabId;
+   if(request.action==='send'){
+     const persisted=store.watchdog.agents.find(a=>a.tabId===id);
+     assert.equal(persisted.state,'SENDING');assert.equal(persisted.dispatch.signalId,request.signalId);assert.ok(persisted.consumedSignals.includes(request.signalId));
+     submitted.push(id);return [{result:id===4?{kind:'not_sent',reason:'SEND_UNCERTAIN'}:{kind:'sent'}}];
+   }
+   return [{result:copy(probes.get(id))}];
+ }},
+};
+globalThis.fetch=async (url,options)=>{
+ assert.equal(options.method,'GET');assert.ok(url.startsWith('https://api.github.com/'));
+ if(url.includes('/contents/'))return {ok:true,json:async()=>({type:'file',encoding:'base64',content:Buffer.from(JSON.stringify({tasks:[{id:'EX-085',role:'A03',issue:85,status:'ACTIVE',dependencies:[]}]})).toString('base64')})};
+ const id=Number(url.split('/').at(-1));
+ return {ok:true,json:async()=>issueOverrides.get(id)??({state:id===3?'closed':'open',labels:id===2?[{name:'WAITING'}]:[{name:'ACTIVE'}]})};
+};
+await import('../worker.js');
+const rpc=(type,extra={})=>new Promise((resolve,reject)=>listener({type,...extra},{id:'fixture',url:'chrome-extension://fixture/dashboard.html'},r=>r.ok?resolve(r.data):reject(Error(r.error))));
+test('worker persists 15-agent independent reservations; GitHub wait/stop and missing marker do not send',async()=>{
+ probes.set(5,{kind:'idle'});probes.set(6,{kind:'busy'});probes.set(7,{kind:'blocked',reason:'UI_ALERT'});
+ await rpc('check');assert.equal(submitted.length,10);assert.ok(![2,3,5,6,7].some(i=>submitted.includes(i)));const s=await rpc('list');assert.equal(s.hasToken,true);assert.equal(s.token,undefined);assert.equal(s.agents.find(a=>a.tabId===2).state,'WAITING');assert.equal(s.agents.find(a=>a.tabId===3).state,'STOPPED');assert.equal(s.agents.find(a=>a.tabId===4).state,'PAUSED');assert.equal(s.agents.find(a=>a.tabId===5).reason,'SIGNAL_MISSING');assert.equal(s.agents.find(a=>a.tabId===6).state,'GENERATING');assert.equal(s.agents.find(a=>a.tabId===7).state,'PAUSED');assert.equal(s.agents.reduce((n,a)=>n+a.cycles,0),9);
+ await rpc('check');assert.equal(submitted.length,10); // same markers never replay
+ probes.set(1,{kind:'idle',signalId:'new-signal'});await rpc('check');assert.equal(submitted.filter(i=>i===1).length,2);
+});
+test('worker recovers persisted uncertain dispatch without replay',async()=>{
+ const a=store.watchdog.agents.find(a=>a.tabId===1);const ready=advance(a,{kind:'idle',signalId:'restart-signal'},{kind:'ready',status:'ACTIVE'},Date.now());Object.assign(a,reserveSignal(ready));probes.set(1,{kind:'idle',signalId:'restart-signal'});
+ const previous=submitted.length;const s=await rpc('list');const restored=s.agents.find(a=>a.tabId===1);assert.equal(restored.reason,'SEND_UNCERTAIN_RESTART');assert.equal(restored.mode,'paused');assert.ok(restored.consumedSignals.includes('restart-signal'));await rpc('action',{id:restored.id,action:'resume'});await rpc('check');assert.equal(submitted.length,previous);
+});
+
+test('worker discovers a newly titled conversation, preserves signal gating and manual removal',async()=>{
+ const p=profile({...PROFILE_TEMPLATE,project:'g-p-fixture',autoRegister:true,autoStart:true,github:{...PROFILE_TEMPLATE.github,repo:'fixture/auto'}});
+ await rpc('profileSave',{profile:p});
+ const t={id:100,title:'ChatGPT',url:'https://chatgpt.com/g/g-p-fixture-project/c/new-chat',status:'complete'};
+ tabs.push(t);probes.set(t.id,{kind:'idle',signalReason:'SIGNAL_MISSING'});
+ await rpc('check');assert.ok(!store.watchdog.agents.some(a=>a.tabId===100));
+ t.title='Prevezmi EX-085';await rpc('check');
+ const a=store.watchdog.agents.find(a=>a.tabId===100);assert.ok(a);assert.equal(a.mode,'running');assert.equal(a.reason,'SIGNAL_MISSING');assert.equal(a.cycles,0);assert.ok(!submitted.includes(100));
+ await rpc('action',{id:a.id,action:'stop'});await rpc('check');assert.equal(store.watchdog.agents.find(x=>x.id===a.id).mode,'stopped');
+ await rpc('remove',{id:a.id});await rpc('check');assert.ok(!store.watchdog.agents.some(x=>x.tabId===100));
+ assert.ok(store.watchdog.registrationExcluded.includes(a.key));assert.ok(!submitted.includes(100));
+});
+
+function fixtureAgent(id,{pkg=`QA-${id}`,status='REVIEW',mode='running',reason='',marker='prior-'+id,issue=id}={}){
+ const t={id,url:`https://chatgpt.com/c/reopen-${id}`,title:pkg,status:'complete'};tabs.push(t);probes.set(id,{kind:'idle',signalId:marker});
+ issueOverrides.set(issue,{state:'open',labels:[{name:status}]});
+ const a={...transition(newAgent(t.url,t.id,{autoContinue:true,delay:0,packageId:pkg,github:{enabled:true,repo:'fixture/reopen',issue:String(issue)}},1),'start',2),mode,state:mode==='stopped'?'STOPPED':mode==='paused'?'PAUSED':'CHECKING',reason,cycles:3,lastSent:100};
+ store.watchdog.agents.push(a);return a;
+}
+const stateOf=a=>store.watchdog.agents.find(x=>x.id===a.id);
+const mark=(a,label)=>issueOverrides.set(Number(a.config.github.issue),{state:'open',labels:[{name:label}]});
+test('worker polls GitHub-stopped packages and resumes without replaying prior marker or resetting cycles',async()=>{
+ const a=fixtureAgent(501);await rpc('check');assert.equal(stateOf(a).reason,'GH_STOP');assert.equal(stateOf(a).stopSignalId,'prior-501');
+ mark(a,'WAITING');await rpc('check');assert.equal(stateOf(a).mode,'stopped');mark(a,'ACTIVE');await rpc('check');
+ assert.equal(stateOf(a).mode,'running');assert.equal(stateOf(a).reason,'SIGNAL_BEFORE_REOPEN');assert.equal(stateOf(a).cycles,3);assert.equal(stateOf(a).lastSent,100);assert.ok(!submitted.includes(501));
+ assert.ok(store.watchdog.history.some(h=>h.packageId===a.config.packageId&&h.event==='AUTO_REOPENED'));
+ probes.set(501,{kind:'idle',signalId:'fresh-501'});await rpc('check');assert.equal(submitted.filter(i=>i===501).length,1);assert.equal(stateOf(a).cycles,4);await rpc('check');assert.equal(submitted.filter(i=>i===501).length,1);
+});
+test('worker restores legacy stopped entries while rejecting ambiguous old marker',async()=>{
+ const a=fixtureAgent(502,{status:'ACTIVE',mode:'stopped',reason:'GH_STOP'});await rpc('check');assert.equal(stateOf(a).reason,'SIGNAL_BEFORE_REOPEN');assert.ok(!submitted.includes(502));assert.equal(stateOf(a).cycles,3);
+});
+test('worker does not reopen manual stop, pauses or uncertain sends',async()=>{
+ const a=fixtureAgent(503,{status:'ACTIVE',mode:'stopped',reason:'USER'});const b=fixtureAgent(504,{status:'ACTIVE',mode:'paused',reason:'SEND_UNCERTAIN'});const c=fixtureAgent(505,{status:'ACTIVE',mode:'paused',reason:'UI_ALERT'});
+ await rpc('check');for(const x of [a,b,c]){assert.equal(stateOf(x).mode,x.mode);assert.equal(stateOf(x).reason,x.reason);assert.ok(!submitted.includes(x.tabId));}
+});
+test('manual Stop on an already GitHub-stopped entry cancels reopening',async()=>{
+ const a=fixtureAgent(506);await rpc('check');assert.equal(stateOf(a).reason,'GH_STOP');await rpc('action',{id:a.id,action:'stop'});mark(a,'ACTIVE');await rpc('check');assert.equal(stateOf(a).reason,'USER');assert.ok(!submitted.includes(506));
+});
+test('worker does not silently select duplicate reactivation candidates',async()=>{
+ const a=fixtureAgent(507,{pkg:'QA-507'}),b=fixtureAgent(508,{pkg:'QA-507'});
+ await rpc('check'); // running duplicate guard pauses them; simulate historical terminal records
+ for(const x of [a,b])Object.assign(stateOf(x),{mode:'stopped',state:'STOPPED',reason:'GH_STOP'});
+ mark(a,'ACTIVE');mark(b,'ACTIVE');await rpc('check');assert.equal(stateOf(a).mode,'stopped');assert.equal(stateOf(b).mode,'stopped');assert.ok(!submitted.includes(507)&&!submitted.includes(508));
+});
+test('reopened worker still pauses when UI is blocked',async()=>{
+ const a=fixtureAgent(509);await rpc('check');mark(a,'ACTIVE');probes.set(509,{kind:'blocked',reason:'UI_ALERT'});await rpc('check');assert.equal(stateOf(a).mode,'paused');assert.equal(stateOf(a).reason,'UI_ALERT');assert.ok(!submitted.includes(509));
+});
+test('bulk Stop cancels pending automatic reopening too',async()=>{
+ const a=fixtureAgent(510);await rpc('check');assert.equal(stateOf(a).reason,'GH_STOP');await rpc('all',{action:'stop'});mark(a,'ACTIVE');await rpc('check');assert.equal(stateOf(a).reason,'USER');assert.ok(!submitted.includes(510));
+});
+
+test('scheduled alarm reopens an eligible agent without a dashboard command',async()=>{
+ const a=fixtureAgent(511);await rpc('check');assert.equal(stateOf(a).reason,'GH_STOP');mark(a,'ACTIVE');stateOf(a).lastCheck=0;
+ alarmListener({name:'watchdog-tick'});await rpc('list'); // serialized behind the alarm
+ assert.equal(stateOf(a).mode,'running');assert.equal(stateOf(a).reason,'SIGNAL_BEFORE_REOPEN');assert.equal(stateOf(a).cycles,3);assert.ok(!submitted.includes(511));
+});
+
+test('public fresh install has no configured projects; existing local profiles survive unchanged',async()=>{
+ const previous=copy(store.watchdog);try{
+ delete store.watchdog;const fresh=await rpc('list');assert.deepEqual(fresh.profiles,[]);assert.equal(fresh.hasToken,false);
+ store.watchdog=copy(previous);const p=profile({...PROFILE_TEMPLATE,autoRegister:true,autoStart:true});store.watchdog.profiles=[p];
+ const existing=await rpc('list');assert.deepEqual(existing.profiles,[p]);assert.equal(existing.hasToken,!!previous.token);assert.equal(existing.agents.length,previous.agents.length);
+ }finally{store.watchdog=previous;}
+});

@@ -1,0 +1,158 @@
+// Isolated-world UI probe. Only the exact final marker and opaque turn ID leave the page.
+// No message body is returned, stored, transmitted, or used to diagnose work blockers.
+export function probePage(request=null){
+ const visible=e=>!!e&&e.isConnected&&e.getClientRects().length>0&&getComputedStyle(e).visibility!=='hidden'&&getComputedStyle(e).display!=='none'&&!e.closest('[hidden],[aria-hidden="true"]');
+ const pick=s=>[...document.querySelectorAll(s)].find(visible);
+ const stopSelector='button[data-testid="stop-button"],button[data-testid="stop-generating-button"],button[aria-label="Stop generating"],button[aria-label="Stop streaming"],button[aria-label="Zastaviť generovanie"],button[aria-label="Zastaviť odpoveď"]';
+ const sendSelector='button[data-testid="send-button"],button[data-testid="composer-send-button"],button[aria-label="Send prompt"],button[aria-label="Send message"],button[aria-label="Odoslať správu"],main [data-composer-trailing-controls] button[aria-label="Odoslať"]';
+ const blocked=()=>pick('[role="alertdialog"],[role="dialog"][aria-modal="true"],[role="alert"],button[data-testid="approve-button"],button[data-testid="confirm-button"],button[data-testid="allow-button"],button[aria-label="Approve"],button[aria-label="Allow once"],button[aria-label="Confirm"],button[aria-label="Povoliť"],button[aria-label="Potvrdiť"]');
+ const stop=pick(stopSelector),send=pick(sendSelector);
+ if(blocked())return {kind:'blocked',reason:'UI_ALERT'};
+ if(stop)return {kind:'busy'};
+ const editable='textarea,[contenteditable="true"],[contenteditable="plaintext-only"],[role="textbox"]';
+ const explicit=[...document.querySelectorAll('#prompt-textarea,[data-testid="prompt-textarea"],[data-testid="composer-input"],[data-testid="composer-text-input"]')];
+ const candidates=new Set();
+ const isEditor=e=>e.matches(editable)&&!e.matches('input,[type="search"]')&&visible(e);
+ for(const el of explicit){if(isEditor(el))candidates.add(el);for(const child of el.querySelectorAll(editable))if(isEditor(child))candidates.add(child);}
+ if(!candidates.size){
+   for(const el of document.querySelectorAll('main form .ProseMirror[contenteditable],main form [role="textbox"][contenteditable],main form textarea[name="prompt"],main form textarea[aria-label="Message ChatGPT"],main form textarea[aria-label="Správa pre ChatGPT"]'))if(isEditor(el))candidates.add(el);
+   if(!candidates.size&&send){const form=send.closest('form');if(form)for(const el of form.querySelectorAll(editable))if(isEditor(el))candidates.add(el);}
+ }
+ const editors=[...candidates].filter(e=>![...candidates].some(other=>other!==e&&e.contains(other)));
+ if(!editors.length)return {kind:'unknown',reason:'COMPOSER_MISSING'};
+ if(editors.length!==1)return {kind:'unknown',reason:'COMPOSER_AMBIGUOUS'};
+ const composer=editors[0];
+ const usable=()=>visible(composer)&&!composer.closest('[aria-disabled="true"],fieldset[disabled],[inert]')&&!composer.disabled&&!composer.readOnly&&composer.getAttribute('contenteditable')!=='false'&&(composer.matches('textarea')||composer.isContentEditable);
+ const value=()=>String(composer.value??composer.innerText??'').trim();
+ if(!usable())return {kind:'blocked',reason:'COMPOSER_DISABLED'};
+ if(value())return {kind:'blocked',reason:'DRAFT_PRESENT'};
+ const turnSelector='[data-message-author-role="user"],[data-message-author-role="assistant"]';
+ // A display:contents role wrapper has no box, but its rendered text/children may be visible.
+ const turnVisible=e=>{
+   if(visible(e))return true;
+   if(!e.isConnected||e.closest('[hidden],[aria-hidden="true"]')||getComputedStyle(e).display!=='contents'||getComputedStyle(e).visibility==='hidden')return false;
+   const walker=document.createTreeWalker(e,NodeFilter.SHOW_TEXT);
+   while(walker.nextNode()){
+     const n=walker.currentNode,p=n.parentElement;
+     if(!n.nodeValue.trim()||!p||p.closest('[hidden],[aria-hidden="true"]')||getComputedStyle(p).visibility==='hidden')continue;
+     const r=document.createRange();r.selectNodeContents(n);if(r.getClientRects().length)return true;
+   }
+   return false;
+ };
+ // New transcript layout: the author is on a heading, and the response is its sibling.
+ // Do not infer the role from marker text or assume alternating user/assistant turns.
+ const headingSelector='main [data-conversation-role="user"],main [data-conversation-role="assistant"]';
+ const headingPresent=e=>e.isConnected&&!e.closest('[hidden],[aria-hidden="true"],[inert]')&&getComputedStyle(e).display!=='none'&&getComputedStyle(e).visibility!=='hidden';
+ const legacyPresent=()=>!!document.querySelector(turnSelector);
+ const headingMode=()=>!legacyPresent()&&!!document.querySelector(headingSelector);
+ const role=e=>e.getAttribute('data-message-author-role')||e.getAttribute('data-conversation-role');
+ const responseBody=e=>{const b=e.nextElementSibling;return b?.hasAttribute('data-response-body')&&turnVisible(b)?b:null;};
+ const messages=()=>headingMode()?[...document.querySelectorAll(headingSelector)].filter(headingPresent):[...document.querySelectorAll(turnSelector)].filter(e=>turnVisible(e)&&!e.parentElement?.closest(turnSelector));
+ const validId=id=>typeof id==='string'&&/^[-\w:.]{1,200}$/.test(id);
+ // The ID may be on the role element, its exclusive turn wrapper, or its content wrapper.
+ // Do not infer identity from text or DOM position: persisted deduplication needs a stable ID.
+ const turnId=turn=>{
+   if(headingMode()){
+     const body=role(turn)==='assistant'?responseBody(turn):turn.nextElementSibling;
+     if(!body||!turnVisible(body)||body.matches('[data-conversation-role]'))return null;
+     const identitySelector='[data-response-body],[data-message-id],[data-chatgpt-selection-message-id]';
+     const nodes=[body,...body.querySelectorAll(identitySelector)];
+     const ids=[...new Set(nodes.flatMap(e=>['data-response-body','data-message-id','data-chatgpt-selection-message-id'].map(a=>e.getAttribute(a))).filter(validId))];
+     return ids.length===1?ids[0]:null;
+   }
+   const direct=turn.getAttribute('data-message-id');if(validId(direct))return direct;
+   for(let p=turn.parentElement;p&&p!==document.body;p=p.parentElement){
+     if([...p.querySelectorAll(turnSelector)].filter(e=>!e.parentElement?.closest(turnSelector)).length!==1)break;
+     const id=p.getAttribute('data-message-id');if(validId(id))return id;
+   }
+   const ids=[...new Set([...turn.querySelectorAll('[data-message-id]')].filter(e=>visible(e)&&!e.closest('button,[role="button"],pre,code,blockquote,[role="alert"]')).map(e=>e.getAttribute('data-message-id')).filter(validId))];
+   return ids.length===1?ids[0]:null;
+ };
+ const markerText='AW_CONTINUE';
+ const quoted='pre,code,blockquote,q,[role="alert"],[role="alertdialog"],button,[role="button"],nav';
+ const marker=()=>{
+   if(legacyPresent()&&document.querySelector(headingSelector))return {id:null,reason:'SIGNAL_MIXED_ROLE_METADATA'};
+   const turns=messages(),last=turns.at(-1);
+   if(!legacyPresent()&&!headingMode())return {id:null,reason:'SIGNAL_ROLE_METADATA_MISSING'};
+   if(!last)return {id:null,reason:'SIGNAL_NO_VISIBLE_TURNS'};
+   if(role(last)!=='assistant')return {id:null,reason:'SIGNAL_LAST_TURN_USER'};
+   if(!turns.some(e=>role(e)==='user'))return {id:null,reason:'SIGNAL_USER_TURN_MISSING'};
+   const modernBody=headingMode()?responseBody(last):null;
+   if(headingMode()&&!modernBody)return {id:null,reason:'SIGNAL_RESPONSE_BODY_MISSING'};
+   const bodies=modernBody?[modernBody]:[...last.querySelectorAll('.markdown,[data-message-content]')].filter(visible);
+   // Outermost content containers prevent counting nested markdown wrappers twice.
+   const roots=bodies.filter(e=>!bodies.some(other=>other!==e&&other.contains(e)));
+   if(!roots.length)roots.push(last);
+   const text=roots.map(e=>e.innerText||'').join('\n');
+   const tail=text.split(/\r?\n/).map(line=>line.trim()).filter(Boolean).at(-1);
+   // grep -x equivalent, restricted to the final nonempty visible line of the latest assistant turn.
+   if(tail!==markerText)return {id:null,reason:'SIGNAL_MISSING'};
+   // Reject markers rendered by quotations, code samples or controls, even in nested wrappers.
+   let suffix='';let unsafe=false;
+   for(const root of roots.slice().reverse()){
+     const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);const nodes=[];
+     while(walker.nextNode())nodes.push(walker.currentNode);
+     for(const node of nodes.reverse()){
+       const parent=node.parentElement;if(!parent||!node.nodeValue.trim()||parent.closest('[hidden],[aria-hidden="true"]')||getComputedStyle(parent).visibility==='hidden')continue;
+       const range=document.createRange();range.selectNodeContents(node);if(!range.getClientRects().length)continue;
+       const chunk=node.nodeValue.trimEnd();
+       if(parent.closest(quoted))unsafe=true;
+       suffix=chunk+suffix;if(suffix.length>=markerText.length)break;
+     }
+     if(suffix.length>=markerText.length)break;
+   }
+   if(unsafe||!suffix.endsWith(markerText))return {id:null,reason:'SIGNAL_NOT_PLAIN'};
+   const id=turnId(last);
+   if(!id||turns.filter(e=>turnId(e)===id).length!==1)return {id:null,reason:'SIGNAL_ID_MISSING'};
+   return {id};
+ };
+ // Only inspect the opt-in marker for agents using the signal protocol.
+ const detected=request?.signal===true||request?.action==='send'?marker():{id:null};
+ const signalId=detected.id;
+ if(request?.action!=='send')return {kind:'idle',sendVisible:!!send,signalId,...(detected.reason?{signalReason:detected.reason}:{})};
+ const sameChat=()=>{try{const u=new URL(location.href),m=u.pathname.match(/(?:^|\/)c\/([a-zA-Z0-9-]+)\/?$/);return u.origin==='https://chatgpt.com'&&!!m&&`https://chatgpt.com/c/${m[1]}`===request.key;}catch{return false;}};
+ const fail=reason=>({kind:'not_sent',reason});
+ const prompt=typeof request.prompt==='string'?request.prompt.trim():'';
+ if(!sameChat()||!signalId||signalId!==request.signalId||!prompt)return fail('SIGNAL_CHANGED');
+ // The browser control is the only supported submission route. Never approve a dialog,
+ // re-enable a disabled control, use an internal endpoint, or bypass a quota.
+ const button=()=>{const bs=[...document.querySelectorAll(sendSelector)].filter(visible);return bs.length===1?bs[0]:null;};
+ const sendable=b=>b&&!b.disabled&&b.getAttribute('aria-disabled')!=='true'&&!b.closest('[inert],fieldset[disabled]')&&b.getAttribute('type')!=='reset';
+ const userIds=()=>new Set(messages().filter(e=>role(e)==='user').map(turnId).filter(Boolean));
+ const before=userIds();
+ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+ return (async()=>{
+   if(!sameChat()||blocked()||pick(stopSelector)||!usable()||value()||marker().id!==signalId)return fail('UI_CHANGED');
+   composer.focus({preventScroll:true});
+   if(composer.matches('textarea')){
+     const setter=Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value')?.set;if(!setter)return fail('EDITOR_UNSUPPORTED');
+     setter.call(composer,prompt);composer.dispatchEvent(new Event('input',{bubbles:true}));
+   }else{
+     const sel=window.getSelection();if(!sel)return fail('EDITOR_UNSUPPORTED');const range=document.createRange();range.selectNodeContents(composer);sel.removeAllRanges();sel.addRange(range);
+     if(!document.execCommand('insertText',false,prompt))return fail('EDITOR_INSERT_FAILED');
+   }
+   // Allow the site's input event to update its own send control; do not override it.
+   let b=null;for(let i=0;i<10;i++){if(!sameChat()||blocked()||pick(stopSelector)||!usable()||value()!==prompt||marker().id!==signalId)return fail('UI_CHANGED');b=button();if(sendable(b))break;await sleep(100);}
+   if(!sendable(b)||button()!==b||!sameChat()||blocked()||pick(stopSelector)||!usable()||value()!==prompt||marker().id!==signalId)return fail('SEND_UNAVAILABLE');
+   b.click();
+   // Confirm with visible transcript evidence, never merely a click, empty draft or stop button.
+   // Some transcript layouts omit the ID on the new user turn. In that case the
+   // stable preceding assistant ID + explicit user role + exact prompt are required.
+   const confirmedUserTurn=()=>{
+     if(legacyPresent()&&document.querySelector(headingSelector))return false;
+     const turns=messages();
+     const anchors=turns.filter(e=>role(e)==='assistant'&&turnId(e)===signalId);
+     if(anchors.length!==1)return false;
+     const next=turns[turns.indexOf(anchors[0])+1];
+     if(!next||role(next)!=='user')return false;
+     const body=headingMode()?next.nextElementSibling:next;
+     if(!body||body.matches('[data-conversation-role]')||!turnVisible(body))return false;
+     if(body.querySelector('[data-conversation-role],[data-message-author-role]'))return false;
+     if(String(body.innerText||'').trim()!==prompt)return false;
+     const id=turnId(next);
+     return !id||!before.has(id);
+   };
+   for(let i=0;i<30;i++){if(!sameChat()||blocked())return fail('SEND_UNCERTAIN');if(confirmedUserTurn())return {kind:'sent'};await sleep(100);}
+   return fail('SEND_UNCERTAIN');
+ })();
+}
