@@ -2,3 +2,9 @@
 .candidate{padding:10px;border-bottom:1px solid var(--border);overflow-wrap:anywhere;align-items:flex-start!important}#candidates{max-height:45vh;overflow:auto;margin:12px 0}#profileError{color:var(--red)}
 
 .conversation-name{min-width:180px;max-width:320px;white-space:normal;overflow-wrap:anywhere}.conversation-name strong{display:block;line-height:1.35}
+
+/* Project headers use the existing light/dark/system palette. */
+.project-heading td{background:var(--soft);padding:4px 9px;vertical-align:middle}
+.project-toggle{width:100%;text-align:left;background:transparent;border:1px solid transparent;font-weight:650;color:var(--text);white-space:normal;overflow-wrap:anywhere}
+.project-toggle:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+#rows tr[hidden]{display:none}
