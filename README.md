@@ -1,7 +1,7 @@
 # AgentMason
 
 <p align="center">
-  <img src="assets/logo.webp" alt="AgentMason official logo" width="240">
+  <img src="assets/logo-transparent.webp" alt="AgentMason official logo" width="240">
 </p>
 
 AgentMason is a local Chrome extension (Manifest V3, Chrome 120+) for monitoring work-package conversations, with optional signal-gated continuation and read-only GitHub status checks.
