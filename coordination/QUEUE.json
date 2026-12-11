@@ -1,0 +1,458 @@
+{
+  "schema_version": 1,
+  "coordinator": "A06",
+  "coordination_issue": 19,
+  "baseline": "7c126834cae1da9e9a5b4d7e0fd1cb25ee38676b",
+  "packages": [
+    {
+      "id": "AM-001",
+      "issue": 1,
+      "role": "A01",
+      "role_name": "Dashboard development",
+      "status": "READY",
+      "dependencies": [],
+      "base": "7c126834cae1da9e9a5b4d7e0fd1cb25ee38676b",
+      "branch": "am-001",
+      "scope": "Group monitored conversations by project, with per-project counts and collapsible sections. Preserve identity, history, settings and both locales/themes.",
+      "pr": null,
+      "head": null,
+      "evidence": [],
+      "target": "0.4.0",
+      "ownership": [
+        "dashboard.js",
+        "dashboard.html",
+        "dashboard-specific styles and new tests"
+      ],
+      "acceptance": [
+        "Meet the existing issue scope and acceptance criteria.",
+        "Run targeted and relevant regression tests locally; record exact SHA and actual results.",
+        "Preserve permissions, continuation protocol, compatibility and both languages/themes; no CI."
+      ],
+      "output": "Feature branch, PR and issue handoff with exact SHA, changed files, test results and outstanding criteria."
+    },
+    {
+      "id": "AM-002",
+      "issue": 2,
+      "role": "A01",
+      "role_name": "Dashboard development",
+      "status": "WAITING",
+      "dependencies": [
+        "AM-001"
+      ],
+      "base": null,
+      "branch": null,
+      "scope": "Search, filters and sorting by title, package, role, project, status, activity and cycles. Preserve selection across refreshes.",
+      "pr": null,
+      "head": null,
+      "evidence": [],
+      "target": "0.4.0",
+      "ownership": [],
+      "acceptance": [
+        "Meet the existing issue scope and acceptance criteria.",
+        "Run targeted and relevant regression tests locally; record exact SHA and actual results.",
+        "Preserve permissions, continuation protocol, compatibility and both languages/themes; no CI."
+      ],
+      "output": "Feature branch, PR and issue handoff with exact SHA, changed files, test results and outstanding criteria."
+    },
+    {
+      "id": "AM-003",
+      "issue": 3,
+      "role": "A03",
+      "role_name": "Monitoring diagnostics",
+      "status": "WAITING",
+      "dependencies": [
+        "AM-002"
+      ],
+      "base": null,
+      "branch": null,
+      "scope": "Informational inactivity, long-generation, discarded/unavailable tab and last-check diagnostics; no continuation triggered by inactivity.",
+      "pr": null,
+      "head": null,
+      "evidence": [],
+      "target": "0.4.0",
+      "ownership": [],
+      "acceptance": [
+        "Meet the existing issue scope and acceptance criteria.",
+        "Run targeted and relevant regression tests locally; record exact SHA and actual results.",
+        "Preserve permissions, continuation protocol, compatibility and both languages/themes; no CI."
+      ],
+      "output": "Feature branch, PR and issue handoff with exact SHA, changed files, test results and outstanding criteria."
+    },
+    {
+      "id": "AM-004",
+      "issue": 4,
+      "role": "A04",
+      "role_name": "GitHub diagnostics",
+      "status": "WAITING",
+      "dependencies": [
+        "AM-003"
+      ],
+      "base": null,
+      "branch": null,
+      "scope": "Last successful GitHub check, actionable errors and persistent rate-limit backoff respecting headers; read-only and no stale readiness.",
+      "pr": null,
+      "head": null,
+      "evidence": [],
+      "target": "0.4.0",
+      "ownership": [],
+      "acceptance": [
+        "Meet the existing issue scope and acceptance criteria.",
+        "Run targeted and relevant regression tests locally; record exact SHA and actual results.",
+        "Preserve permissions, continuation protocol, compatibility and both languages/themes; no CI."
+      ],
+      "output": "Feature branch, PR and issue handoff with exact SHA, changed files, test results and outstanding criteria."
+    },
+    {
+      "id": "AM-005",
+      "issue": 5,
+      "role": "A05",
+      "role_name": "User controls",
+      "status": "WAITING",
+      "dependencies": [
+        "AM-004"
+      ],
+      "base": null,
+      "branch": null,
+      "scope": "Persistent global automation-off control; preserve per-profile settings and manual monitoring.",
+      "pr": null,
+      "head": null,
+      "evidence": [],
+      "target": "0.4.0",
+      "ownership": [],
+      "acceptance": [
+        "Meet the existing issue scope and acceptance criteria.",
+        "Run targeted and relevant regression tests locally; record exact SHA and actual results.",
+        "Preserve permissions, continuation protocol, compatibility and both languages/themes; no CI."
+      ],
+      "output": "Feature branch, PR and issue handoff with exact SHA, changed files, test results and outstanding criteria."
+    },
+    {
+      "id": "AM-006",
+      "issue": 6,
+      "role": "A01",
+      "role_name": "Dashboard development",
+      "status": "WAITING",
+      "dependencies": [
+        "AM-005"
+      ],
+      "base": null,
+      "branch": null,
+      "scope": "Attention badge count distinguishing actionable problems from normal waits and reviews; clear on resolution.",
+      "pr": null,
+      "head": null,
+      "evidence": [],
+      "target": "0.4.0",
+      "ownership": [],
+      "acceptance": [
+        "Meet the existing issue scope and acceptance criteria.",
+        "Run targeted and relevant regression tests locally; record exact SHA and actual results.",
+        "Preserve permissions, continuation protocol, compatibility and both languages/themes; no CI."
+      ],
+      "output": "Feature branch, PR and issue handoff with exact SHA, changed files, test results and outstanding criteria."
+    },
+    {
+      "id": "AM-007",
+      "issue": 7,
+      "role": "A04",
+      "role_name": "GitHub diagnostics",
+      "status": "WAITING",
+      "dependencies": [
+        "AM-004"
+      ],
+      "base": null,
+      "branch": null,
+      "scope": "Read-only validated issue and PR links; explicitly identify missing or ambiguous links.",
+      "pr": null,
+      "head": null,
+      "evidence": [],
+      "target": "0.5.0",
+      "ownership": [],
+      "acceptance": [
+        "Meet the existing issue scope and acceptance criteria.",
+        "Run targeted and relevant regression tests locally; record exact SHA and actual results.",
+        "Preserve permissions, continuation protocol, compatibility and both languages/themes; no CI."
+      ],
+      "output": "Feature branch, PR and issue handoff with exact SHA, changed files, test results and outstanding criteria."
+    },
+    {
+      "id": "AM-008",
+      "issue": 8,
+      "role": "A05",
+      "role_name": "Configuration development",
+      "status": "WAITING",
+      "dependencies": [
+        "AM-005"
+      ],
+      "base": null,
+      "branch": null,
+      "scope": "Versioned local configuration export/import excluding credentials and conversation content; validate and preview.",
+      "pr": null,
+      "head": null,
+      "evidence": [],
+      "target": "0.6.0",
+      "ownership": [],
+      "acceptance": [
+        "Meet the existing issue scope and acceptance criteria.",
+        "Run targeted and relevant regression tests locally; record exact SHA and actual results.",
+        "Preserve permissions, continuation protocol, compatibility and both languages/themes; no CI."
+      ],
+      "output": "Feature branch, PR and issue handoff with exact SHA, changed files, test results and outstanding criteria."
+    },
+    {
+      "id": "AM-009",
+      "issue": 9,
+      "role": "A01",
+      "role_name": "Dashboard development",
+      "status": "WAITING",
+      "dependencies": [
+        "AM-006"
+      ],
+      "base": null,
+      "branch": null,
+      "scope": "Confirmed cycle statistics and measured durations; distinguish inferred values; project/time filters.",
+      "pr": null,
+      "head": null,
+      "evidence": [],
+      "target": "0.5.0",
+      "ownership": [],
+      "acceptance": [
+        "Meet the existing issue scope and acceptance criteria.",
+        "Run targeted and relevant regression tests locally; record exact SHA and actual results.",
+        "Preserve permissions, continuation protocol, compatibility and both languages/themes; no CI."
+      ],
+      "output": "Feature branch, PR and issue handoff with exact SHA, changed files, test results and outstanding criteria."
+    },
+    {
+      "id": "AM-010",
+      "issue": 10,
+      "role": "A01",
+      "role_name": "Dashboard development",
+      "status": "WAITING",
+      "dependencies": [
+        "AM-006"
+      ],
+      "base": null,
+      "branch": null,
+      "scope": "Archive completed conversations preserving history/counters; explicit restoration without GitHub status changes or automatic work initiation.",
+      "pr": null,
+      "head": null,
+      "evidence": [],
+      "target": "0.4.0",
+      "ownership": [],
+      "acceptance": [
+        "Meet the existing issue scope and acceptance criteria.",
+        "Run targeted and relevant regression tests locally; record exact SHA and actual results.",
+        "Preserve permissions, continuation protocol, compatibility and both languages/themes; no CI."
+      ],
+      "output": "Feature branch, PR and issue handoff with exact SHA, changed files, test results and outstanding criteria."
+    },
+    {
+      "id": "AM-011",
+      "issue": 11,
+      "role": "A05",
+      "role_name": "Configuration development",
+      "status": "WAITING",
+      "dependencies": [
+        "AM-008"
+      ],
+      "base": null,
+      "branch": null,
+      "scope": "Validated graphical profile editor retaining JSON editing and existing compatibility.",
+      "pr": null,
+      "head": null,
+      "evidence": [],
+      "target": "0.6.0",
+      "ownership": [],
+      "acceptance": [
+        "Meet the existing issue scope and acceptance criteria.",
+        "Run targeted and relevant regression tests locally; record exact SHA and actual results.",
+        "Preserve permissions, continuation protocol, compatibility and both languages/themes; no CI."
+      ],
+      "output": "Feature branch, PR and issue handoff with exact SHA, changed files, test results and outstanding criteria."
+    },
+    {
+      "id": "AM-012",
+      "issue": 12,
+      "role": "A04",
+      "role_name": "GitHub diagnostics",
+      "status": "WAITING",
+      "dependencies": [
+        "AM-007"
+      ],
+      "base": null,
+      "branch": null,
+      "scope": "Read-only project overview showing queue totals, statuses, dependencies and review backlog; distinguish queue from monitored conversation state.",
+      "pr": null,
+      "head": null,
+      "evidence": [],
+      "target": "0.5.0",
+      "ownership": [],
+      "acceptance": [
+        "Meet the existing issue scope and acceptance criteria.",
+        "Run targeted and relevant regression tests locally; record exact SHA and actual results.",
+        "Preserve permissions, continuation protocol, compatibility and both languages/themes; no CI."
+      ],
+      "output": "Feature branch, PR and issue handoff with exact SHA, changed files, test results and outstanding criteria."
+    },
+    {
+      "id": "AM-013",
+      "issue": 13,
+      "role": "A05",
+      "role_name": "Configuration development",
+      "status": "WAITING",
+      "dependencies": [
+        "AM-011"
+      ],
+      "base": null,
+      "branch": null,
+      "scope": "Optional version availability check with public release link; no automatic installation or execution.",
+      "pr": null,
+      "head": null,
+      "evidence": [],
+      "target": "0.6.0",
+      "ownership": [],
+      "acceptance": [
+        "Meet the existing issue scope and acceptance criteria.",
+        "Run targeted and relevant regression tests locally; record exact SHA and actual results.",
+        "Preserve permissions, continuation protocol, compatibility and both languages/themes; no CI."
+      ],
+      "output": "Feature branch, PR and issue handoff with exact SHA, changed files, test results and outstanding criteria."
+    },
+    {
+      "id": "AM-014",
+      "issue": 14,
+      "role": "A01",
+      "role_name": "Dashboard development",
+      "status": "WAITING",
+      "dependencies": [
+        "AM-009"
+      ],
+      "base": null,
+      "branch": null,
+      "scope": "CSV export of selected local event metadata; no credentials or conversation content; escape formula prefixes.",
+      "pr": null,
+      "head": null,
+      "evidence": [],
+      "target": "0.5.0",
+      "ownership": [],
+      "acceptance": [
+        "Meet the existing issue scope and acceptance criteria.",
+        "Run targeted and relevant regression tests locally; record exact SHA and actual results.",
+        "Preserve permissions, continuation protocol, compatibility and both languages/themes; no CI."
+      ],
+      "output": "Feature branch, PR and issue handoff with exact SHA, changed files, test results and outstanding criteria."
+    },
+    {
+      "id": "AM-015",
+      "issue": 15,
+      "role": "A05",
+      "role_name": "User controls",
+      "status": "WAITING",
+      "dependencies": [
+        "AM-010"
+      ],
+      "base": null,
+      "branch": null,
+      "scope": "Optional configurable sound alerts for actionable transitions; no repeats for unchanged states.",
+      "pr": null,
+      "head": null,
+      "evidence": [],
+      "target": "0.4.0",
+      "ownership": [],
+      "acceptance": [
+        "Meet the existing issue scope and acceptance criteria.",
+        "Run targeted and relevant regression tests locally; record exact SHA and actual results.",
+        "Preserve permissions, continuation protocol, compatibility and both languages/themes; no CI."
+      ],
+      "output": "Feature branch, PR and issue handoff with exact SHA, changed files, test results and outstanding criteria."
+    },
+    {
+      "id": "AM-016",
+      "issue": 16,
+      "role": "A07",
+      "role_name": "Local test engineering",
+      "status": "READY",
+      "dependencies": [],
+      "base": "7c126834cae1da9e9a5b4d7e0fd1cb25ee38676b",
+      "branch": "am-016",
+      "scope": "Add isolated 50-agent synthetic monitoring fixture covering local state consistency and duplicate prevention; no external requests or live autonomous execution.",
+      "pr": null,
+      "head": null,
+      "evidence": [],
+      "target": "0.4.0",
+      "ownership": [
+        "new tests/ synthetic fixture files only"
+      ],
+      "acceptance": [
+        "Meet the existing issue scope and acceptance criteria.",
+        "Run targeted and relevant regression tests locally; record exact SHA and actual results.",
+        "Preserve permissions, continuation protocol, compatibility and both languages/themes; no CI."
+      ],
+      "output": "Feature branch, PR and issue handoff with exact SHA, changed files, test results and outstanding criteria."
+    },
+    {
+      "id": "AM-017",
+      "issue": 17,
+      "role": "A02",
+      "role_name": "Independent QA",
+      "status": "WAITING",
+      "dependencies": [
+        "AM-001",
+        "AM-002",
+        "AM-003",
+        "AM-004",
+        "AM-005",
+        "AM-006",
+        "AM-010",
+        "AM-015",
+        "AM-016",
+        "AM-018"
+      ],
+      "base": null,
+      "branch": null,
+      "scope": "Supervised monitoring acceptance on 15 or more authorized benign conversations; document observations and distinguish live from synthetic evidence. Requires available Chrome environment and supervised session.",
+      "pr": null,
+      "head": null,
+      "evidence": [],
+      "target": "0.4.0",
+      "ownership": [],
+      "acceptance": [
+        "Meet the existing issue scope and acceptance criteria.",
+        "Run targeted and relevant regression tests locally; record exact SHA and actual results.",
+        "Preserve permissions, continuation protocol, compatibility and both languages/themes; no CI."
+      ],
+      "output": "Feature branch, PR and issue handoff with exact SHA, changed files, test results and outstanding criteria."
+    },
+    {
+      "id": "AM-018",
+      "issue": 18,
+      "role": "A02",
+      "role_name": "Independent QA",
+      "status": "READY",
+      "dependencies": [],
+      "base": "7c126834cae1da9e9a5b4d7e0fd1cb25ee38676b",
+      "branch": null,
+      "scope": "Independently verify the existing 0.3.14 candidate: pending-discovery UI, last-observed status/reason, distinction from registered rows and unchanged eligibility/protocol/permissions. Record exact candidate and live acceptance or blocker.",
+      "pr": null,
+      "head": "7c126834cae1da9e9a5b4d7e0fd1cb25ee38676b",
+      "evidence": [
+        {
+          "type": "historical_report",
+          "source": "https://github.com/michalholes/agentMason/issues/18",
+          "candidate": "7c126834cae1da9e9a5b4d7e0fd1cb25ee38676b",
+          "local_node": "102/102 reported",
+          "browser": "BLOCKED",
+          "live": "NOT RUN"
+        }
+      ],
+      "target": "0.3.14",
+      "ownership": [],
+      "acceptance": [
+        "Verify the existing Issue #18 scope against the exact candidate SHA.",
+        "Record independent local test and live Chrome results separately; use PASS, FAIL, BLOCKED or NOT RUN.",
+        "No product edits in the QA role."
+      ],
+      "output": "Independent evidence in Issue #18; explicit live status."
+    }
+  ]
+}
