@@ -1,5 +1,9 @@
 # AgentMason
 
+<p align="center">
+  <img src="assets/logo.webp" alt="AgentMason official logo" width="240">
+</p>
+
 AgentMason is a local Chrome extension (Manifest V3, Chrome 120+) for monitoring work-package conversations, with optional signal-gated continuation and read-only GitHub status checks.
 
 It provides a dashboard for multiple conversations, project-specific configuration, cycle counters, event history, English and Slovak interfaces, and light, dark and system themes.
@@ -86,6 +90,12 @@ Additional Python/Playwright tests are in `tests/`. They use synthetic DOM fixtu
 No GitHub Actions workflows are included. CI is intentionally not used for this repository.
 
 ## Version history
+
+### 0.3.12 — Official branding
+
+- Adopted the official AgentMason logo in the repository and Chrome extension.
+- Replaced the previous dashboard and toolbar icon with the official artwork.
+- No functional changes or additional permissions.
 
 ### 0.3.11 — Public source baseline
 
