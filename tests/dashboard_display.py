@@ -33,5 +33,16 @@ with sync_playwright() as p:
     page.evaluate("mockSnapshot.language='en'; mockRefresh()")
     page.get_by_text('Conversation / package',exact=True).wait_for()
     print('PASS: English localization')
+    page.evaluate("mockSnapshot.pendingDiscovery=[{title:'Fixture waiting',packageId:'EX-099',profileName:'Example Alpha',status:'WAITING',reason:'AWAITING_READY_STATUS'}]; mockSnapshot.pendingDiscoveryCheckedAt=1234; mockRefresh()")
+    page.get_by_text('Fixture waiting',exact=True).wait_for()
+    assert page.locator('#pendingDiscoveryPanel').is_visible()
+    assert 'WAITING' in page.locator('#pendingDiscoveryRows').inner_text()
+    assert 'Waiting for an explicit auto-start status' in page.locator('#pendingDiscoveryRows').inner_text()
+    assert page.locator('#rows tr').count()==2
+    page.evaluate("mockSnapshot.language='sk'; mockRefresh()")
+    page.get_by_text('Čaká na stav povoľujúci automatický štart',exact=True).wait_for()
+    page.evaluate('mockSnapshot.pendingDiscovery=[]; mockRefresh()')
+    page.locator('#pendingDiscoveryPanel').wait_for(state='hidden')
+    print('PASS: pending discovery display in English and Slovak, separate from tracked rows')
     assert not errors, errors
     browser.close()

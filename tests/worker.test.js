@@ -30,7 +30,7 @@ globalThis.chrome={
 };
 globalThis.fetch=async (url,options)=>{
  assert.equal(options.method,'GET');assert.ok(url.startsWith('https://api.github.com/'));
- if(url.includes('/contents/'))return {ok:true,json:async()=>({type:'file',encoding:'base64',content:Buffer.from(JSON.stringify({tasks:[{id:'EX-085',role:'A03',issue:85,status:'ACTIVE',dependencies:[]}]})).toString('base64')})};
+ if(url.includes('/contents/'))return {ok:true,json:async()=>({type:'file',encoding:'base64',content:Buffer.from(JSON.stringify({tasks:[{id:'EX-085',role:'A03',issue:85,status:url.includes('/fixture/pending/')?'WAITING':'ACTIVE',dependencies:[]}]})).toString('base64')})};
  const id=Number(url.split('/').at(-1));
  return {ok:true,json:async()=>issueOverrides.get(id)??({state:id===3?'closed':'open',labels:id===2?[{name:'WAITING'}]:[{name:'ACTIVE'}]})};
 };
@@ -110,4 +110,20 @@ test('public fresh install has no configured projects; existing local profiles s
  store.watchdog=copy(previous);const p=profile({...PROFILE_TEMPLATE,autoRegister:true,autoStart:true});store.watchdog.profiles=[p];
  const existing=await rpc('list');assert.deepEqual(existing.profiles,[p]);assert.equal(existing.hasToken,!!previous.token);assert.equal(existing.agents.length,previous.agents.length);
  }finally{store.watchdog=previous;}
+});
+
+
+test('worker exposes pending discovery without creating an agent or submitting a message',async()=>{
+ const p=profile({...PROFILE_TEMPLATE,id:'pending',name:'Example Pending',project:'g-p-pending',autoRegister:true,autoStart:true,github:{...PROFILE_TEMPLATE.github,repo:'fixture/pending'}});
+ await rpc('profileSave',{profile:p});
+ const t={id:777,title:'Pending EX-085',url:'https://chatgpt.com/g/g-p-pending-example/c/pending-fixture',status:'complete'};
+ tabs.push(t);
+ probes.set(t.id,{kind:'idle',signalId:'fixture-pending'});
+ try{
+  await rpc('check');const s=await rpc('list');
+  const r=s.pendingDiscovery.find(x=>x.profileId===p.id);assert.ok(r);assert.equal(r.title,t.title);assert.equal(r.status,'WAITING');assert.equal(r.reason,'AWAITING_READY_STATUS');assert.ok(s.pendingDiscoveryCheckedAt>0);
+  assert.ok(!s.agents.some(x=>x.tabId===t.id));assert.ok(!submitted.includes(t.id));
+  tabs.splice(tabs.indexOf(t),1);assert.ok(!(await rpc('list')).pendingDiscovery.some(x=>x.profileId===p.id));
+  await rpc('profileRemove',{profileId:p.id});assert.ok(!store.watchdog.pendingDiscovery.some(x=>x.profileId===p.id));
+ }finally{const i=tabs.indexOf(t);if(i>=0)tabs.splice(i,1);probes.delete(t.id);}
 });

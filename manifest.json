@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "AgentMason",
-  "version": "0.3.13",
+  "version": "0.3.14",
   "description": "Local conversation monitoring with optional signal-gated continuation and read-only GitHub status checks.",
   "minimum_chrome_version": "120",
   "permissions": [

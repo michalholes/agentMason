@@ -3,7 +3,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {profile} from '../profiles.js';
 import {chatKey,newAgent,transition} from '../core.js';
-import {registrationCandidates,registerNewAgents} from '../registration.js';
+import {registrationCandidates,registerNewAgents,visiblePendingDiscovery} from '../registration.js';
 import {githubClient} from '../github.js';
 const qm=profile({...PROFILE_TEMPLATE,autoRegister:true,autoStart:true});
 const mm=profile({...qm,id:'mm',name:'Example Beta',project:'g-p-mm',pattern:'\\bQA-\\d{3}\\b',github:{...qm.github,repo:'fixture/mm',map:{...qm.github.map,stop:[...qm.github.map.stop,'VERIFIED']}}});
@@ -83,4 +83,37 @@ test('15 separate open conversations can be registered in a single pass',async()
  const list=Array.from({length:15},(_,i)=>tab(i+1,`EX-${String(i+1).padStart(3,'0')}`));const s=st([qm]);
  const d={qm:{tasks:list.map((t,i)=>row(t.title,'ACTIVE',i+1))}};
  assert.equal(await fixture(s,list,d).run(),15);assert.equal(new Set(s.agents.map(a=>a.key)).size,15);
+});
+
+
+test('pending WAITING is visible without registration or additional issue requests',async()=>{
+ const s=st([qm]);const waiting={...docs,qm:{tasks:[row('EX-085','WAITING')]}};
+ const f=fixture(s,[a],waiting);assert.equal(await f.run(),0);assert.equal(f.calls.length,1);
+ assert.equal(s.pendingDiscoveryCheckedAt,1234);assert.deepEqual(visiblePendingDiscovery(s,[a]).map(({packageId,status,reason,title,profileName})=>({packageId,status,reason,title,profileName})),[{packageId:'EX-085',status:'WAITING',reason:'AWAITING_READY_STATUS',title:a.title,profileName:qm.name}]);
+ assert.equal(s.agents.length,0);assert.equal(s.history.length,0);
+ assert.equal(await fixture(s,[a],docs).run(),1);assert.deepEqual(visiblePendingDiscovery(s,[a]),[]);
+});
+test('pending rows distinguish terminal, unknown, missing and closed issue states',async()=>{
+ for(const [status,reason] of [['REVIEW','TERMINAL'],['INVALID','UNKNOWN_STATUS'],[null,'PACKAGE_NOT_UNIQUE']]){
+  const s=st([qm]);assert.equal(await fixture(s,[a],{...docs,qm:{tasks:status?[row('EX-085',status)]:[]}}).run(),0);
+  assert.equal(visiblePendingDiscovery(s,[a])[0].reason,reason);
+ }
+ const s=st([qm]);await fixture(s,[a],docs,{closed:true}).run();assert.equal(visiblePendingDiscovery(s,[a])[0].reason,'ISSUE_CLOSED');assert.equal(s.agents.length,0);
+});
+test('profile read failure is reported separately from successful registration in another profile',async()=>{
+ const s=st();await fixture(s,[a,b],docs,{error:true}).run();const r=visiblePendingDiscovery(s,[a,b]);assert.equal(r.length,1);assert.equal(r[0].packageId,'QA-004');assert.equal(r[0].reason,'PROFILE_READ_FAILED');assert.equal(s.agents.length,1);
+ await fixture(s,[a,b],docs).run();assert.deepEqual(visiblePendingDiscovery(s,[a,b]),[]);
+});
+test('pending visibility reconciles closed tabs, renamed titles, duplicates, exclusions and disabled profiles',async()=>{
+ const s=st([qm]);const waiting={...docs,qm:{tasks:[row('EX-085','WAITING')]}};await fixture(s,[a],waiting).run();
+ assert.deepEqual(visiblePendingDiscovery(s,[]),[]);
+ assert.deepEqual(visiblePendingDiscovery(s,[{...a,title:'EX-086'}]),[]);
+ assert.deepEqual(visiblePendingDiscovery(s,[a,tab(3,'EX-085')]),[]);
+ assert.deepEqual(visiblePendingDiscovery({...s,registrationExcluded:[chatKey(a.url)]},[a]),[]);
+ assert.deepEqual(visiblePendingDiscovery({...s,profiles:[{...qm,autoRegister:false}]},[a]),[]);
+ assert.equal(visiblePendingDiscovery(s,[{...a,title:'Renamed EX-085'}])[0].title,'Renamed EX-085');
+ await fixture(s,[],waiting).run();assert.deepEqual(s.pendingDiscovery,[]);
+});
+test('pending row is not retained if conversation navigates during discovery',async()=>{
+ const s=st([qm]);await fixture(s,[a],{...docs,qm:{tasks:[row('EX-085','WAITING')]}},{latest:[]}).run();assert.deepEqual(s.pendingDiscovery,[]);
 });

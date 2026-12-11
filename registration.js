@@ -34,7 +34,20 @@ export function registrationCandidates(tabs,agents,profiles,excluded=[]){
   return potential.filter(c=>owners.get(c.packageKey).size===1);
 }
 
+// Read-only view of the last discovery scan. Reconcile against current tabs,
+// profiles and tracked/excluded conversations; never use these rows to start work.
+export function visiblePendingDiscovery(s,tabs){
+  const current=new Map(registrationCandidates(tabs,s.agents,s.profiles,s.registrationExcluded||[]).map(c=>[c.key,c]));
+  return (s.pendingDiscovery||[]).flatMap(r=>{
+    const c=current.get(r.key);
+    if(!c||c.profile.id!==r.profileId||c.packageId!==r.packageId)return [];
+    return [{...r,title:c.tab.title||c.packageId,profileName:c.profile.name}];
+  });
+}
+
 export async function registerNewAgents(s,tabs,get,{readTabs,log,now=Date.now()}={}){
+  s.pendingDiscovery=[];
+  s.pendingDiscoveryCheckedAt=now;
   const candidates=registrationCandidates(tabs,s.agents,s.profiles,s.registrationExcluded||[]);
   if(!candidates.length)return 0;
   const groups=new Map();
@@ -50,8 +63,23 @@ export async function registerNewAgents(s,tabs,get,{readTabs,log,now=Date.now()}
         const gh=await checkGithub({config:r.config},get);
         return {c,r,gh};
       }));
-      return {p,checked,error:checked.some(x=>x.gh?.kind==='unknown')?'GITHUB_CHECK_FAILED':null};
-    }catch{return {p,checked:[],error:'PROFILE_READ_FAILED'};}
+      // Observe the existing eligibility decisions; do not make extra requests.
+      const diagnostics=results.flatMap(r=>{
+        const c=group.find(c=>c.key===r.key);
+        if(!c)return [];
+        let status=r.status,reason=r.reason;
+        if(!reason&&p.autoStart&&!p.github.map.ready.includes(r.status))reason='AWAITING_READY_STATUS';
+        if(!reason){
+          const gh=checked.find(x=>x.r.key===r.key)?.gh;
+          if(!gh||!['ready','wait'].includes(gh.kind)||(p.autoStart&&gh.kind!=='ready')){
+            status=gh?.status||status;
+            reason=gh?.reason||'GITHUB_CHECK_FAILED';
+          }
+        }
+        return reason?[{key:c.key,profileId:p.id,packageId:c.packageId,status,reason}]:[];
+      });
+      return {p,checked,diagnostics,error:checked.some(x=>x.gh?.kind==='unknown')?'GITHUB_CHECK_FAILED':null};
+    }catch{return {p,checked:[],diagnostics:group.map(c=>({key:c.key,profileId:p.id,packageId:c.packageId,status:'',reason:'PROFILE_READ_FAILED'})),error:'PROFILE_READ_FAILED'};}
   }));
   s.registrationErrors ||= {};
   for(const {p,error} of batches){
@@ -72,5 +100,9 @@ export async function registerNewAgents(s,tabs,get,{readTabs,log,now=Date.now()}
     a.githubState=gh;s.agents.push(a);count++;
     log(s,a,p.autoStart?'AUTO_REGISTERED_STARTED':'AUTO_REGISTERED');
   }
+  s.pendingDiscovery=batches.flatMap(b=>b.diagnostics).filter(r=>{
+    const current=byKey.get(r.key);
+    return current&&current.profile.id===r.profileId&&current.packageId===r.packageId&&!s.agents.some(a=>a.key===r.key);
+  });
   return count;
 }

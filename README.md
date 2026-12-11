@@ -59,6 +59,8 @@ With both options enabled, an eligible conversation is registered and monitoring
 
 Ambiguous matches, duplicate work packages, unavailable GitHub status and terminal states are not automatically selected. Manually removed conversations are excluded until explicitly added again.
 
+The **Discovered, not yet registered** section shows unregistered discovery candidates with their conversation title, package ID, project, last observed GitHub status and eligibility reason. A waiting package appears here without becoming an active agent. The section reflects the last registration scan and uses the existing GitHub responses; it does not make additional API requests. Rows disappear when the candidate is registered, no longer matches an enabled profile, or is no longer available as an unambiguous open tab. A missing row does not establish that a tab was never seen: excluded, duplicate, unavailable or ambiguous tabs may be omitted by candidate selection.
+
 ### Automatic reactivation
 
 Agents stopped because of `GH_STOP` or `ISSUE_CLOSED` remain eligible for read-only GitHub checks. An explicitly mapped ready state and an open issue, where configured, can restore monitoring. The event is logged as `AUTO_REOPENED`.
@@ -90,6 +92,12 @@ Additional Python/Playwright tests are in `tests/`. They use synthetic DOM fixtu
 No GitHub Actions workflows are included. CI is intentionally not used for this repository.
 
 ## Version history
+
+### 0.3.14 — Pending discovery visibility (AM-018)
+
+- Show discovery candidates deferred by GitHub readiness checks, with the last observed status, reason and scan time.
+- Keep pending candidates separate from tracked agents; no changes to eligibility, dispatch, continuation protocol or permissions.
+- Local Node tests: 102 passed (96 existing, 6 added). Static dashboard markup and JavaScript syntax checks passed. The browser rendering test was blocked by the test environment; live Chrome acceptance remains pending.
 
 ### 0.3.13 — Transparent official logo
 
