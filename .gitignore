@@ -1,0 +1,16 @@
+node_modules/
+__pycache__/
+*.py[cod]
+.env
+.env.*
+!.env.example
+*.log
+*.zip
+*.pem
+*.key
+.local/
+.local-config/
+chrome-profile/
+playwright-profile/
+storage-state.json
+credentials.json
