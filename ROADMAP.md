@@ -16,7 +16,7 @@ The following release targets are proposed planning groups, not delivery commitm
 | [AM-015](../../issues/15) | Optional sound notifications | Low |
 | [AM-016](../../issues/16) | Local 50-agent simulation | High |
 | [AM-017](../../issues/17) | Supervised live monitoring acceptance | High |
-| [AM-018](../../issues/18) | Visibility of discovered conversations awaiting GitHub readiness | High |
+| [AM-018](../../issues/18) | Visibility of discovered conversations awaiting GitHub readiness (implemented early in 0.3.14; live acceptance pending) | High |
 
 ## 0.5.0 — Project Intelligence
 
