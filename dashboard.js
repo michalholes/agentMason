@@ -1,6 +1,6 @@
 import {chatKey,config,isGithubStopped} from './core.js';
-import {PROFILE_TEMPLATE,profile} from './profiles.js';
-import {agentDisplay,updateTitleCache,TITLE_CACHE_KEY} from './display.js';
+import {PROFILE_TEMPLATE,profile,projectId} from './profiles.js';
+import {agentDisplay,conversationTab,updateTitleCache,TITLE_CACHE_KEY} from './display.js';
 let titleCache={},titleCacheLoaded=false;
 const $=id=>document.getElementById(id);let snapshot=null,editing=null,loading=false;
 const sk={subtitle:'Lokálny dohľad nad pracovnými konverzáciami',system:'Podľa systému',light:'Svetlý',dark:'Tmavý',agents:'Sledované konverzácie',add:'Pridať konverzáciu',check:'Skontrolovať teraz',all:'Všetci agenti:',agent:'Konverzácia / balík',state:'Stav / GitHub',mode:'Režim',cycles:'Cykly',activity:'Posledná aktivita',sent:'Posledné odoslanie',controls:'Ovládanie',empty:'Zatiaľ nesledujete žiadnu konverzáciu.',reviewHint:'Po ukončení generovania a kontrole GitHubu rozšírenie upozorní na pripravený cyklus. Odpoveď skontrolujte a pokyn odošlite v konverzácii. Automatické odoslanie bez kontroly nie je v tejto verzii implementované.',tokenHint:'Pre súkromné repozitáre použite fine-grained token s právami Contents: Read-only a Issues: Read-only. Token sa ukladá lokálne v Chrome, nie je šifrovaný. Verejné repozitáre môžu fungovať bez tokenu.',saveToken:'Uložiť token',deleteToken:'Odstrániť token',history:'História udalostí',clear:'Vymazať históriu',time:'Čas',event:'Udalosť',conversation:'Konverzácia',name:'Rola / vlastné označenie',package:'Identifikátor balíka',prompt:'Pokyn na pokračovanie',interval:'Interval kontroly (s, min. 30)',delay:'Odstup (s)',maxCycles:'Max. cyklov (0 = bez limitu)',ghEnabled:'Zapnúť kontrolu GitHubu',repo:'Repozitár',branch:'Vetva (prázdne = predvolená)',issue:'Issue číslo',path:'Cesta JSON',collection:'Cesta kolekcie v JSON (bodky)',idField:'Pole identifikátora',statusField:'Pole stavu',dependencyField:'Pole závislostí',readyMap:'Stavy pokračovania (čiarky)',waitMap:'Stavy čakania (čiarky)',stopMap:'Stavy zastavenia (čiarky)',autoResume:'Pokračovať po splnení závislostí pri WAITING',save:'Uložiť',edit:'Upraviť',open:'Otvoriť',remove:'Odobrať',prepare:'Pripraviť pokyn',confirmSent:'Potvrdiť odoslanie',cancel:'Zrušiť prípravu',total:'Sledované',running:'Aktívne',ready:'Pripravené',paused:'Pozastavené',stored:'Token uložený',notStored:'Bez tokenu',copied:'Pokyn skopírovaný. Skontrolujte odpoveď a vložte ho do konverzácie.',removeQ:'Odobrať sledovanie tejto konverzácie?',clearQ:'Vymazať históriu?',noTabs:'Žiadne ďalšie otvorené konverzácie.',sentQ:'Potvrdzujete, že ste pokyn skutočne odoslali?'};
@@ -36,7 +36,52 @@ function renderPendingDiscovery(){
     return row;
   }));
 }
-function render(){document.documentElement.lang=snapshot.language;document.documentElement.dataset.theme=snapshot.theme;for(const e of document.querySelectorAll('[data-t]'))e.textContent=tr(e.dataset.t);$('language').value=snapshot.language;$('theme').value=snapshot.theme;$('tokenState').textContent=tr(snapshot.hasToken?'stored':'notStored');$('registrationSummary').textContent=tr('registrationSummary')+': '+snapshot.profiles.filter(p=>p.autoRegister===true).map(p=>p.name).join(', ').replace(/^$/,'—');const as=snapshot.agents;$('metrics').replaceChildren(...[['total',as.length],['running',as.filter(a=>a.mode==='running').length],['ready',as.filter(a=>a.state==='READY'||a.state==='REVIEW').length],['paused',as.filter(a=>a.mode==='paused').length]].map(([k,v])=>{const n=node('div',null,'metric');n.append(node('span',tr(k)),node('strong',v));return n;}));$('empty').hidden=!!as.length;$('rows').replaceChildren(...as.map(a=>{const r=node('tr'),name=node('td',null,'conversation-name'),display=agentDisplay(a,snapshot.tabs,snapshot.profiles,titleCache);name.append(node('strong',display.title),node('small',display.details||'—'),node('small',tr(a.config.autoContinue?'signalMode':'manualMode')));const state=node('td');state.append(node('span',st(a.state),'tag '+(['READY','GENERATING'].includes(a.state)?'good':['STOPPED','PAUSED'].includes(a.state)?'stop':'wait')),node('small',a.reason||'—'));if(isGithubStopped(a))state.append(node('small',snapshot.language==='en'?'Watching for GitHub reopening':'Čaká na opätovné otvorenie na GitHube'));if(a.githubState)state.append(node('small','GitHub: '+(a.githubState.status||a.githubState.kind)));const controls=node('td'),wrap=node('div',null,'actions');for(const action of ['start','pause','resume','stop'])wrap.append(btn(action[0].toUpperCase()+action.slice(1),()=>call('action',{id:a.id,action}),action==='start'?a.mode!=='stopped':action==='resume'?a.mode!=='paused':action==='pause'?a.mode!=='running':a.mode==='stopped'&&!isGithubStopped(a)));wrap.append(btn(tr('open'),()=>call('open',{id:a.id})),btn(tr('edit'),()=>edit(a)),btn(tr('remove'),async()=>{if(confirm(tr('removeQ')))await call('remove',{id:a.id});}));if(a.state==='READY'&&!a.config.autoContinue)wrap.append(btn(tr('prepare'),async()=>{const r=await call('prepare',{id:a.id});try{await navigator.clipboard.writeText(r.prompt);notice(tr('copied'));}catch{notice(r.prompt);}await call('open',{id:a.id});}));if(a.mode==='paused'&&['SEND_UNCERTAIN','SEND_UNCERTAIN_RESTART'].includes(a.reason)){wrap.append(btn(tr('confirmSent'),async()=>{if(confirm(tr('sentQ')))await call('action',{id:a.id,action:'acknowledgeSent'});}));}if(a.pending){wrap.append(btn(tr('confirmSent'),async()=>{if(confirm(tr('sentQ')))await call('action',{id:a.id,action:'sent'});}),btn(tr('cancel'),()=>call('action',{id:a.id,action:'cancel'})));}controls.append(wrap);r.append(name,state,node('td',st(a.mode)),node('td',`${a.cycles}${a.config.maxCycles?' / '+a.config.maxCycles:''}`),node('td',time(a.lastActivity)),node('td',time(a.lastSent)),controls);return r;}));renderPendingDiscovery();$('history').replaceChildren(...snapshot.history.map(h=>{const r=node('tr');r.append(node('td',time(h.at)),node('td',[h.agent,h.packageId].filter(Boolean).join(' / ')),node('td',h.event));return r;}));}
+// Grouping is presentation-only; never change agent identity or configuration.
+const collapsedProjects=new Set();
+Object.assign(sk,{unassignedProject:'Bez jednoznačného projektového profilu'});
+Object.assign(en,{unassignedProject:'No unambiguous project profile'});
+function groupAgents(agents,profiles,tabs){
+  const groups=new Map();
+  for(const agent of agents){
+    const tab=conversationTab(agent,tabs);
+    const project=projectId(tab?.url||agent.url)||projectId(agent.url);
+    const repo=String(agent.config?.github?.repo||'').trim().toLowerCase();
+    const exact=profiles.filter(p=>project&&p.project===project);
+    const candidates=exact.length?exact:profiles.filter(p=>repo&&String(p.github?.repo||'').trim().toLowerCase()===repo&&(!project||!p.project||p.project===project));
+    const match=candidates.length===1?candidates[0]:exact.length>1&&repo?exact.filter(p=>String(p.github?.repo||'').trim().toLowerCase()===repo):null;
+    const profile=Array.isArray(match)?(match.length===1?match[0]:null):match;
+    const key=profile?'profile:'+profiles.indexOf(profile):'unassigned';
+    const stableKey=profile?.id?'profile:'+profile.id:key;
+    if(!groups.has(stableKey))groups.set(stableKey,{key:stableKey,name:profile?.name||'',agents:[]});
+    groups.get(stableKey).agents.push(agent);
+  }
+  return [...groups.values()].sort((a,b)=>Number(a.key==='unassigned')-Number(b.key==='unassigned'));
+}
+function renderProjectRows(agents,renderAgent){
+  const rows=[];
+  for(const group of groupAgents(agents,snapshot.profiles,snapshot.tabs)){
+    const header=node('tr',null,'project-heading'),cell=node('td');
+    cell.colSpan=7;
+    const toggle=node('button',null,'project-toggle');
+    toggle.type='button';
+    const children=group.agents.map(renderAgent);
+    const update=()=>{
+      const collapsed=collapsedProjects.has(group.key);
+      toggle.setAttribute('aria-expanded',String(!collapsed));
+      toggle.textContent=(collapsed?'▸ ':'▾ ')+(group.name||tr('unassignedProject'))+' ('+children.length+')';
+      for(const row of children)row.hidden=collapsed;
+    };
+    toggle.onclick=()=>{
+      if(collapsedProjects.has(group.key))collapsedProjects.delete(group.key);
+      else collapsedProjects.add(group.key);
+      update();
+    };
+    update();
+    cell.append(toggle);header.append(cell);rows.push(header,...children);
+  }
+  $('rows').replaceChildren(...rows);
+}
+function render(){document.documentElement.lang=snapshot.language;document.documentElement.dataset.theme=snapshot.theme;for(const e of document.querySelectorAll('[data-t]'))e.textContent=tr(e.dataset.t);$('language').value=snapshot.language;$('theme').value=snapshot.theme;$('tokenState').textContent=tr(snapshot.hasToken?'stored':'notStored');$('registrationSummary').textContent=tr('registrationSummary')+': '+snapshot.profiles.filter(p=>p.autoRegister===true).map(p=>p.name).join(', ').replace(/^$/,'—');const as=snapshot.agents;$('metrics').replaceChildren(...[['total',as.length],['running',as.filter(a=>a.mode==='running').length],['ready',as.filter(a=>a.state==='READY'||a.state==='REVIEW').length],['paused',as.filter(a=>a.mode==='paused').length]].map(([k,v])=>{const n=node('div',null,'metric');n.append(node('span',tr(k)),node('strong',v));return n;}));$('empty').hidden=!!as.length;renderProjectRows(as,a=>{const r=node('tr'),name=node('td',null,'conversation-name'),display=agentDisplay(a,snapshot.tabs,snapshot.profiles,titleCache);name.append(node('strong',display.title),node('small',display.details||'—'),node('small',tr(a.config.autoContinue?'signalMode':'manualMode')));const state=node('td');state.append(node('span',st(a.state),'tag '+(['READY','GENERATING'].includes(a.state)?'good':['STOPPED','PAUSED'].includes(a.state)?'stop':'wait')),node('small',a.reason||'—'));if(isGithubStopped(a))state.append(node('small',snapshot.language==='en'?'Watching for GitHub reopening':'Čaká na opätovné otvorenie na GitHube'));if(a.githubState)state.append(node('small','GitHub: '+(a.githubState.status||a.githubState.kind)));const controls=node('td'),wrap=node('div',null,'actions');for(const action of ['start','pause','resume','stop'])wrap.append(btn(action[0].toUpperCase()+action.slice(1),()=>call('action',{id:a.id,action}),action==='start'?a.mode!=='stopped':action==='resume'?a.mode!=='paused':action==='pause'?a.mode!=='running':a.mode==='stopped'&&!isGithubStopped(a)));wrap.append(btn(tr('open'),()=>call('open',{id:a.id})),btn(tr('edit'),()=>edit(a)),btn(tr('remove'),async()=>{if(confirm(tr('removeQ')))await call('remove',{id:a.id});}));if(a.state==='READY'&&!a.config.autoContinue)wrap.append(btn(tr('prepare'),async()=>{const r=await call('prepare',{id:a.id});try{await navigator.clipboard.writeText(r.prompt);notice(tr('copied'));}catch{notice(r.prompt);}await call('open',{id:a.id});}));if(a.mode==='paused'&&['SEND_UNCERTAIN','SEND_UNCERTAIN_RESTART'].includes(a.reason)){wrap.append(btn(tr('confirmSent'),async()=>{if(confirm(tr('sentQ')))await call('action',{id:a.id,action:'acknowledgeSent'});}));}if(a.pending){wrap.append(btn(tr('confirmSent'),async()=>{if(confirm(tr('sentQ')))await call('action',{id:a.id,action:'sent'});}),btn(tr('cancel'),()=>call('action',{id:a.id,action:'cancel'})));}controls.append(wrap);r.append(name,state,node('td',st(a.mode)),node('td',`${a.cycles}${a.config.maxCycles?' / '+a.config.maxCycles:''}`),node('td',time(a.lastActivity)),node('td',time(a.lastSent)),controls);return r;});renderPendingDiscovery();$('history').replaceChildren(...snapshot.history.map(h=>{const r=node('tr');r.append(node('td',time(h.at)),node('td',[h.agent,h.packageId].filter(Boolean).join(' / ')),node('td',h.event));return r;}));}
 async function refresh(){if(loading)return;loading=true;try{snapshot=await call('list');
 if(!titleCacheLoaded){try{titleCache=(await chrome.storage.local.get(TITLE_CACHE_KEY))[TITLE_CACHE_KEY]||{};}catch{titleCache={};}titleCacheLoaded=true;}
 const next=updateTitleCache(snapshot.agents,snapshot.tabs,titleCache),changed=JSON.stringify(next)!==JSON.stringify(titleCache);titleCache=next;render();
