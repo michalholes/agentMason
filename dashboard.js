@@ -110,3 +110,35 @@ $('profileChoice').onchange=showProfile;$('profileClose').onclick=()=>$('profile
 $('profileNew').onclick=()=>{const p=structuredClone(PROFILE_TEMPLATE);delete p.id;p.name='';p.project='';p.pattern='TASK-\\d+';p.github.repo='';p.github.path='';$('profileJson').value=JSON.stringify(p,null,2);syncRegistrationControls(p);};
 $('profileSave').onclick=async()=>{try{const p=profile({...JSON.parse($('profileJson').value),autoRegister:$('profileAutoRegister').checked,autoStart:$('profileAutoStart').checked});if(p.autoRegister)await grantGithub();await call('profileSave',{profile:p});await refresh();fillProfiles($('profileChoice'));$('profileChoice').value=p.id;showProfile();}catch(e){$('profileError').textContent=e.message;}};
 $('profileDelete').onclick=async()=>{try{const id=$('profileChoice').value;if(id&&confirm(tr('remove')+'?')){await call('profileRemove',{profileId:id});await refresh();fillProfiles($('profileChoice'));showProfile();}}catch(e){$('profileError').textContent=e.message;}};
+
+Object.assign(sk,{configuration:'Prenos konfigurácie',configurationHint:'Export obsahuje projektové profily, jazyk a tému. Neobsahuje token, relácie ani sledované konverzácie a históriu.',configurationExport:'Exportovať JSON',configurationImport:'Importovať JSON',configurationFile:'Konfiguračný súbor',configurationMerge:'Profily sa zlúčia podľa ID. Existujúce profily, ktoré nie sú v súbore, zostanú zachované. Import môže zmeniť nastavenia automatickej registrácie; skontrolujte náhľad.',configurationApply:'Použiť import',configurationAdded:'Nové profily',configurationUpdated:'Zmenené profily',configurationUnchanged:'Nezmenené profily',configurationPreferences:'Jazyk a téma',configurationDone:'Konfigurácia importovaná'});
+Object.assign(en,{configuration:'Configuration portability',configurationHint:'Export includes project profiles, language and theme. It excludes the token, sessions, tracked conversations and history.',configurationExport:'Export JSON',configurationImport:'Import JSON',configurationFile:'Configuration file',configurationMerge:'Profiles merge by ID. Existing profiles absent from the file are retained. Import may change automatic registration settings; review the preview.',configurationApply:'Apply import',configurationAdded:'New profiles',configurationUpdated:'Changed profiles',configurationUnchanged:'Unchanged profiles',configurationPreferences:'Language and theme',configurationDone:'Configuration imported'});
+let pendingConfiguration=null,configurationRead=0;
+function resetConfiguration(){configurationRead++;pendingConfiguration=null;$('configurationApply').disabled=true;$('configurationPreview').textContent='';$('configurationError').textContent='';}
+$('configurationExport').onclick=()=>run(async()=>{
+  const data=await call('configurationExport');
+  const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)+'\n'],{type:'application/json'}));
+  const link=document.createElement('a');link.href=url;link.download='agentmason-configuration.json';
+  document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+});
+$('configurationImport').onclick=()=>{resetConfiguration();$('configurationFile').value='';$('configurationDialog').showModal();};
+$('configurationClose').onclick=()=>$('configurationDialog').close();
+$('configurationDialog').addEventListener('close',resetConfiguration);
+$('configurationFile').onchange=async()=>{
+  resetConfiguration();const read=configurationRead,file=$('configurationFile').files[0];if(!file)return;
+  try{
+    const configuration=JSON.parse(await file.text());
+    const result=await call('configurationPreview',{configuration});
+    if(read!==configurationRead||!$('configurationDialog').open)return;
+    const c=result.changes;
+    const groups=[['configurationAdded',c.added],['configurationUpdated',c.updated],['configurationUnchanged',c.unchanged]];
+    $('configurationPreview').textContent=groups.map(([k,ps])=>tr(k)+': '+ps.length+'\n'+ps.map(p=>p.name+' ('+p.id+')').join('\n')).join('\n\n')+'\n\n'+tr('configurationPreferences')+': '+c.preferences.before.language+' / '+c.preferences.before.theme+' → '+c.preferences.after.language+' / '+c.preferences.after.theme;
+    pendingConfiguration=result;$('configurationApply').disabled=false;
+  }catch(e){if(read===configurationRead)$('configurationError').textContent=e.message;}
+};
+$('configurationApply').onclick=async()=>{
+  const p=pendingConfiguration;if(!p)return;$('configurationApply').disabled=true;$('configurationFile').disabled=true;$('configurationClose').disabled=true;
+  try{await call('configurationImport',{configuration:p.configuration,revision:p.revision});$('configurationDialog').close();await refresh();notice(tr('configurationDone'));}
+  catch(e){pendingConfiguration=null;$('configurationError').textContent=e.message;$('configurationFile').value='';}
+  finally{$('configurationFile').disabled=false;$('configurationClose').disabled=false;}
+};
