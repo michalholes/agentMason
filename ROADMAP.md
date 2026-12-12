@@ -24,7 +24,7 @@ Owner priority: deliver the consolidated AM-008 portability package early, after
 | --- | --- | --- |
 | [AM-001](../../issues/1) | Group conversations by project | High |
 | [AM-008](../../issues/8) | Standard and optional password-encrypted configuration export/import (D-010) | High |
-| [AM-011](../../issues/11) | Graphical project-profile editor | High |
+| [AM-011](../../issues/11) | Graphical project-profile editor and assisted prefix setup (D-011) | High |
 | [AM-013](../../issues/13) | Version availability notification | Medium |
 | [AM-019](../../issues/22) | Optional encrypted Google Drive cloud portability (architecture approved) | High |
 | [AM-002](../../issues/2) | Search, filters and sorting | High |
