@@ -32,3 +32,16 @@ test('prefilled draft is not eligible for automatic registration or save without
   assert.equal(saved.autoRegister,false);
   assert.equal(saved.autoStart,false);
 });
+
+test('short, overlapping and long prefixes stay distinct',()=>{
+  for(const prefix of ['A','AM','ABC','PROJECT']){
+    const pattern=patternForPrefix(prefix.toLowerCase());
+    assert.equal(prefixFromPattern(pattern),prefix);
+    assert.equal(packageFromTitle('Resume '+prefix.toLowerCase()+'-123',{pattern}),prefix+'-123');
+    for(const other of ['A','AM','ABC','PROJECT'].filter(x=>x!==prefix)){
+      assert.equal(packageFromTitle(other+'-123',{pattern}),null);
+    }
+  }
+  const tabs=[tab('1','a-1'),tab('2','am-2'),tab('3','abc-3'),tab('4','project-4')];
+  assert.deepEqual(unknownPrefixSuggestions(tabs,[{pattern:patternForPrefix('A')},{pattern:patternForPrefix('AM')}]).map(x=>x.prefix),['ABC','PROJECT']);
+});
