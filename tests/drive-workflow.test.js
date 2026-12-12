@@ -78,3 +78,25 @@ test('cancellation while download is pending invalidates its eventual preview',a
   await assert.rejects(attempt,/cancelled/);
   assert.equal(writes,0);
 });
+
+test('cloud category snapshots use the same manual Drive workflow and require selection in preview',async()=>{
+  const s=setup();
+  const result=await s.flow.exportCloudBackup('password',{githubToken:true,history:true});
+  s.change({theme:'dark',token:'LOCAL_SYNTHETIC',history:[{at:50,agent:'Local',packageId:'EX-001',event:'START'}]});
+  const first=await s.flow.preview(result.id,'password');
+  assert.equal(first.format,'cloud');
+  assert.equal(first.available.optional.githubToken,'included');
+  assert.equal(first.available.optional.history,0);
+  assert.deepEqual(first.changes.optional,{});
+  assert.equal(s.writes,0);
+  const selected=await s.flow.preview(result.id,'password',{githubToken:true,history:true});
+  assert.equal(selected.changes.optional.githubToken,'replace');
+  assert.doesNotMatch(JSON.stringify(selected),/SYNTHETIC/);
+  await assert.rejects(s.flow.apply(first.previewId),/expired/);
+  await s.flow.apply(selected.previewId);
+  assert.equal(s.state.token,'SYNTHETIC_OWN_TOKEN');
+  assert.equal(s.state.theme,'system');
+  assert.equal(s.state.history.length,1);
+  assert.equal(s.state.autoSync,false);
+  assert.equal(s.writes,1);
+});
