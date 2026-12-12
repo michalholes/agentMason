@@ -639,6 +639,12 @@
           "head": "d2255d9c95a9443ea1902775ac511c20ccc39745",
           "merge": "de56ec54e34ccfcbc446f312d837dc64828305e9",
           "source": "https://github.com/michalholes/agentMason/pull/24"
+        },
+        {
+          "type": "coordinator_deployment",
+          "source": "https://github.com/michalholes/agentMason/issues/23#issuecomment-7660523287",
+          "head": "d2255d9c95a9443ea1902775ac511c20ccc39745",
+          "status": "Pi preview pointer updated; isolated synthetic CLI persistence PASS; live receiver NOT RUN"
         }
       ],
       "target": "0.4.0",
@@ -656,7 +662,7 @@
       "output": "One feature branch and PR, exact head, local test evidence, unverified live criteria and deployment prerequisites.",
       "priority": "High",
       "planning_note": "Owner approved immediate parallel start. No shared extension edits; no deployment or live acceptance claimed. Owner approved container-local VNC desktop for manual access; see issue comment 7652396572. Telegram producer path remains unresolved.",
-      "remaining": "Live Telegram/producer compatibility, supported browser interaction, deployment and combined regression outstanding. Offline component integrated only; no unattended continuation capability established."
+      "remaining": "Pi preview updated. Outgoing Telegram group delivery confirmed; receiver runtime configuration and persistent service absent, live retrieval previously blocked. Actual receiver delivery, producer compatibility, supported browser interaction and combined regression outstanding."
     }
   ],
   "requirements": [
