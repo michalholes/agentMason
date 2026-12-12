@@ -211,8 +211,9 @@
         "package": "AM-002",
         "pr": 27,
         "candidate": "36fafceba2bd1ee36d2a0657dc4cb4d3940df00e",
-        "status": "pending",
-        "source": "https://github.com/michalholes/agentMason/issues/18#issuecomment-7661173854"
+        "status": "completed",
+        "source": "https://github.com/michalholes/agentMason/issues/18#issuecomment-7661282626",
+        "subsequent": "Focused review after A01 disposes unresolved P2 finding."
       }
     },
     {
@@ -454,7 +455,7 @@
       "issue": 2,
       "role": "A01",
       "role_name": "Dashboard and UX",
-      "status": "REVIEW",
+      "status": "ACTIVE",
       "dependencies": [
         "AM-003"
       ],
@@ -480,6 +481,22 @@
           "native": "242/242 PASS reported",
           "browser": "Four synthetic scripts PASS reported",
           "live": "NOT RUN"
+        },
+        {
+          "type": "independent_qa",
+          "head": "36fafceba2bd1ee36d2a0657dc4cb4d3940df00e",
+          "source": "https://github.com/michalholes/agentMason/issues/18#issuecomment-7661282626",
+          "native": "242/242 PASS",
+          "browser": "Four synthetic suites PASS",
+          "fixture": "8/8 PASS",
+          "acceptance": "offline PASS in reviewed scope",
+          "live": "NOT RUN"
+        },
+        {
+          "type": "review_finding",
+          "head": "36fafceba2bd1ee36d2a0657dc4cb4d3940df00e",
+          "source": "https://github.com/michalholes/agentMason/pull/27#discussion_r4900995903",
+          "status": "unresolved P2: actionable GitHub error attention reporting"
         }
       ],
       "target": "0.4.0",
@@ -517,7 +534,7 @@
         }
       ],
       "planning_note": "Owner-approved consolidation 2026-12-12. Existing issue ID is the execution lead; base and exact file ownership are confirmed on activation.",
-      "remaining": "Independent A02 exact-head review; live browser and audible playback acceptance outstanding."
+      "remaining": "A01 assess/reproduce unresolved Codex P2 finding; correct reporting if confirmed, focused regression and A02 exact-head review. Live/audible acceptance outstanding."
     },
     {
       "id": "AM-017",
