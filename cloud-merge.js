@@ -8,6 +8,11 @@ export function mergeConfiguration(baseRaw,localRaw,remoteRaw,choices={}){
     if(eq(l,r))return l;
     if(eq(l,b))return r;
     if(eq(r,b))return l;
+    const object=x=>x!==null&&typeof x==='object'&&!Array.isArray(x);
+    if([b,l,r].every(object)){
+      const keys=new Set([b,l,r].flatMap(x=>Object.keys(x)));
+      return Object.fromEntries([...keys].map(k=>[k,choose(key+'.'+k,b[k],l[k],r[k])]).filter(([,v])=>v!==undefined));
+    }
     if(Object.hasOwn(choices,key)&&['local','remote'].includes(choices[key]))return choices[key]==='local'?l:r;
     conflicts.push({key,base:b??null,local:l??null,remote:r??null});
     return l;
