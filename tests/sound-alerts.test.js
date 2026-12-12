@@ -24,3 +24,16 @@ test('unchanged categories do not repeat and resolved problems can alert again',
  assert.equal(shouldSound(github,tab,settings),true);
  assert.equal(shouldSound(normal,{...pause,archivedAt:1},settings),false);
 });
+
+test('GitHub sound covers monitored stopped polling failures without repeating',()=>{
+ const review={...normal,mode:'stopped',state:'STOPPED',reason:'GH_STOP',githubState:{kind:'stop',status:'REVIEW'}};
+ const failed={...review,githubState:{kind:'unknown',reason:'GH_ERROR: network'}};
+ const settings={github:true};
+ assert.equal(shouldSound(review,failed,settings),true);
+ assert.equal(shouldSound(failed,{...failed,githubState:{kind:'unknown',reason:'GH_ERROR: timeout'}},settings),false);
+ assert.equal(shouldSound(review,failed,{tab:true,monitoring:true}),false);
+ assert.equal(shouldSound(review,{...failed,reason:'USER'},settings),false);
+ assert.equal(shouldSound(review,{...failed,archivedAt:1},settings),false);
+ assert.equal(shouldSound(failed,review,settings),false);
+ assert.equal(shouldSound(review,failed,settings),true);
+});
