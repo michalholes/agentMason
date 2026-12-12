@@ -10,3 +10,5 @@ Recorded from the owner-approved project instructions and existing repository do
 - **D-006:** A06 owns the queue, integration and releases. Keep release versions consistent and tie distributions to verified exact commits.
 
 Roadmap targets remain proposals, not release commitments. Future architecture or policy changes require owner approval.
+
+- **D-007 (2026-12-12):** Owner requested a combined local/cloud portability target in 0.4.0. AM-019 is a linked requirement of AM-008. This planning decision does not approve any new extension permissions or specific sensitive-data handling architecture; those require a separate owner decision before implementation. Existing local/offline mode remains available.
