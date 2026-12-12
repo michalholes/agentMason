@@ -1,7 +1,7 @@
 import {newAgent} from './core.js';
 import {packageKey} from './profiles.js';
 import {previewConfiguration,applyConfiguration} from './portability.js';
-import {OPTIONAL_CATEGORIES,projectCloudConfiguration,validateCloudConfiguration} from './cloud-configuration.js';
+import {OPTIONAL_CATEGORIES,projectCloudConfiguration,validateCloudConfiguration,projectPortableStatistics,projectLiveStatistics} from './cloud-configuration.js';
 
 const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 const eventKey=h=>JSON.stringify([h.at,h.agent,h.packageId,h.event]);
@@ -67,7 +67,11 @@ export function prepareCloudRestore(raw,state,selection={}){
     }
     if(chosen.history)next.history=[...current.history,...planHistory(items.history,current.history)].sort((a,b)=>b.at-a.at);
     // Restored counters are informational snapshots, not live cycle controls.
-    if(chosen.statistics)next.restoredStatistics=snapshotStatistics(items.statistics,current.restoredStatistics||[]);
+    if(chosen.statistics){
+      next.restoredStatistics=snapshotStatistics(items.statistics,current.restoredStatistics||[]);
+      next.statisticsPortableSnapshot=snapshotStatistics(items.statistics,projectPortableStatistics(current));
+      next.statisticsLiveBaseline=projectLiveStatistics(next);
+    }
     return next;
   }
   return {changes,apply};
