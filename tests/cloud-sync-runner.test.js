@@ -174,3 +174,27 @@ test('encrypted multi-parent revision round trips alongside v1 revisions',async(
     await assert.rejects(makeSyncRevision({accountId,id:'d',parents,payload:original},password),/Invalid sync revision identity/);
   await assert.rejects(makeSyncRevision({accountId,id:'d',parent:'a',parents:['b','c'],payload:original},password),/Invalid sync revision identity/);
 });
+
+test('fork review is bound to the local state and publishes one immutable merge after explicit choice',async()=>{
+  const s=setup();
+  s.change(payload('dark'));
+  for(const entry of [{id:'root',parent:null,payload:payload()},{id:'left',parent:'root',payload:payload('dark')},{id:'right',parent:'root',payload:payload('light')}])
+    s.records.push(await makeSyncRevision({accountId,...entry},password));
+  const options={enabled:true,password},key=JSON.stringify(['preference','theme']);
+  const review=await s.runner.run(options);
+  assert.equal(review.status,'fork-conflict');
+  assert.equal(s.commits,0);assert.equal(s.appends,0);
+  assert.doesNotMatch(JSON.stringify(review),/SYNTHETIC_OWN_TOKEN/);
+  s.change(payload('system'));
+  assert.equal((await s.runner.run({...options,ticket:review.ticket,forkChoices:{[key]:'left'}})).status,'review-expired');
+  assert.equal(s.appends,0);assert.equal(s.commits,0);
+  s.change(payload('dark'));
+  const current=await s.runner.run(options);
+  const resolved=await s.runner.run({...options,ticket:current.ticket,forkChoices:{[key]:'left'}});
+  assert.equal(resolved.status,'synchronized');
+  assert.equal(s.records.length,4);assert.equal(s.appends,1);assert.equal(s.commits,1);
+  const merged=await readSyncRevision(s.records.at(-1),password,accountId);
+  assert.deepEqual(merged.parents,['left','right']);
+  assert.deepEqual(merged.payload,s.local);
+  assert.equal((await openSyncBase(s.base,password,accountId)).revision,resolved.revision);
+});
