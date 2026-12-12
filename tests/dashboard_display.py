@@ -18,27 +18,28 @@ with sync_playwright() as p:
     page.on('pageerror',lambda e: errors.append(str(e)))
     page.add_init_script(mock)
     page.goto((root/'dashboard.html').as_uri())
-    page.locator('#rows tr').first.wait_for()
-    assert page.locator('#rows tr .conversation-name strong').all_text_contents()==['Dokončenie EX-085','Prevzatie QA-004']
-    assert page.locator('#rows tr .conversation-name small:first-of-type').all_text_contents()==['EX-085 · A03 · Example Alpha','QA-004 · A04 · Example Beta']
+    conversation_rows = page.locator('#rows tr:has(.conversation-name)')
+    conversation_rows.first.wait_for()
+    assert conversation_rows.locator('.conversation-name strong').all_text_contents()==['Dokončenie EX-085','Prevzatie QA-004']
+    assert conversation_rows.locator('.conversation-name small:first-of-type').all_text_contents()==['EX-085 · A03 · Example Alpha','QA-004 · A04 · Example Beta']
     print('PASS: titles and project/role/package metadata rendered in two separate rows')
     page.evaluate("mockSnapshot.tabs[0].title='Nový názov EX-085'; mockRefresh()")
     page.get_by_text('Nový názov EX-085',exact=True).wait_for()
     print('PASS: title changes on refresh')
     page.evaluate('mockSnapshot.tabs.shift(); mockRefresh()')
     page.wait_for_timeout(300)
-    assert page.locator('#rows tr .conversation-name strong').first.inner_text()=='Nový názov EX-085'
-    assert '11' in page.locator('#rows tr').first.inner_text()
+    assert conversation_rows.locator('.conversation-name strong').first.inner_text()=='Nový názov EX-085'
+    assert '11' in conversation_rows.first.inner_text()
     print('PASS: closed tab retains title and cycles')
     page.evaluate("mockSnapshot.language='en'; mockRefresh()")
-    page.get_by_text('Conversation / package',exact=True).wait_for()
+    page.locator('table:has(#rows)').get_by_text('Conversation / package',exact=True).wait_for()
     print('PASS: English localization')
     page.evaluate("mockSnapshot.pendingDiscovery=[{title:'Fixture waiting',packageId:'EX-099',profileName:'Example Alpha',status:'WAITING',reason:'AWAITING_READY_STATUS'}]; mockSnapshot.pendingDiscoveryCheckedAt=1234; mockRefresh()")
     page.get_by_text('Fixture waiting',exact=True).wait_for()
     assert page.locator('#pendingDiscoveryPanel').is_visible()
     assert 'WAITING' in page.locator('#pendingDiscoveryRows').inner_text()
     assert 'Waiting for an explicit auto-start status' in page.locator('#pendingDiscoveryRows').inner_text()
-    assert page.locator('#rows tr').count()==2
+    assert conversation_rows.count()==2
     page.evaluate("mockSnapshot.language='sk'; mockRefresh()")
     page.get_by_text('Čaká na stav povoľujúci automatický štart',exact=True).wait_for()
     page.evaluate('mockSnapshot.pendingDiscovery=[]; mockRefresh()')
