@@ -27,15 +27,26 @@ export function createDriveAccount({identity,manifest,permissions,fetcher=fetch}
     return {id:user.permissionId,email:user.emailAddress,name:typeof user.displayName==='string'?user.displayName:''};
   }
   function status(){return {configured,account:active?.account??null,candidate:candidate?.account??null};}
-  async function begin(){
+  async function acquire(interactive){
     if(!configured)throw Error('Drive OAuth client is not configured in this build');
     if(!await permissions.contains({origins:[DRIVE_ORIGIN]}))throw Error('Drive API permission is not granted');
-    active=null;candidate=null;
-    const grant=await identity.getAuthToken({interactive:true,scopes:[DRIVE_SCOPE]});
+    const grant=await identity.getAuthToken({interactive,scopes:[DRIVE_SCOPE]});
     if(typeof grant?.token!=='string'||!grant.token||!grant.grantedScopes?.includes(DRIVE_SCOPE))throw Error('Drive scope was not granted');
     const account=await identify(grant);
-    candidate={token:grant.token,account};
-    return account;
+    return {token:grant.token,account};
+  }
+  async function begin(){
+    active=null;candidate=null;
+    candidate=await acquire(true);
+    return candidate.account;
+  }
+  async function resume(expectedId){
+    if(typeof expectedId!=='string'||!expectedId)throw Error('Confirmed account required');
+    active=null;candidate=null;
+    const grant=await acquire(false);
+    if(grant.account.id!==expectedId)throw Error('Confirmed Drive account changed; reconnect');
+    active=grant;
+    return active.account;
   }
   function confirm(id){
     if(!candidate||candidate.account.id!==id)throw Error('Select and confirm the displayed Drive account first');
@@ -55,5 +66,5 @@ export function createDriveAccount({identity,manifest,permissions,fetcher=fetch}
     if(result.status===401){active=null;candidate=null;throw Error('Drive authorization expired; reconnect');}
     return result;
   }
-  return {status,begin,confirm,disconnect,authorizedFetch};
+  return {status,begin,confirm,resume,disconnect,authorizedFetch};
 }
