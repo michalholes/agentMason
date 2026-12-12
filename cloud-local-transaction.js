@@ -32,7 +32,7 @@ export function createLocalSyncAdapter({accountId,transaction,project,applyPaylo
 // additive profile semantics of a standalone manual restore).
 export function applyResolvedSyncState({state,payload,prepareRestore}){
   const selection=Object.fromEntries(Object.keys(payload.optional).map(key=>[key,true]));
-  const restored=prepareRestore(payload,state,selection).apply(state);
+  const restored=prepareRestore(payload,state,selection,{exactProfiles:true}).apply(state);
   return {...restored,profiles:structuredClone(payload.configuration.profiles),
     language:payload.configuration.preferences.language,theme:payload.configuration.preferences.theme,
     ...(Object.hasOwn(payload.optional,'history')?{history:structuredClone(payload.optional.history)}:{}),
