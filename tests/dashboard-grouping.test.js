@@ -6,6 +6,7 @@ test('dashboard groups tracked rows without changing agents, history or actions'
     tag,children:[],dataset:{},attrs:{},style:{},hidden:false,textContent:'',
     addEventListener(){},
     querySelectorAll(){return [];},
+    contains(){return false;},
     append(...children){this.children.push(...children);},
     replaceChildren(...children){this.children=children;},
     setAttribute(key,value){this.attrs[key]=value;}
@@ -19,7 +20,7 @@ test('dashboard groups tracked rows without changing agents, history or actions'
   ];
   const agent=(id,project,repo)=>({id,key:'https://chatgpt.com/c/'+id,url:project?'https://chatgpt.com/g/'+project+'-fixture/c/'+id:'https://chatgpt.com/c/'+id,tabId:id,config:{name:'A01',packageId:'EX-'+id,github:{repo},autoContinue:false,maxCycles:0},mode:'stopped',state:'STOPPED',cycles:2});
   const agents=[agent('one','g-p-abc','fixture/alpha'),agent('two','g-p-def','fixture/beta'),agent('three','','FIXTURE/ALPHA'),agent('four','g-p-other','fixture/alpha'),agent('five','','')];
-  let snapshot={language:'en',theme:'system',profiles,agents,tabs:agents.slice(0,2).map(a=>({id:a.tabId,url:a.url,title:a.id})),history:[{at:1,agent:'A01',packageId:'EX-one',event:'fixture'}],pendingDiscovery:[{title:'Pending fixture',packageId:'EX-999',profileName:'Example',reason:'GH_WAIT'}]};
+  let snapshot={language:'en',theme:'system',automationEnabled:false,diagnosticSettings:{inactivityMinutes:7,generationMinutes:19},profiles,agents,tabs:agents.slice(0,2).map(a=>({id:a.tabId,url:a.url,title:a.id})),history:[{at:1,agent:'A01',packageId:'EX-one',event:'fixture'}],pendingDiscovery:[{title:'Pending fixture',packageId:'EX-999',profileName:'Example',reason:'GH_WAIT'}]};
   snapshot.portableInventory=[{key:agents[0].key,url:agents[0].url,config:{name:'Example',packageId:'EX-one'}},{key:'https://chatgpt.com/c/remote',url:'https://chatgpt.com/c/remote',config:{name:'Remote',packageId:'EX-999'}}];
   const before=JSON.stringify(agents),messages=[];let change;
   const chrome={runtime:{sendMessage:async message=>{messages.push(message);return {ok:true,data:message.type==='list'?snapshot:message.type==='cloudStatus'?{configured:false,account:null,candidate:null}:null};}},storage:{local:{get:async()=>({}),set:async()=>{}},onChanged:{addListener:fn=>{change=fn;}}}};
@@ -32,6 +33,10 @@ test('dashboard groups tracked rows without changing agents, history or actions'
     await import('../dashboard.js');
     await settle();
     assert.equal(rows().length,8);
+    assert.equal(byId('automationEnabled').checked,false);
+    assert.equal(byId('automationStatus').textContent,'Disabled');
+    assert.equal(byId('inactivityMinutes').value,7);
+    assert.equal(byId('generationMinutes').value,19);
     assert.deepEqual(headers().map(h=>h.textContent),['▾ Example (2)','▾ Example (1)','▾ No unambiguous project profile (2)']);
     assert.equal(byId('history').children.length,1);
     assert.equal(byId('portableInventoryRows').children.length,2);
@@ -51,6 +56,7 @@ test('dashboard groups tracked rows without changing agents, history or actions'
     change({watchdog:{}},'local');
     await settle();
     assert.equal(headers()[0].textContent,'▸ Renamed (2)');
+    assert.equal(byId('automationStatus').textContent,'Vypnutá');
     assert.equal(byId('portableInventoryRows').children[1].children[2].textContent,'Iba v inventári');
     assert.equal(headers()[2].textContent,'▾ Bez jednoznačného projektového profilu (2)');
     assert.equal(rows()[1].hidden,true);
