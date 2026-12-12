@@ -198,3 +198,40 @@ test('fork review is bound to the local state and publishes one immutable merge 
   assert.deepEqual(merged.payload,s.local);
   assert.equal((await openSyncBase(s.base,password,accountId)).revision,resolved.revision);
 });
+
+test('journal download cache re-lists and invalidates on version change, removal or missing metadata',async()=>{
+  const {driveSyncJournal}=await import('../drive-backups.js');
+  const file=(id,version)=>({id,version,appProperties:{kind:'agentmason-sync-v1'}});
+  const envelope=id=>({format:'agentmason.encrypted-configuration',version:1,cipher:'AES-256-GCM',ciphertext:id});
+  let entries=[file('a','1'),file('b','2')],media=new Map([['a',envelope('a1')],['b',envelope('b2')]]),reads=[],lists=0;
+  const response=data=>({ok:true,status:200,json:async()=>structuredClone(data)});
+  const journal=driveSyncJournal(async(url)=>{
+    const u=new URL(url);
+    if(u.searchParams.get('alt')==='media'){
+      const id=u.pathname.split('/').at(-1);reads.push(id);return response(media.get(id));
+    }
+    lists++;assert.match(u.searchParams.get('fields'),/version/);return response({files:entries});
+  });
+  const cache=new Map();
+  const first=await journal.readJournal({cache});
+  assert.deepEqual(first,[envelope('a1'),envelope('b2')]);
+  first[0].ciphertext='mutated';
+  assert.deepEqual(await journal.readJournal({cache}),[envelope('a1'),envelope('b2')]);
+  assert.deepEqual(reads,['a','b']);
+  entries=[file('a','2'),file('c',undefined)];media.set('a',envelope('a2'));media.set('c',envelope('c1'));
+  assert.deepEqual(await journal.readJournal({cache}),[envelope('a2'),envelope('c1')]);
+  assert.equal(cache.has('b'),false);assert.equal(cache.has('c'),false);
+  await journal.readJournal({cache});
+  assert.deepEqual(reads,['a','b','a','c','c']);
+  assert.equal(lists,4);
+  await journal.readJournal({cache:new Map()});
+  assert.deepEqual(reads,['a','b','a','c','c','a','c']);
+});
+
+test('repeated pagination token fails instead of looping or using a partial graph',async()=>{
+  const {driveSyncJournal}=await import('../drive-backups.js');
+  let calls=0;
+  const journal=driveSyncJournal(async()=>{calls++;return {ok:true,status:200,json:async()=>({files:[],nextPageToken:'repeated'})};});
+  await assert.rejects(journal.readJournal({cache:new Map()}),/Repeated Drive backup page token/);
+  assert.equal(calls,2);
+});
