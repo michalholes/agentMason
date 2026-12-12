@@ -66,3 +66,30 @@ test('selected history uses the resolved event list rather than additive restore
   assert.deepEqual(result.history,[{event:'KEEP'}]);assert.equal(result.agents,state.agents);
   assert.equal(state.history.length,2);
 });
+
+test('resolved statistics converge exactly without modifying live counters or runtime',async()=>{
+  const {projectCloudConfiguration}=await import('../cloud-configuration.js');
+  const {prepareCloudRestore}=await import('../cloud-restore.js');
+  const agent=(id,cycles)=>({key:'https://chatgpt.com/c/'+id,url:'https://chatgpt.com/c/'+id,config:{name:id},cycles,lastSent:null,mode:'running',state:'SENDING',dispatch:{signalId:'synthetic'}});
+  let state={profiles:[],language:'sk',theme:'system',agents:[agent('local',5),agent('deleted',3)],history:[]},writes=0;
+  const live=structuredClone(state.agents);
+  const project=s=>projectCloudConfiguration(s,{statistics:true});
+  const adapter=createLocalSyncAdapter({accountId:'fictional',project,applyPayload:(s,payload)=>applyResolvedSyncState({state:s,payload,prepareRestore:prepareCloudRestore}),
+    transaction:fn=>fn(state,async next=>{state=next;writes++;})});
+  const expectedLocal=await adapter.readLocal();
+  const localPayload={...expectedLocal,optional:{statistics:[{key:live[0].key,cycles:22,lastSent:1234},{key:'https://chatgpt.com/c/remote',cycles:9,lastSent:null}]}};
+  const request={expectedLocal,expectedBase:null,localPayload,encryptedBase:sealed};
+  assert.equal(await adapter.prepareLocal(request),true);
+  assert.equal(writes,0);
+  await adapter.commitLocal(request);
+  assert.deepEqual(state.agents,live);
+  assert.deepEqual(await adapter.readLocal(),localPayload);
+  assert.deepEqual(state.restoredStatistics,localPayload.optional.statistics);
+  // An unrelated runtime transition cannot reintroduce a removed snapshot
+  // or replace the imported counter with an unchanged live counter.
+  state={...state,agents:state.agents.map(a=>({...a,state:'WAITING'}))};
+  assert.deepEqual(await adapter.readLocal(),localPayload);
+  state={...state,agents:[{...state.agents[0],cycles:6,lastSent:4321},state.agents[1]]};
+  assert.deepEqual((await adapter.readLocal()).optional.statistics,[{key:live[0].key,cycles:6,lastSent:4321},localPayload.optional.statistics[1]]);
+  assert.equal(state.restoredStatistics[0].cycles,22);
+});
