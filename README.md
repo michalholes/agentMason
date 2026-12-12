@@ -32,6 +32,12 @@ The global automation switch is local to this installation and defaults to enabl
 
 The dashboard shows unavailable, discarded and loading tabs, the last successful tab observation, and informational inactivity and long-generation alerts. The two thresholds are configurable in minutes (defaults: 15 and 30; zero disables that alert). Inactivity is an estimate based on repeated idle observations and the count of visible turns, not message content. Long generation is measured from the first observed busy state, not from an inferred generation start. Missing or failed observations interrupt timing. Neither alert initiates continuation or alters eligibility. Diagnostic preferences and timestamps stay local.
 
+The dashboard search matches conversation title, package ID, role, project and state, ignoring case and accents. Project and status filters combine with the search. Activity, cycle count and name sorting operate within project groups. Choices and collapsed groups survive periodic data refreshes while the dashboard remains open.
+
+The extension icon badge counts distinct conversations needing attention, including blocked packages, unexpected monitoring pauses, missing or discarded tabs and GitHub errors. Ordinary waiting, review, manual pause, loading and completed work are not counted. The badge clears when no actionable problem remains. Optional system notification sounds are disabled by default and can be enabled separately for GitHub, tab and monitoring problems. A sound is requested only when a new enabled category appears; actual audible playback depends on Chrome and operating-system notification settings. The existing notifications permission is sufficient.
+
+Use **Archive** on a stopped conversation to retain its identity, settings, cycles and history while removing it from the active list. **Show archive** displays these records; **Restore from archive** returns the record in a manually stopped state. Archived records cannot be started by bulk actions or automatically reactivated and still prevent duplicate registration. Archiving and restoring are local operations; neither changes GitHub status. Archived status and sound preferences are local installation state.
+
 ## Project profiles and GitHub
 
 Profiles can be created or edited as JSON in the dashboard. Each profile specifies a project identifier, a regular expression for work-package identifiers, and the relevant GitHub configuration.
