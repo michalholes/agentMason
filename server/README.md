@@ -70,3 +70,22 @@ A local preview was deployed on Pi, not a production release. Real Telegram comm
 ## Manual conversation identity
 
 The owner may search in the signed-in desktop manually, inspect a fictional package conversation and confirm its stable identifier. Do not select ambiguous matches. After a trusted report exists in inventory, the local operator can use `node server/cli.mjs CONFIG STATE attest Example/EX-001/A08 fixture-one` to record an explicit attestation and `node server/cli.mjs CONFIG STATE identity Example/EX-001/A08` to retrieve it. Identity assignments are stored locally, not committed. The same stable identifier cannot be assigned to different agents. Attestation is not an independently verified browser action or permission to submit a continuation. Real search compatibility remains subject to a supervised owner check.
+
+## Independent status-report MCP
+
+The owner selected a separate report-only adapter instead of changing the existing Telegram MCP. Start it with an authorized local MCP host using stdio:
+
+```json
+{
+  "mcpServers": {
+    "agentmason-report": {
+      "command": "node",
+      "args": ["/path/to/server/mcp-report.mjs", "/private/projects.json", "/private/inventory.json"]
+    }
+  }
+}
+```
+
+The private configuration requires only a `projects` mapping in the format above, not Telegram identifiers or tokens. The adapter implements the MCP initialization and tool lifecycle for legacy handshake clients (2024-11-05 through 2025-11-25) with newline-delimited JSON-RPC on stdio. It exposes exactly one tool, `report_status`, accepting the seven report fields. It returns recorded, duplicate, or a tool error. Retry an identical report with the same eventId; conflicting IDs are rejected. No shell, browser actions, external notification or continuation tools are exposed. A status is a reported claim, not an authoritative GitHub update.
+
+Run one persistent MCP process per state file; do not run the CLI writer or Telegram poller concurrently against it. The local adapter does not listen on a network port. Remote gateway registration must be performed through the owner's existing authorized MCP infrastructure, with one writer and private access. Do not expose an unauthenticated endpoint. A synthetic stdio client test exercises the local protocol, not the owner's remote connector. Existing Telegram notifications remain unchanged.
