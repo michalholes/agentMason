@@ -69,3 +69,82 @@ test('noninteractive resume revalidates the previously confirmed account',async(
   assert.equal(s.session.status().account,null);
   await assert.rejects(s.session.authorizedFetch('https://www.googleapis.com/drive/v3/files'),/Confirm/);
 });
+
+function renewalFixture({differentAccount=false,failRenewal=false,rejectFresh=false}={}){
+  const calls=[],removed=[];
+  let issued=0,mode='ok';
+  const identity={
+    getAuthToken:async options=>{
+      calls.push({auth:options});
+      if(issued&&failRenewal)throw Error('Consent required');
+      return {token:'synthetic-'+ ++issued,grantedScopes:[DRIVE_SCOPE]};
+    },
+    removeCachedAuthToken:async({token})=>{removed.push(token);}
+  };
+  const fetcher=async(url,options)=>{
+    const token=options.headers.get('Authorization'),about=new URL(url).pathname.endsWith('/about');
+    calls.push({url,token,method:options.method,body:options.body});
+    if(about)return {ok:true,status:200,json:async()=>({user:{
+      permissionId:differentAccount&&token==='Bearer synthetic-2'?'other':'fictional',
+      emailAddress:'test@example.invalid'
+    }})};
+    if(mode==='network')throw Error('Synthetic network error');
+    const status=mode==='forbidden'?403:mode==='expired'&&(token==='Bearer synthetic-1'||rejectFresh)?401:200;
+    return {ok:status===200,status};
+  };
+  const account=createDriveAccount({identity,manifest:{oauth2:{client_id:'fictional-client',scopes:[DRIVE_SCOPE]},permissions:['identity'],optional_host_permissions:[DRIVE_ORIGIN]},permissions:{contains:async()=>true},fetcher});
+  return {account,calls,removed,setMode:value=>{mode=value;}};
+}
+const listUrl='https://www.googleapis.com/drive/v3/files?spaces=appDataFolder';
+const dataRequests=s=>s.calls.filter(c=>c.url&&!new URL(c.url).pathname.endsWith('/about'));
+test('expired Drive token is renewed noninteractively and original request retried once on the same account',async()=>{
+  const s=renewalFixture(),candidate=await s.account.begin();
+  s.account.confirm(candidate.id);
+  s.setMode('expired');
+  const response=await s.account.authorizedFetch(listUrl,{method:'GET'});
+  assert.equal(response.status,200);
+  assert.deepEqual(s.removed,['synthetic-1']);
+  assert.deepEqual(s.calls.filter(c=>c.auth).map(c=>c.auth.interactive),[true,false]);
+  assert.deepEqual(dataRequests(s).map(c=>c.token),['Bearer synthetic-1','Bearer synthetic-2']);
+  assert.equal(s.account.status().account.id,'fictional');
+  assert.doesNotMatch(JSON.stringify(s.account.status()),/synthetic-/);
+});
+test('failed or mismatched renewal never retries the data request on another account',async()=>{
+  for(const options of [{differentAccount:true},{failRenewal:true}]){
+    const s=renewalFixture(options),candidate=await s.account.begin();
+    s.account.confirm(candidate.id);s.setMode('expired');
+    await assert.rejects(s.account.authorizedFetch(listUrl),/expired; reconnect/);
+    assert.equal(s.account.status().account,null);
+    assert.equal(dataRequests(s).length,1);
+    await assert.rejects(s.account.authorizedFetch(listUrl),/Confirm/);
+  }
+});
+test('second explicit 401 ends the session rather than retrying indefinitely',async()=>{
+  const s=renewalFixture({rejectFresh:true}),candidate=await s.account.begin();
+  s.account.confirm(candidate.id);s.setMode('expired');
+  await assert.rejects(s.account.authorizedFetch(listUrl),/expired; reconnect/);
+  assert.deepEqual(s.removed,['synthetic-1','synthetic-2']);
+  assert.equal(s.account.status().account,null);
+  assert.equal(dataRequests(s).length,2);
+});
+test('concurrent expired reads share one renewal and retain the confirmed account',async()=>{
+  const s=renewalFixture(),candidate=await s.account.begin();
+  s.account.confirm(candidate.id);s.setMode('expired');
+  const results=await Promise.all([s.account.authorizedFetch(listUrl),s.account.authorizedFetch(listUrl)]);
+  assert.deepEqual(results.map(r=>r.status),[200,200]);
+  assert.equal(s.calls.filter(c=>c.auth).length,2);
+  assert.deepEqual(s.removed,['synthetic-1']);
+  assert.equal(s.account.status().account.id,'fictional');
+});
+test('HTTP 403 and ambiguous network write errors are not automatically replayed',async()=>{
+  const s=renewalFixture(),candidate=await s.account.begin();
+  s.account.confirm(candidate.id);
+  const url='https://www.googleapis.com/upload/drive/v3/files';
+  s.setMode('forbidden');
+  assert.equal((await s.account.authorizedFetch(url,{method:'POST',body:'synthetic'})).status,403);
+  s.setMode('network');
+  await assert.rejects(s.account.authorizedFetch(url,{method:'POST',body:'synthetic'}),/network error/);
+  assert.equal(dataRequests(s).length,2);
+  assert.equal(s.removed.length,0);
+  assert.equal(s.calls.filter(c=>c.auth).length,1);
+});
