@@ -93,3 +93,34 @@ test('resolved statistics converge exactly without modifying live counters or ru
   assert.deepEqual((await adapter.readLocal()).optional.statistics,[{key:live[0].key,cycles:6,lastSent:4321},localPayload.optional.statistics[1]]);
   assert.equal(state.restoredStatistics[0].cycles,22);
 });
+
+test('resolved inventory converges without altering existing monitoring or duplicating packages',async()=>{
+  const {projectCloudConfiguration}=await import('../cloud-configuration.js');
+  const {prepareCloudRestore}=await import('../cloud-restore.js');
+  const agent=(id,pkg)=>({key:'https://chatgpt.com/c/'+id,url:'https://chatgpt.com/c/'+id,config:{name:id,packageId:pkg,github:{enabled:true,repo:'example/project',path:'queue.json'}},cycles:4,lastSent:1234,mode:'running',state:'SENDING',dispatch:{signalId:'synthetic'}});
+  let state={profiles:[],language:'sk',theme:'system',agents:[agent('local','EX-001'),agent('removed','EX-002')],history:[]},writes=0;
+  const live=structuredClone(state.agents);
+  const remote={...state,agents:[{...live[0],config:{...live[0].config,name:'Remote rename'}},agent('duplicate','EX-001'),agent('new','EX-003')]};
+  const project=s=>projectCloudConfiguration(s,{inventory:true});
+  const adapter=createLocalSyncAdapter({accountId:'fictional',project,applyPayload:(s,payload)=>applyResolvedSyncState({state:s,payload,prepareRestore:prepareCloudRestore}),
+    transaction:fn=>fn(state,async next=>{state=next;writes++;})});
+  const localPayload=project(remote),request={expectedLocal:await adapter.readLocal(),expectedBase:null,localPayload,encryptedBase:sealed};
+  assert.equal(await adapter.prepareLocal(request),true);
+  assert.equal(writes,0);
+  await adapter.commitLocal(request);
+  assert.deepEqual(state.agents.slice(0,2),live);
+  assert.equal(state.agents.length,3);
+  assert.equal(state.agents[2].key,remote.agents[2].key);
+  assert.equal(state.agents[2].mode,'stopped');
+  assert.equal(state.agents[2].tabId,null);
+  assert.equal(state.agents[2].dispatch,null);
+  assert.deepEqual(await adapter.readLocal(),localPayload);
+  state={...state,agents:state.agents.map(a=>({...a,state:'WAITING',cycles:8}))};
+  assert.deepEqual(await adapter.readLocal(),localPayload);
+  state={...state,agents:[{...state.agents[0],config:{...state.agents[0].config,name:'Local edit'}},state.agents[1]]};
+  const result=(await adapter.readLocal()).optional.inventory;
+  assert.equal(result.find(x=>x.key===live[0].key).config.name,'Local edit');
+  assert.equal(result.some(x=>x.key===remote.agents[1].key),true);
+  assert.equal(result.some(x=>x.key===remote.agents[2].key),false);
+  assert.equal(result.some(x=>x.key===live[1].key),false);
+});
