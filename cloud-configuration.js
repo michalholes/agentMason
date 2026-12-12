@@ -46,12 +46,35 @@ const projectors={
   statistics:value=>unique(list(value,statisticsItem),'key')
 };
 
+// Portable statistics are informational snapshots, never live control state.
+// An exact restored snapshot is overlaid only with subsequent local changes
+// relative to the live baseline captured at restore/sync time.
+export function projectLiveStatistics(state){
+  return projectors.statistics(state.agents);
+}
+export function projectPortableStatistics(state){
+  const live=projectLiveStatistics(state);
+  const archived=projectors.statistics(state.restoredStatistics||[]);
+  if(!Array.isArray(state.statisticsLiveBaseline)){
+    return [...new Map([...live,...archived].map(item=>[item.key,item])).values()];
+  }
+  const baseline=new Map(projectors.statistics(state.statisticsLiveBaseline).map(item=>[item.key,item]));
+  const current=new Map(live.map(item=>[item.key,item]));
+  const result=new Map(archived.map(item=>[item.key,item]));
+  for(const [key,old] of baseline){
+    if(!current.has(key))result.delete(key);
+    else if(JSON.stringify(old)!==JSON.stringify(current.get(key)))result.set(key,current.get(key));
+  }
+  for(const [key,item] of current)if(!baseline.has(key))result.set(key,item);
+  return [...result.values()];
+}
+
 export function projectCloudConfiguration(state,selection={}){
   const optional={};
   if(selection.githubToken===true)optional.githubToken=projectors.githubToken(state.token||'');
   if(selection.inventory===true)optional.inventory=projectors.inventory(state.agents);
   if(selection.history===true)optional.history=projectors.history(state.history);
-  if(selection.statistics===true)optional.statistics=projectors.statistics(state.agents);
+  if(selection.statistics===true)optional.statistics=projectPortableStatistics(state);
   return {format:CLOUD_FORMAT,version:CLOUD_VERSION,configuration:exportConfiguration(state),optional};
 }
 
