@@ -1,3 +1,4 @@
+import {checkRelease} from './version-check.js';
 import {PROFILE_FIELDS,fieldValues,editProfileFields} from './profile-editor.js';
 import {chatKey,config,isGithubStopped} from './core.js';
 import {PROFILE_TEMPLATE,profile,projectId} from './profiles.js';
@@ -170,4 +171,18 @@ $('configurationApply').onclick=async()=>{
   try{await call('configurationImport',{configuration:p.configuration,revision:p.revision});$('configurationDialog').close();await refresh();notice(tr('configurationDone'));}
   catch(e){pendingConfiguration=null;$('configurationError').textContent=e.message;$('configurationFile').value='';}
   finally{$('configurationFile').disabled=false;$('configurationClose').disabled=false;}
+};
+
+Object.assign(sk,{versionHeading:'Aktualizácie',versionCheck:'Skontrolovať verziu',versionHint:'Voliteľná kontrola verejného vydania na GitHube. Bez tokenu a automatickej inštalácie.',versionLink:'Otvoriť vydania na GitHube',versionChecking:'Kontrolujem…',versionAvailable:'Dostupná novšia verzia',versionCurrent:'Nie je dostupná novšia stabilná verzia',versionNoRelease:'Verejné stabilné vydanie nenájdené',versionFailed:'Kontrola zlyhala'});
+Object.assign(en,{versionHeading:'Updates',versionCheck:'Check version',versionHint:'Optional public GitHub release check. No token or automatic installation.',versionLink:'Open GitHub releases',versionChecking:'Checking…',versionAvailable:'Newer version available',versionCurrent:'No newer stable version available',versionNoRelease:'No public stable release found',versionFailed:'Version check failed'});
+$('versionCheck').onclick=async()=>{
+  $('versionCheck').disabled=true;$('versionLink').hidden=true;$('versionStatus').textContent=tr('versionChecking');
+  try{
+    await grantGithub();
+    const result=await checkRelease(chrome.runtime.getManifest().version);
+    const label=result.status==='available'?'versionAvailable':result.status==='current'?'versionCurrent':'versionNoRelease';
+    $('versionStatus').textContent=tr(label)+(result.latest?' ('+result.current+' → '+result.latest+')':'');
+    $('versionLink').href=result.url;$('versionLink').hidden=false;
+  }catch(e){$('versionStatus').textContent=tr('versionFailed')+': '+e.message;}
+  finally{$('versionCheck').disabled=false;}
 };
