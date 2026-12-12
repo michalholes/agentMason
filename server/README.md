@@ -51,7 +51,7 @@ No extension changes. Local preview deployment is not release acceptance. Stop a
 
 ## Remaining work
 
-Trusted producer integration decision, independent QA, supported live browser integration and owner-managed desktop prerequisites. Real Telegram ingestion and live browser operation are NOT RUN.
+A06 must reconcile the selected existing Telegram producer with the versioned report format, including the notification protocol's private-chat destination wording. Proposed format is documented above, but is not yet a binding producer contract. Live Telegram receipt and actual producer format compatibility remain NOT RUN. The supported unattended ChatGPT continuation interface remains unresolved; synthetic Chromium tests do not establish it. Independent QA and the owner review of VNC exposure are outstanding.
 
 ## Running local commands
 
@@ -89,7 +89,7 @@ The owner may search in the signed-in desktop manually, inspect a fictional pack
 
 ## Independent status-report MCP
 
-The owner selected a separate report-only adapter instead of changing the existing Telegram MCP. Start it with an authorized local MCP host using stdio:
+This report-only adapter is a retained development experiment, not the selected production producer. The owner clarified that a separate MCP is unnecessary; continue to use the existing Telegram notification producer. Do not register or start this adapter. A06 must reconcile whether to remove it. The following is the historical local stdio configuration used to describe its interface:
 
 ```json
 {
@@ -104,7 +104,7 @@ The owner selected a separate report-only adapter instead of changing the existi
 
 The private configuration requires only a `projects` mapping in the format above, not Telegram identifiers or tokens. The adapter implements the MCP initialization and tool lifecycle for legacy handshake clients (2024-11-05 through 2025-11-25) with newline-delimited JSON-RPC on stdio. It exposes exactly one tool, `report_status`, accepting the seven report fields. It returns recorded, duplicate, or a tool error. Retry an identical report with the same eventId; conflicting IDs are rejected. No shell, browser actions, external notification or continuation tools are exposed. A status is a reported claim, not an authoritative GitHub update.
 
-Run one persistent MCP process per state file; do not run the CLI writer or Telegram poller concurrently against it. The local adapter does not listen on a network port. Remote gateway registration must be performed through the owner's existing authorized MCP infrastructure, with one writer and private access. Do not expose an unauthenticated endpoint. A synthetic stdio client test exercises the local protocol, not the owner's remote connector. Existing Telegram notifications remain unchanged.
+Run one persistent MCP process per state file; do not run the CLI writer or Telegram poller concurrently against it. The local adapter does not listen on a network port. Remote gateway registration is not part of the selected integration. Do not expose an unauthenticated endpoint. A synthetic stdio client test exercises the local protocol, not the owner's remote connector. Existing Telegram notifications remain unchanged.
 
 ## Group-report compatibility
 
