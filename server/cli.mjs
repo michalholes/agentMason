@@ -7,14 +7,20 @@ import {validateConfig,ingestReport,inventory} from './transport.mjs';
 import {createQueueReader} from './github.mjs';
 import {createTelegramClient,pollOnce} from './telegram.mjs';
 import {unavailableBrowser} from './assessment.mjs';
+import {recordIdentity,localIdentity} from './identity.mjs';
 
 export async function main(args=process.argv.slice(2),env=process.env,output=console.log){
   const [configPath,statePath,action,...extra]=args;
-  if(!configPath||!statePath||extra.length||!['status','decisions','ingest','poll'].includes(action))
-    throw new Error('Usage: node server/cli.mjs CONFIG STATE status|decisions|ingest|poll');
+  if(!configPath||!statePath||!['status','decisions','ingest','poll','attest','identity'].includes(action)||extra.length!==({attest:2,identity:1}[action]??0))
+    throw new Error('Usage: node server/cli.mjs CONFIG STATE status|decisions|ingest|poll|attest KEY ID|identity KEY');
   const config=validateConfig(JSON.parse(await readFile(configPath,'utf8')));
   const store=await openStore(statePath);
-  if(action==='status'){
+  if(action==='attest'){
+    await recordIdentity(store,extra[0],{stableId:extra[1],verifiedAt:new Date().toISOString(),supervisorVerified:true});
+    output(JSON.stringify({status:'owner-attested'}));
+  } else if(action==='identity'){
+    output(JSON.stringify(localIdentity(store.snapshot(),extra[0])));
+  } else if(action==='status'){
     const agents=await inventory(store,config,createQueueReader({token:env.AM_GITHUB_READ_TOKEN}));
     output(JSON.stringify(agents));
   } else if(action==='decisions'){
