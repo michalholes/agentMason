@@ -244,7 +244,8 @@
         "Meet every linked original issue scope and acceptance criterion; report evidence per requirement.",
         "Run targeted and relevant local regression tests; preserve existing product boundaries, locales, themes and compatibility; no CI.",
         "Implement within approved D-008 scope; document concrete authorization, data protection, recovery, conflict handling and distribution prerequisites. Independently test synthetic backup/restore and offline compatibility; separately record live Drive acceptance. No user GCP setup.",
-        "D-010: standard export excludes credentials; password-encrypted backup offers explicit inclusion of the user's own GitHub token. Import detects the format, requires the password for encrypted backups, validates and previews before applying; failed decryption or validation must leave existing state unchanged. Verify with synthetic data only."
+        "D-010: standard export excludes credentials; password-encrypted backup offers explicit inclusion of the user's own GitHub token. Import detects the format, requires the password for encrypted backups, validates and previews before applying; failed decryption or validation must leave existing state unchanged. Verify with synthetic data only.",
+        "Owner requirement: minimum password length for creating an encrypted local backup is 8 characters. Test rejection of shorter passwords and acceptance of 8-character passwords; do not silently truncate passwords."
       ],
       "output": "One coherent feature branch and PR, exact head and evidence per original issue; note outstanding criteria.",
       "priority": "High",
