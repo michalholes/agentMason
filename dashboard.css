@@ -17,3 +17,5 @@
 #backupExportError{color:var(--red)}
 
 #profilePrefixControls[hidden],#prefixSuggestionsPanel[hidden]{display:none}
+
+#bulkAgentActions[hidden]{display:none}
