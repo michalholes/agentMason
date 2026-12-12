@@ -1040,5 +1040,14 @@
       "planning_note": "Owner-side Cloud project, Drive API, test consent and Chrome Extension OAuth client creation reported. Private test identifiers supplied by owner; verify pairing and live authorization. Official distribution identity/migration outstanding."
     }
   ],
-  "coordination_note": "Only packages are executable. Requirements are preserved from the original backlog and tracked through their parent; never activate them separately. A06 reconciles requirement-specific acceptance and closure after parent evidence. Existing IDs and issue numbers retained."
+  "coordination_note": "Only packages are executable. Requirements are preserved from the original backlog and tracked through their parent; never activate them separately. A06 reconciles requirement-specific acceptance and closure after parent evidence. Existing IDs and issue numbers retained.",
+  "release_gates": {
+    "0.4.0": {
+      "status": "BLOCKED",
+      "decision": "D-013",
+      "reason": "Requested Raspberry Pi automatic continuation capability not established and independently accepted.",
+      "source": "https://github.com/michalholes/agentMason/issues/19#issuecomment-7661436276",
+      "development_integration_allowed": true
+    }
+  }
 }
