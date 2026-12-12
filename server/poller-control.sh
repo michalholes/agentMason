@@ -1,5 +1,6 @@
 #!/bin/sh
 set -eu
+umask 077
 
 ROOT=/workspace/agentmason-am020
 PRIVATE="$ROOT/private"
@@ -10,6 +11,8 @@ case "${1:-}" in
   start)
     test -r "$PRIVATE/config.json"
     test -r "$PRIVATE/telegram.token"
+    : >> "$LOCK_FILE"
+    chmod 600 "$LOCK_FILE"
     exec flock --no-fork --nonblock "$LOCK_FILE" /bin/sh -c '
       set -eu
       pid_file=$1
@@ -30,6 +33,14 @@ case "${1:-}" in
       command_line=$(tr '\000' ' ' < "/proc/$pid/cmdline" 2>/dev/null || true)
       case "$command_line" in *"/server/daemon.mjs"*) ;; *) exit 0;; esac
       kill -TERM "$pid" 2>/dev/null || true
+      attempt=0
+      while [ -r "/proc/$pid/cmdline" ]; do
+        command_line=$(tr '\000' ' ' < "/proc/$pid/cmdline" 2>/dev/null || true)
+        case "$command_line" in *"/server/daemon.mjs"*) ;; *) break;; esac
+        attempt=$((attempt+1))
+        [ "$attempt" -lt 40 ] || exit 1
+        sleep 1
+      done
     fi
     ;;
   *)
