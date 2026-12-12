@@ -8,7 +8,7 @@ Owner-approved consolidation on 2026-12-12: existing issues remain the requireme
 
 | Lead | Delivery package | Original requirements | Target |
 | --- | --- | --- | --- |
-| [AM-008](../../issues/8) | Portability and configuration | AM-008, AM-011, AM-013 | 0.4.0 |
+| [AM-008](../../issues/8) | Portability and configuration | AM-008, AM-011, AM-013, AM-019 | 0.4.0 |
 | [AM-003](../../issues/3) | Reliability and controls | AM-003, AM-004, AM-005 | 0.4.0 |
 | [AM-002](../../issues/2) | Dashboard and UX | AM-002, AM-006, AM-010, AM-015 | 0.4.0 |
 | [AM-017](../../issues/17) | Independent release QA | AM-017 and integrated regression acceptance | 0.4.0 |
@@ -16,9 +16,9 @@ Owner-approved consolidation on 2026-12-12: existing issues remain the requireme
 
 Portability is prioritized. Shared UI/state ownership is sequenced to avoid conflicting edits; A06 may revise dependencies where genuinely disjoint ownership is verified.
 
-## 0.4.0 — Dashboard, Reliability & Configuration Portability
+## 0.4.0 — Dashboard, Reliability & Local/Cloud Portability
 
-Owner priority: deliver the consolidated AM-008 portability package early, after AM-001 integration. The release acceptance scope includes AM-008, AM-011 and AM-013.
+Owner priority: deliver the consolidated AM-008 portability package early, after AM-001 integration. The release acceptance scope includes AM-008, AM-011, AM-013 and AM-019. Cloud portability is an optional release target, subject to owner approval of its concrete architecture, permissions and sensitive-data handling before implementation.
 
 | Issue | Feature | Priority |
 | --- | --- | --- |
@@ -26,6 +26,7 @@ Owner priority: deliver the consolidated AM-008 portability package early, after
 | [AM-008](../../issues/8) | Configuration export/import without credentials | High |
 | [AM-011](../../issues/11) | Graphical project-profile editor | High |
 | [AM-013](../../issues/13) | Version availability notification | Medium |
+| [AM-019](../../issues/22) | Optional Google Drive cloud portability (architecture approval pending) | High |
 | [AM-002](../../issues/2) | Search, filters and sorting | High |
 | [AM-003](../../issues/3) | Inactivity and tab-health diagnostics | High |
 | [AM-004](../../issues/4) | GitHub availability and rate-limit diagnostics | High |
@@ -48,7 +49,7 @@ Owner priority: deliver the consolidated AM-008 portability package early, after
 
 ## 0.6.0 — Reserved
 
-No separate work package currently assigned; version notification moved into the consolidated portability package.
+No separate work package currently assigned; local and cloud portability targets consolidated into 0.4.0 by owner request.
 
 ## 0.7.0 — Server Edition (exploratory)
 
