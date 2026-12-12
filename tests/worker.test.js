@@ -8,16 +8,16 @@ const agents=Array.from({length:15},(_,i)=>transition(newAgent(`https://chatgpt.
 let store={watchdog:{agents,history:[],language:'sk',theme:'system',token:'test-token',profiles:[]}};
 const tabs=agents.map(a=>({id:a.tabId,url:a.url,title:a.config.packageId,status:'complete'}));
 const probes=new Map(tabs.map(t=>[t.id,{kind:'idle',signalId:'signal-'+t.id}]));
-const submitted=[];let listener,alarmListener;
+const submitted=[],notifications=[],badgeTexts=[];let listener,alarmListener;
 const issueOverrides=new Map();
 const event=()=>({addListener(){}});
 globalThis.chrome={
  storage:{local:{get:async k=>({[k]:copy(store[k])}),set:async o=>{Object.assign(store,copy(o));},setAccessLevel:async()=>{}}},
  tabs:{query:async()=>copy(tabs),get:async id=>copy(tabs.find(t=>t.id===id))},
  alarms:{get:async()=>({name:'watchdog-tick'}),create:async()=>{},onAlarm:{addListener:fn=>{alarmListener=fn;}}},
- notifications:{create:async()=>{},onClicked:event()},
+ notifications:{create:async(id,options)=>{notifications.push({id,...options});},onClicked:event()},
  runtime:{id:'fixture',getURL:path=>'chrome-extension://fixture/'+path,onMessage:{addListener:fn=>{listener=fn;}},onInstalled:event(),onStartup:event()},
- action:{onClicked:event()},
+ action:{onClicked:event(),setBadgeText:async({text})=>{badgeTexts.push(text);},setBadgeBackgroundColor:async()=>{}},
  scripting:{executeScript:async ({target,args})=>{
    const request=args[0],id=target.tabId;
    if(request.action==='send'){
@@ -214,4 +214,25 @@ test('archive does not stop or change an active conversation',async()=>{
  const before=copy(stateOf(a));
  await assert.rejects(rpc('archive',{id:a.id}),/Only stopped/);
  assert.deepEqual(stateOf(a),before);
+});
+
+test('worker persists opt-in sound settings and alerts only on a new actionable event',async()=>{
+ const a=fixtureAgent(952,{status:'ACTIVE'});
+ probes.set(a.tabId,{kind:'blocked',reason:'UI_ALERT'});
+ await rpc('settings',{soundSettings:{monitoring:true,tab:false,github:false}});
+ assert.deepEqual((await rpc('list')).soundSettings,{monitoring:true,tab:false,github:false});
+ const count=()=>notifications.filter(n=>n.id==='aw-'+a.id&&!n.silent).length;
+ const initial=count();
+ await rpc('check');
+ assert.equal(stateOf(a).mode,'paused');
+ assert.equal(count(),initial+1);
+ await rpc('check');
+ assert.equal(count(),initial+1);
+ assert.ok(Number(badgeTexts.at(-1))>0);
+ await rpc('action',{id:a.id,action:'stop'});
+ await rpc('settings',{soundSettings:{monitoring:false}});
+ const b=fixtureAgent(953,{status:'ACTIVE'});
+ probes.set(b.tabId,{kind:'blocked',reason:'UI_ALERT'});
+ await rpc('check');
+ assert.equal(notifications.find(n=>n.id==='aw-'+b.id)?.silent,true);
 });
