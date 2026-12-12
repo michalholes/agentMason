@@ -1,7 +1,8 @@
 import {openSyncBase,sealSyncBase} from './cloud-sync-base.js';
 import {makeSyncRevision,readSyncRevision,inspectSyncJournal} from './cloud-sync-journal.js';
 import {planCloudPayloadSync} from './cloud-payload-sync.js';
-import {validateCloudConfiguration} from './cloud-configuration.js';
+import {validateCloudConfiguration,describeCloudConfiguration} from './cloud-configuration.js';
+import {createSyncReview} from './cloud-sync-review.js';
 
 const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 
@@ -12,21 +13,32 @@ const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 // This runner does not own timers, authorization or credential persistence.
 export function createCloudSyncRunner({accountId,readJournal,appendRevision,readLocal,readBase,prepareLocal,commitLocal}){
   let queue=Promise.resolve();
+  const review=createSyncReview();
   async function journal(password){
     const envelopes=await readJournal();
     const records=await Promise.all(envelopes.map(envelope=>readSyncRevision(envelope,password,accountId)));
     return {...inspectSyncJournal(records),records};
   }
-  async function execute({enabled,password,initialChoice,choices}){
-    if(enabled!==true)return {status:'disabled'};
+  async function execute({enabled,password,initialChoice,choices,ticket}){
+    if(enabled!==true){review.cancel();return {status:'disabled'};}
     const local=validateCloudConfiguration(await readLocal());
     const previousBase=await readBase();
     const base=previousBase?await openSyncBase(previousBase,password,accountId):null;
     const before=await journal(password);
     if(before.status!=='ready')return {status:before.status,...(before.heads?{heads:before.heads}:{})};
     if(base&&!before.records.some(x=>x.id===base.revision))return {status:'base-revision-missing'};
-    const plan=planCloudPayloadSync({enabled:true,base:base?.payload??null,local,remote:before.head?.payload??null,initialChoice,choices});
-    if(plan.status!=='ready')return {status:plan.status,...(plan.conflicts?{conflicts:plan.conflicts}:{})};
+    const snapshot={local,previousBase,head:before.head};
+    const accepted=review.decisions(snapshot,{ticket,initialChoice,choices});
+    if(!accepted)return {status:'review-expired'};
+    const plan=planCloudPayloadSync({enabled:true,base:base?.payload??null,local,remote:before.head?.payload??null,...accepted});
+    if(plan.status!=='ready'){
+      const result={status:plan.status,...(plan.conflicts?{conflicts:plan.conflicts}:{})};
+      if(plan.status==='initial-conflict'||plan.status==='conflict'){
+        result.ticket=review.issue(snapshot,plan,accepted);
+        if(plan.status==='initial-conflict')result.summary={local:describeCloudConfiguration(local),remote:describeCloudConfiguration(before.head.payload)};
+      }
+      return result;
+    }
     if(!same(local,validateCloudConfiguration(await readLocal()))||!same(previousBase,await readBase()))return {status:'local-changed'};
     // Verify that the resolved plan can actually be represented locally before
     // publishing a remote revision. The commit adapter rechecks after I/O.
@@ -49,5 +61,5 @@ export function createCloudSyncRunner({accountId,readJournal,appendRevision,read
     await commitLocal({expectedLocal:local,expectedBase:previousBase,localPayload:plan.localPayload,encryptedBase});
     return {status:'synchronized',revision,uploaded:plan.upload,applied:plan.applyLocal};
   }
-  return {run(options){const task=queue.then(()=>execute(options));queue=task.catch(()=>{});return task;}};
+  return {cancelReview:()=>review.cancel(),run(options){const task=queue.then(()=>execute(options));queue=task.catch(()=>{});return task;}};
 }
