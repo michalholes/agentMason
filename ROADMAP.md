@@ -2,15 +2,30 @@
 
 The following release targets are proposed planning groups, not delivery commitments. GitHub issues track individual requirements and acceptance criteria. GitHub Actions/CI remains disabled; verification is performed locally and live checks are supervised.
 
+## Execution packages
+
+Owner-approved consolidation on 2026-12-12: existing issues remain the requirements register; only the eight execution leads in QUEUE.json receive separate claims and handoffs. Three first-wave packages (AM-001, AM-016, AM-018) retain their existing scope. Remaining requirements are grouped as follows:
+
+| Lead | Delivery package | Original requirements | Target |
+| --- | --- | --- | --- |
+| [AM-008](../../issues/8) | Portability and configuration | AM-008, AM-011, AM-013 | 0.4.0 |
+| [AM-003](../../issues/3) | Reliability and controls | AM-003, AM-004, AM-005 | 0.4.0 |
+| [AM-002](../../issues/2) | Dashboard and UX | AM-002, AM-006, AM-010, AM-015 | 0.4.0 |
+| [AM-017](../../issues/17) | Independent release QA | AM-017 and integrated regression acceptance | 0.4.0 |
+| [AM-007](../../issues/7) | Project Intelligence | AM-007, AM-009, AM-012, AM-014 | 0.5.0 |
+
+Portability is prioritized. Shared UI/state ownership is sequenced to avoid conflicting edits; A06 may revise dependencies where genuinely disjoint ownership is verified.
+
 ## 0.4.0 — Dashboard, Reliability & Configuration Portability
 
-Owner priority: deliver AM-008 and AM-011 early, after AM-001 integration and before further dashboard enhancements. The release acceptance scope includes both.
+Owner priority: deliver the consolidated AM-008 portability package early, after AM-001 integration. The release acceptance scope includes AM-008, AM-011 and AM-013.
 
 | Issue | Feature | Priority |
 | --- | --- | --- |
 | [AM-001](../../issues/1) | Group conversations by project | High |
 | [AM-008](../../issues/8) | Configuration export/import without credentials | High |
 | [AM-011](../../issues/11) | Graphical project-profile editor | High |
+| [AM-013](../../issues/13) | Version availability notification | Medium |
 | [AM-002](../../issues/2) | Search, filters and sorting | High |
 | [AM-003](../../issues/3) | Inactivity and tab-health diagnostics | High |
 | [AM-004](../../issues/4) | GitHub availability and rate-limit diagnostics | High |
@@ -31,11 +46,9 @@ Owner priority: deliver AM-008 and AM-011 early, after AM-001 integration and be
 | [AM-012](../../issues/12) | Read-only project overview | High |
 | [AM-014](../../issues/14) | Event history CSV export | Medium |
 
-## 0.6.0 — Version Management
+## 0.6.0 — Reserved
 
-| Issue | Feature | Priority |
-| --- | --- | --- |
-| [AM-013](../../issues/13) | Version availability notification | Medium |
+No separate work package currently assigned; version notification moved into the consolidated portability package.
 
 ## 0.7.0 — Server Edition (exploratory)
 
