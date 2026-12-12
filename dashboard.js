@@ -92,7 +92,7 @@ function render(){document.documentElement.lang=snapshot.language;document.docum
 async function refresh(){if(loading)return;loading=true;try{snapshot=await call('list');
 if(!titleCacheLoaded){try{titleCache=(await chrome.storage.local.get(TITLE_CACHE_KEY))[TITLE_CACHE_KEY]||{};}catch{titleCache={};}titleCacheLoaded=true;}
 if(!dismissedPrefixesLoaded){try{const stored=(await chrome.storage.local.get(DISMISSED_PREFIXES_KEY))[DISMISSED_PREFIXES_KEY];dismissedPrefixes=Array.isArray(stored)?stored:[];}catch{dismissedPrefixes=[];}dismissedPrefixesLoaded=true;}
-const next=updateTitleCache(snapshot.agents,snapshot.tabs,titleCache),changed=JSON.stringify(next)!==JSON.stringify(titleCache);titleCache=next;render();renderPrefixSuggestions();renderRestoredStatistics();refreshCloudStatus();
+const next=updateTitleCache(snapshot.agents,snapshot.tabs,titleCache),changed=JSON.stringify(next)!==JSON.stringify(titleCache);titleCache=next;render();renderPrefixSuggestions();renderRestoredStatistics();renderPortableInventory();refreshCloudStatus();
 if(changed){try{await chrome.storage.local.set({[TITLE_CACHE_KEY]:titleCache});}catch{/* titles remain available in memory */}}}finally{loading=false;}}
 function edit(a){editing=a?.id||null;const f=$('agentForm'),c=a?.config||config({autoContinue:true});f.reset();$('editorTitle').textContent=tr(a?'edit':'add');$('tabField').hidden=!!a;$('tabField').style.display=a?'none':'';$('tabList').replaceChildren(...snapshot.tabs.filter(t=>!snapshot.agents.some(x=>x.key===chatKey(t.url))).map(t=>{const o=node('option',t.title||t.url);o.value=t.id;return o;}));if(!a&&!$('tabList').options.length){notice(tr('noTabs'));return;}for(const [k,v] of Object.entries(c))if(k!=='github'&&f.elements.namedItem(k)){const el=f.elements.namedItem(k);if(el.type==='checkbox')el.checked=!!v;else el.value=v;}for(const [k,v] of Object.entries(c.github)){const el=f.elements.namedItem(k);if(el){if(el.type==='checkbox')el.checked=v;else el.value=v;}}for(const k of ['ready','wait','stop'])f.elements.namedItem(k).value=c.github.map[k].join(', ');$('formError').textContent='';$('editor').showModal();}
 $('agentForm').onsubmit=async e=>{e.preventDefault();const f=e.currentTarget,d=new FormData(f),v=k=>d.get(k)||'',checked=k=>f.elements.namedItem(k).checked;const cfg={autoContinue:checked('autoContinue'),name:v('name'),packageId:v('packageId'),prompt:v('prompt'),interval:v('interval'),delay:v('delay'),maxCycles:v('maxCycles'),github:{enabled:checked('enabled'),repo:v('repo'),branch:v('branch'),issue:v('issue'),path:v('path'),collection:v('collection'),idField:v('idField'),statusField:v('statusField'),dependencyField:v('dependencyField'),autoResume:checked('autoResume'),map:Object.fromEntries(['ready','wait','stop'].map(k=>[k,v(k).split(',')]))}};try{config(cfg);if(cfg.github.enabled&&!await chrome.permissions.contains({origins:['https://api.github.com/*']})){if(!await chrome.permissions.request({origins:['https://api.github.com/*']}))throw Error('GitHub permission denied');}await call(editing?'edit':'add',{id:editing,tabId:Number(v('tabId')),config:cfg});$('editor').close();await refresh();}catch(e){$('formError').textContent=e.message;}};
@@ -265,6 +265,17 @@ function renderPrefixSuggestions(){
 
 Object.assign(sk,{restoredStatistics:'Importované štatistiky',restoredStatisticsHint:'Historické údaje zo zálohy. Neovplyvňujú aktívne počítadlá ani monitorovanie.'});
 Object.assign(en,{restoredStatistics:'Imported statistics',restoredStatisticsHint:'Historical values from a backup. They do not affect active counters or monitoring.'});
+Object.assign(sk,{portableInventory:'Synchronizovaný inventár',portableInventoryHint:'Prenosné záznamy sa môžu líšiť od miestneho monitorovania. Neaktivujú ani nemenia existujúcich agentov.',portableInventoryStatus:'Miestny stav',portableInventoryLocal:'Miestny záznam existuje',portableInventoryOnly:'Iba v inventári'});
+Object.assign(en,{portableInventory:'Synchronized inventory',portableInventoryHint:'Portable records may differ from local monitoring. They do not activate or modify existing agents.',portableInventoryStatus:'Local status',portableInventoryLocal:'Local record exists',portableInventoryOnly:'Inventory only'});
+function renderPortableInventory(){
+  const rows=Array.isArray(snapshot.portableInventory)?snapshot.portableInventory:[];
+  $('portableInventoryPanel').hidden=rows.length===0;
+  $('portableInventoryRows').replaceChildren(...rows.map(item=>{
+    const row=node('tr'),agent=snapshot.agents.find(a=>a.key===item.key);
+    row.append(node('td',[item.config.name,item.config.packageId].filter(Boolean).join(' / ')),node('td',item.url),node('td',tr(agent?'portableInventoryLocal':'portableInventoryOnly')));
+    return row;
+  }));
+}
 function renderRestoredStatistics(){
   const rows=Array.isArray(snapshot.restoredStatistics)?snapshot.restoredStatistics:[];
   $('restoredStatisticsPanel').hidden=rows.length===0;
