@@ -201,11 +201,11 @@
       "output": "Independent evidence in Issue #18; explicit live status.",
       "remaining": "Incremental reviews of AM-008 and AM-020 completed; original AM-018 live criteria and combined release browser regression outstanding. No repeat of completed checks.",
       "review_assignment": {
-        "package": "AM-020",
-        "pr": 24,
-        "candidate": "d2255d9c95a9443ea1902775ac511c20ccc39745",
-        "status": "completed",
-        "source": "https://github.com/michalholes/agentMason/issues/18#issuecomment-7660198462"
+        "package": "AM-003",
+        "pr": 26,
+        "candidate": "f9b1afffa3617a154e858910f2926beefa5d7d74",
+        "status": "pending",
+        "source": "https://github.com/michalholes/agentMason/issues/18#issuecomment-7660715148"
       }
     },
     {
@@ -362,20 +362,37 @@
       "issue": 3,
       "role": "A03",
       "role_name": "Reliability and controls",
-      "status": "READY",
+      "status": "REVIEW",
       "dependencies": [
         "AM-008"
       ],
       "base": "0446e09d10e2f3cb87b4d694915e2dbde7ca65c9",
       "branch": "am-003",
       "scope": "AM-003: Informational inactivity, long-generation, discarded/unavailable tab and last-check diagnostics; no continuation triggered by inactivity.\nAM-004: Last successful GitHub check, actionable errors and persistent rate-limit backoff respecting headers; read-only and no stale readiness.\nAM-005: Persistent global automation-off control; preserve per-profile settings and manual monitoring.",
-      "pr": null,
-      "head": null,
+      "pr": 26,
+      "head": "f9b1afffa3617a154e858910f2926beefa5d7d74",
       "evidence": [
         {
           "type": "coordinator_activation",
           "source": "https://github.com/michalholes/agentMason/issues/3#issuecomment-7660160423",
           "base": "0446e09d10e2f3cb87b4d694915e2dbde7ca65c9"
+        },
+        {
+          "type": "claim",
+          "source": "https://github.com/michalholes/agentMason/issues/3#issuecomment-7660175062"
+        },
+        {
+          "type": "developer_handoff",
+          "head": "f9b1afffa3617a154e858910f2926beefa5d7d74",
+          "source": "https://github.com/michalholes/agentMason/issues/3#issuecomment-7660469315",
+          "native": "229/229 PASS reported",
+          "live": "NOT RUN"
+        },
+        {
+          "type": "developer_browser_tests",
+          "head": "f9b1afffa3617a154e858910f2926beefa5d7d74",
+          "source": "https://github.com/michalholes/agentMason/issues/3#issuecomment-7660558732",
+          "browser": "Four synthetic scripts PASS reported"
         }
       ],
       "target": "0.4.0",
@@ -407,7 +424,8 @@
           "scope": "Persistent global automation-off control; preserve per-profile settings and manual monitoring."
         }
       ],
-      "planning_note": "Owner-approved consolidation 2026-12-12. Existing issue ID is the execution lead; base and exact file ownership are confirmed on activation."
+      "planning_note": "Owner-approved consolidation 2026-12-12. Existing issue ID is the execution lead; base and exact file ownership are confirmed on activation.",
+      "remaining": "Independent A02 exact-head review; live Chrome/GitHub and combined regression outstanding."
     },
     {
       "id": "AM-002",
