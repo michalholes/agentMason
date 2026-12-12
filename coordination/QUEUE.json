@@ -214,7 +214,7 @@
       "branch": "am-008",
       "scope": "AM-008: Versioned local configuration export/import with two modes: standard credential-free export and optional password-encrypted backup including the user's own read-only GitHub token. Validate and preview imports; no session data or conversation contents. Reuse the approved authenticated encryption design from D-008.\nAM-011: Validated graphical profile editor with case-insensitive user-defined work-package prefixes, retaining advanced JSON and existing regex/profile compatibility. Locally surface unknown unambiguous work-package prefixes as informational configuration suggestions; user can open a prefilled profile form, enter project name, GitHub repository, coordination path and existing required fields, validate and explicitly save or dismiss. No automatic activation, registration or GitHub request for unknown prefixes. User-defined prefixes must support variable-length letter sequences, including more than two letters, with no arbitrary two-letter limit. Test short and longer prefixes (for example A, AM, ABC, PROJECT), case-insensitive matching and overlapping prefixes without misclassification.\nAM-013: Optional version availability check with public release link; no automatic installation or execution.\nAM-019: Optional encrypted Google Drive configuration sync and restore under D-008; developer-managed OAuth, explicit consent, minimal app-specific storage, user-controlled optional data, local/offline compatibility. Validate technical prerequisites and migration before live release. Manual encrypted backup export to and import from the user's Google Drive app-specific storage must work independently of automatic synchronization; explicit user actions, preview before restore, and no silent replacement of existing configuration.",
       "pr": null,
-      "head": "a2d6b0a54029c7de8d3ea3a55f72e64329f642ee",
+      "head": "7e21c2d2146b1c0719ef4ce1932aef1721b74a2a",
       "evidence": [
         {
           "type": "claim",
@@ -233,6 +233,19 @@
           "reported_head": "a2d6b0a54029c7de8d3ea3a55f72e64329f642ee",
           "targeted_native": "PASS 9/9 reported",
           "full_regression": "NOT RUN"
+        },
+        {
+          "type": "interim_handoff",
+          "source": "https://github.com/michalholes/agentMason/issues/8#issuecomment-7648464072",
+          "reported_head": "7e21c2d2146b1c0719ef4ce1932aef1721b74a2a",
+          "targeted_native": "PASS 44/44 reported on targeted subset at module/test commit 7398ed440b474d8fb7eb97d95cfc414b3ea99086",
+          "full_regression": "NOT RUN",
+          "live": "NOT RUN"
+        },
+        {
+          "type": "owner_side_report",
+          "source": "https://github.com/michalholes/agentMason/issues/22#issuecomment-7648578324",
+          "status": "Cloud project, Drive API and consent setup reported; OAuth client and extension identity outstanding."
         }
       ],
       "target": "0.4.0",
@@ -282,7 +295,8 @@
           "issue": 22,
           "scope": "Optional encrypted Google Drive configuration sync and restore under D-008; developer-managed OAuth, explicit consent, minimal app-specific storage, user-controlled optional data, local/offline compatibility. Validate technical prerequisites and migration before live release. Manual encrypted backup export to and import from the user's Google Drive app-specific storage must work independently of automatic synchronization; explicit user actions, preview before restore, and no silent replacement of existing configuration."
         }
-      ]
+      ],
+      "remaining": "Finish integrated feature code and full regression; actual extension identity, OAuth client and supervised Drive acceptance remain outstanding. Existing A05 claim retained."
     },
     {
       "id": "AM-003",
@@ -743,7 +757,7 @@
       "ownership": [],
       "kind": "requirement",
       "parent": "AM-008",
-      "planning_note": "Architecture approved under D-008; implementation follows parent AM-008 activation. OAuth setup, exact permissions, migration and live verification remain outstanding."
+      "planning_note": "Architecture approved. Owner-side initial Google Cloud/Drive API and consent configuration reported; actual extension identity and OAuth client outstanding. Live verification not performed."
     }
   ],
   "coordination_note": "Only packages are executable. Requirements are preserved from the original backlog and tracked through their parent; never activate them separately. A06 reconciles requirement-specific acceptance and closure after parent evidence. Existing IDs and issue numbers retained."
