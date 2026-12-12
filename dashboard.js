@@ -1,7 +1,14 @@
+import {syncReviewFields,collectSyncChoices} from './sync-review-ui.js';
+import {DRIVE_ORIGIN} from './drive-account.js';
+import {patternForPrefix,prefixFromPattern,unknownPrefixSuggestions,suggestedProfile} from './profile-prefixes.js';
+import {isEncryptedBackup} from './encrypted-backup.js';
+import {checkRelease} from './version-check.js';
+import {PROFILE_FIELDS,fieldValues,editProfileFields} from './profile-editor.js';
 import {chatKey,config,isGithubStopped} from './core.js';
 import {PROFILE_TEMPLATE,profile,projectId} from './profiles.js';
 import {agentDisplay,conversationTab,updateTitleCache,TITLE_CACHE_KEY} from './display.js';
 let titleCache={},titleCacheLoaded=false;
+const DISMISSED_PREFIXES_KEY='dismissedProfilePrefixes';let dismissedPrefixes=[],dismissedPrefixesLoaded=false;
 const $=id=>document.getElementById(id);let snapshot=null,editing=null,loading=false;
 const sk={subtitle:'Lokálny dohľad nad pracovnými konverzáciami',system:'Podľa systému',light:'Svetlý',dark:'Tmavý',agents:'Sledované konverzácie',add:'Pridať konverzáciu',check:'Skontrolovať teraz',all:'Všetci agenti:',agent:'Konverzácia / balík',state:'Stav / GitHub',mode:'Režim',cycles:'Cykly',activity:'Posledná aktivita',sent:'Posledné odoslanie',controls:'Ovládanie',empty:'Zatiaľ nesledujete žiadnu konverzáciu.',reviewHint:'Po ukončení generovania a kontrole GitHubu rozšírenie upozorní na pripravený cyklus. Odpoveď skontrolujte a pokyn odošlite v konverzácii. Automatické odoslanie bez kontroly nie je v tejto verzii implementované.',tokenHint:'Pre súkromné repozitáre použite fine-grained token s právami Contents: Read-only a Issues: Read-only. Token sa ukladá lokálne v Chrome, nie je šifrovaný. Verejné repozitáre môžu fungovať bez tokenu.',saveToken:'Uložiť token',deleteToken:'Odstrániť token',history:'História udalostí',clear:'Vymazať históriu',time:'Čas',event:'Udalosť',conversation:'Konverzácia',name:'Rola / vlastné označenie',package:'Identifikátor balíka',prompt:'Pokyn na pokračovanie',interval:'Interval kontroly (s, min. 30)',delay:'Odstup (s)',maxCycles:'Max. cyklov (0 = bez limitu)',ghEnabled:'Zapnúť kontrolu GitHubu',repo:'Repozitár',branch:'Vetva (prázdne = predvolená)',issue:'Issue číslo',path:'Cesta JSON',collection:'Cesta kolekcie v JSON (bodky)',idField:'Pole identifikátora',statusField:'Pole stavu',dependencyField:'Pole závislostí',readyMap:'Stavy pokračovania (čiarky)',waitMap:'Stavy čakania (čiarky)',stopMap:'Stavy zastavenia (čiarky)',autoResume:'Pokračovať po splnení závislostí pri WAITING',save:'Uložiť',edit:'Upraviť',open:'Otvoriť',remove:'Odobrať',prepare:'Pripraviť pokyn',confirmSent:'Potvrdiť odoslanie',cancel:'Zrušiť prípravu',total:'Sledované',running:'Aktívne',ready:'Pripravené',paused:'Pozastavené',stored:'Token uložený',notStored:'Bez tokenu',copied:'Pokyn skopírovaný. Skontrolujte odpoveď a vložte ho do konverzácie.',removeQ:'Odobrať sledovanie tejto konverzácie?',clearQ:'Vymazať históriu?',noTabs:'Žiadne ďalšie otvorené konverzácie.',sentQ:'Potvrdzujete, že ste pokyn skutočne odoslali?'};
 const en={subtitle:'Local oversight of work conversations',system:'System',light:'Light',dark:'Dark',agents:'Tracked conversations',add:'Add conversation',check:'Check now',all:'All agents:',agent:'Conversation / package',state:'State / GitHub',mode:'Mode',cycles:'Cycles',activity:'Last activity',sent:'Last send',controls:'Controls',empty:'No conversations tracked.',reviewHint:'After generation and GitHub checks, the extension notifies you. Review the reply and send the prompt in the conversation. Unattended submission is not implemented in this version.',tokenHint:'For private repositories use a fine-grained token with Contents: Read-only and Issues: Read-only. Stored locally in Chrome, not encrypted. Public repositories may work without a token.',saveToken:'Save token',deleteToken:'Remove token',history:'Event history',clear:'Clear history',time:'Time',event:'Event',conversation:'Conversation',name:'Role / custom label',package:'Package ID',prompt:'Continuation prompt',interval:'Check interval (s, min. 30)',delay:'Delay (s)',maxCycles:'Max cycles (0 = unlimited)',ghEnabled:'Enable GitHub checks',repo:'Repository',branch:'Branch (empty = default)',issue:'Issue number',path:'JSON path',collection:'JSON collection path (dots)',idField:'ID field',statusField:'Status field',dependencyField:'Dependencies field',readyMap:'Continue statuses (comma-separated)',waitMap:'Wait statuses (comma-separated)',stopMap:'Stop statuses (comma-separated)',autoResume:'Continue when WAITING dependencies are satisfied',save:'Save',edit:'Edit',open:'Open',remove:'Remove',prepare:'Prepare prompt',confirmSent:'Confirm sent',cancel:'Cancel preparation',total:'Tracked',running:'Running',ready:'Ready',paused:'Paused',stored:'Token stored',notStored:'No token',copied:'Prompt copied. Review the response and paste the prompt into the conversation.',removeQ:'Remove this tracked conversation?',clearQ:'Clear event history?',noTabs:'No additional open conversations.',sentQ:'Confirm you actually sent the prompt?'};
@@ -84,11 +91,12 @@ function renderProjectRows(agents,renderAgent){
 function render(){document.documentElement.lang=snapshot.language;document.documentElement.dataset.theme=snapshot.theme;for(const e of document.querySelectorAll('[data-t]'))e.textContent=tr(e.dataset.t);$('language').value=snapshot.language;$('theme').value=snapshot.theme;$('tokenState').textContent=tr(snapshot.hasToken?'stored':'notStored');$('registrationSummary').textContent=tr('registrationSummary')+': '+snapshot.profiles.filter(p=>p.autoRegister===true).map(p=>p.name).join(', ').replace(/^$/,'—');const as=snapshot.agents;$('metrics').replaceChildren(...[['total',as.length],['running',as.filter(a=>a.mode==='running').length],['ready',as.filter(a=>a.state==='READY'||a.state==='REVIEW').length],['paused',as.filter(a=>a.mode==='paused').length]].map(([k,v])=>{const n=node('div',null,'metric');n.append(node('span',tr(k)),node('strong',v));return n;}));$('empty').hidden=!!as.length;renderProjectRows(as,a=>{const r=node('tr'),name=node('td',null,'conversation-name'),display=agentDisplay(a,snapshot.tabs,snapshot.profiles,titleCache);name.append(node('strong',display.title),node('small',display.details||'—'),node('small',tr(a.config.autoContinue?'signalMode':'manualMode')));const state=node('td');state.append(node('span',st(a.state),'tag '+(['READY','GENERATING'].includes(a.state)?'good':['STOPPED','PAUSED'].includes(a.state)?'stop':'wait')),node('small',a.reason||'—'));if(isGithubStopped(a))state.append(node('small',snapshot.language==='en'?'Watching for GitHub reopening':'Čaká na opätovné otvorenie na GitHube'));if(a.githubState)state.append(node('small','GitHub: '+(a.githubState.status||a.githubState.kind)));const controls=node('td'),wrap=node('div',null,'actions');for(const action of ['start','pause','resume','stop'])wrap.append(btn(action[0].toUpperCase()+action.slice(1),()=>call('action',{id:a.id,action}),action==='start'?a.mode!=='stopped':action==='resume'?a.mode!=='paused':action==='pause'?a.mode!=='running':a.mode==='stopped'&&!isGithubStopped(a)));wrap.append(btn(tr('open'),()=>call('open',{id:a.id})),btn(tr('edit'),()=>edit(a)),btn(tr('remove'),async()=>{if(confirm(tr('removeQ')))await call('remove',{id:a.id});}));if(a.state==='READY'&&!a.config.autoContinue)wrap.append(btn(tr('prepare'),async()=>{const r=await call('prepare',{id:a.id});try{await navigator.clipboard.writeText(r.prompt);notice(tr('copied'));}catch{notice(r.prompt);}await call('open',{id:a.id});}));if(a.mode==='paused'&&['SEND_UNCERTAIN','SEND_UNCERTAIN_RESTART'].includes(a.reason)){wrap.append(btn(tr('confirmSent'),async()=>{if(confirm(tr('sentQ')))await call('action',{id:a.id,action:'acknowledgeSent'});}));}if(a.pending){wrap.append(btn(tr('confirmSent'),async()=>{if(confirm(tr('sentQ')))await call('action',{id:a.id,action:'sent'});}),btn(tr('cancel'),()=>call('action',{id:a.id,action:'cancel'})));}controls.append(wrap);r.append(name,state,node('td',st(a.mode)),node('td',`${a.cycles}${a.config.maxCycles?' / '+a.config.maxCycles:''}`),node('td',time(a.lastActivity)),node('td',time(a.lastSent)),controls);return r;});renderPendingDiscovery();$('history').replaceChildren(...snapshot.history.map(h=>{const r=node('tr');r.append(node('td',time(h.at)),node('td',[h.agent,h.packageId].filter(Boolean).join(' / ')),node('td',h.event));return r;}));}
 async function refresh(){if(loading)return;loading=true;try{snapshot=await call('list');
 if(!titleCacheLoaded){try{titleCache=(await chrome.storage.local.get(TITLE_CACHE_KEY))[TITLE_CACHE_KEY]||{};}catch{titleCache={};}titleCacheLoaded=true;}
-const next=updateTitleCache(snapshot.agents,snapshot.tabs,titleCache),changed=JSON.stringify(next)!==JSON.stringify(titleCache);titleCache=next;render();
+if(!dismissedPrefixesLoaded){try{const stored=(await chrome.storage.local.get(DISMISSED_PREFIXES_KEY))[DISMISSED_PREFIXES_KEY];dismissedPrefixes=Array.isArray(stored)?stored:[];}catch{dismissedPrefixes=[];}dismissedPrefixesLoaded=true;}
+const next=updateTitleCache(snapshot.agents,snapshot.tabs,titleCache),changed=JSON.stringify(next)!==JSON.stringify(titleCache);titleCache=next;render();renderPrefixSuggestions();renderRestoredStatistics();renderPortableInventory();refreshCloudStatus();
 if(changed){try{await chrome.storage.local.set({[TITLE_CACHE_KEY]:titleCache});}catch{/* titles remain available in memory */}}}finally{loading=false;}}
 function edit(a){editing=a?.id||null;const f=$('agentForm'),c=a?.config||config({autoContinue:true});f.reset();$('editorTitle').textContent=tr(a?'edit':'add');$('tabField').hidden=!!a;$('tabField').style.display=a?'none':'';$('tabList').replaceChildren(...snapshot.tabs.filter(t=>!snapshot.agents.some(x=>x.key===chatKey(t.url))).map(t=>{const o=node('option',t.title||t.url);o.value=t.id;return o;}));if(!a&&!$('tabList').options.length){notice(tr('noTabs'));return;}for(const [k,v] of Object.entries(c))if(k!=='github'&&f.elements.namedItem(k)){const el=f.elements.namedItem(k);if(el.type==='checkbox')el.checked=!!v;else el.value=v;}for(const [k,v] of Object.entries(c.github)){const el=f.elements.namedItem(k);if(el){if(el.type==='checkbox')el.checked=v;else el.value=v;}}for(const k of ['ready','wait','stop'])f.elements.namedItem(k).value=c.github.map[k].join(', ');$('formError').textContent='';$('editor').showModal();}
 $('agentForm').onsubmit=async e=>{e.preventDefault();const f=e.currentTarget,d=new FormData(f),v=k=>d.get(k)||'',checked=k=>f.elements.namedItem(k).checked;const cfg={autoContinue:checked('autoContinue'),name:v('name'),packageId:v('packageId'),prompt:v('prompt'),interval:v('interval'),delay:v('delay'),maxCycles:v('maxCycles'),github:{enabled:checked('enabled'),repo:v('repo'),branch:v('branch'),issue:v('issue'),path:v('path'),collection:v('collection'),idField:v('idField'),statusField:v('statusField'),dependencyField:v('dependencyField'),autoResume:checked('autoResume'),map:Object.fromEntries(['ready','wait','stop'].map(k=>[k,v(k).split(',')]))}};try{config(cfg);if(cfg.github.enabled&&!await chrome.permissions.contains({origins:['https://api.github.com/*']})){if(!await chrome.permissions.request({origins:['https://api.github.com/*']}))throw Error('GitHub permission denied');}await call(editing?'edit':'add',{id:editing,tabId:Number(v('tabId')),config:cfg});$('editor').close();await refresh();}catch(e){$('formError').textContent=e.message;}};
-$('close').onclick=()=>$('editor').close();$('add').onclick=()=>edit(null);$('check').onclick=()=>run(()=>call('check'));for(const b of document.querySelectorAll('[data-all]'))b.onclick=()=>run(()=>call('all',{action:b.dataset.all}));$('language').onchange=e=>run(()=>call('settings',{language:e.target.value}));$('theme').onchange=e=>run(()=>call('settings',{theme:e.target.value}));$('saveToken').onclick=()=>run(async()=>{await call('settings',{token:$('token').value});$('token').value='';});$('deleteToken').onclick=()=>run(()=>call('settings',{token:''}));$('clear').onclick=()=>run(async()=>{if(confirm(tr('clearQ')))await call('clearHistory');});chrome.storage.onChanged.addListener((changes,area)=>{if(area==='local'&&changes.watchdog)refresh().catch(e=>notice(e.message));});setInterval(()=>refresh().catch(e=>notice(e.message)),10000);refresh().catch(e=>notice(e.message));
+$('close').onclick=()=>$('editor').close();$('add').onclick=()=>edit(null);$('check').onclick=()=>run(()=>call('check'));for(const b of document.querySelectorAll('[data-all]'))b.onclick=()=>run(()=>call('all',{action:b.dataset.all}));$('language').onchange=e=>run(()=>call('settings',{language:e.target.value}));$('theme').onchange=e=>run(()=>call('settings',{theme:e.target.value}));$('saveToken').onclick=()=>run(async()=>{await call('settings',{token:$('token').value});$('token').value='';});$('deleteToken').onclick=()=>run(()=>call('settings',{token:''}));$('clear').onclick=()=>run(async()=>{if(confirm(tr('clearQ')))await call('clearHistory');});
 
 function fillProfiles(select){select.replaceChildren(...snapshot.profiles.map(p=>{const o=node('option',p.name);o.value=p.id;return o;}));}
 async function grantGithub(){if(!await chrome.permissions.contains({origins:['https://api.github.com/*']})&&!await chrome.permissions.request({origins:['https://api.github.com/*']}))throw Error('GitHub permission denied');}
@@ -101,12 +109,362 @@ function selectedTabs(){return [...$('candidates').querySelectorAll('input:check
 function updateSelection(){$('addSelected').disabled=!scannedProfile||!selectedTabs().length;}
 $('selectAll').onclick=()=>{for(const e of $('candidates').querySelectorAll('input:not(:disabled)'))e.checked=true;updateSelection();};
 $('addSelected').onclick=async()=>{const tabIds=selectedTabs(),profileId=scannedProfile;$('addSelected').disabled=true;try{const r=await call('bulkAdd',{profileId,tabIds});$('autoDialog').close();notice(`${tr('added')}: ${r.count}`);await refresh();}catch(e){$('scanStatus').textContent=e.message;updateSelection();}};
+Object.assign(sk,{profileName:'Názov profilu',profileProject:'ID projektu (voliteľné)',profilePattern:'Regulárny výraz ID balíka',profileRoleField:'Pole roly',profileIssueField:'Pole čísla issue',profileFormMode:'Formulár',profileJsonMode:'Pokročilé JSON',profileHint:'Upravte profil vo formulári alebo v JSON. Ručne pridané konverzácie sú zastavené.'});
+Object.assign(en,{profileName:'Profile name',profileProject:'Project ID (optional)',profilePattern:'Package ID regular expression',profileRoleField:'Role field',profileIssueField:'Issue field',profileFormMode:'Form',profileJsonMode:'Advanced JSON',profileHint:'Edit the profile in the form or JSON. Manually added conversations are stopped.'});
+const profileInputs=new Map();
+for(const [key,label,kind,min] of PROFILE_FIELDS){
+  const wrapper=node('label',null,kind==='checkbox'?'inline':kind==='textarea'?'wide':'');
+  const caption=node('span',tr(label));caption.dataset.t=label;
+  const input=node(kind==='textarea'?'textarea':'input');
+  if(kind!=='textarea')input.type=kind==='list'?'text':kind;
+  if(kind==='number'){input.min=min;input.step=1;}
+  if(kind==='checkbox')wrapper.append(input,caption);else wrapper.append(caption,input);
+  profileInputs.set(key,input);$('profileFields').append(wrapper);
+}
+let profileMode='form';
 function syncRegistrationControls(p){$('profileAutoRegister').checked=p?.autoRegister===true;$('profileAutoStart').checked=p?.autoRegister===true&&p?.autoStart===true;$('profileAutoStart').disabled=!$('profileAutoRegister').checked;}
-function showProfile(){const p=snapshot.profiles.find(p=>p.id===$('profileChoice').value);$('profileJson').value=p?JSON.stringify({...p,autoRegister:p.autoRegister===true,autoStart:p.autoRegister===true&&p.autoStart===true},null,2):'';syncRegistrationControls(p);$('profileError').textContent='';}
-function registrationChanged(){if(!$('profileAutoRegister').checked)$('profileAutoStart').checked=false;$('profileAutoStart').disabled=!$('profileAutoRegister').checked;try{const p=JSON.parse($('profileJson').value);p.autoRegister=$('profileAutoRegister').checked;p.autoStart=$('profileAutoStart').checked;$('profileJson').value=JSON.stringify(p,null,2);}catch{/* JSON validation on save */}}
-$('profileAutoRegister').onchange=registrationChanged;$('profileAutoStart').onchange=registrationChanged;$('profileJson').oninput=()=>{try{syncRegistrationControls(JSON.parse($('profileJson').value));}catch{}};
+function registrationValues(p){return {...p,autoRegister:$('profileAutoRegister').checked,autoStart:$('profileAutoStart').checked};}
+function parseProfileJson(){const raw=JSON.parse($('profileJson').value);if(!raw||typeof raw!=='object'||Array.isArray(raw))throw Error('Invalid profile JSON');return raw;}
+function readProfileDraft(){
+  let raw=parseProfileJson();
+  if(profileMode==='form'){
+    const values=Object.fromEntries([...profileInputs].map(([key,input])=>[key,input.type==='checkbox'?input.checked:input.value]));
+    raw=editProfileFields(raw,values);
+  }
+  return registrationValues(raw);
+}
+function populateProfileForm(p){$('profilePrefix').value=prefixFromPattern(p.pattern);for(const [key,value] of Object.entries(fieldValues(p))){const input=profileInputs.get(key);if(input.type==='checkbox')input.checked=value;else input.value=value;}}
+function setProfileMode(mode,p){profileMode=mode;$('profilePrefixControls').hidden=mode!=='form';$('profileFields').hidden=mode!=='form';$('profileJson').hidden=mode!=='json';$('profileFormMode').disabled=mode==='form';$('profileJsonMode').disabled=mode==='json';$('profileJson').value=JSON.stringify(p,null,2);populateProfileForm(p);syncRegistrationControls(p);}
+$('profileUsePrefix').onclick=()=>{try{profileInputs.get('pattern').value=patternForPrefix($('profilePrefix').value);$('profilePrefix').value=prefixFromPattern(profileInputs.get('pattern').value);$('profileError').textContent='';}catch(e){$('profileError').textContent=e.message;}};
+profileInputs.get('pattern').oninput=()=>{$('profilePrefix').value=prefixFromPattern(profileInputs.get('pattern').value);};
+function switchProfileMode(mode){try{setProfileMode(mode,readProfileDraft());$('profileError').textContent='';}catch(e){$('profileError').textContent=e.message;}}
+$('profileFormMode').onclick=()=>switchProfileMode('form');
+$('profileJsonMode').onclick=()=>switchProfileMode('json');
+function showProfile(){const p=snapshot.profiles.find(p=>p.id===$('profileChoice').value)||structuredClone(PROFILE_TEMPLATE);setProfileMode('form',p);$('profileError').textContent='';}
+function registrationChanged(){if(!$('profileAutoRegister').checked)$('profileAutoStart').checked=false;$('profileAutoStart').disabled=!$('profileAutoRegister').checked;try{$('profileJson').value=JSON.stringify(registrationValues(parseProfileJson()),null,2);}catch{/* JSON validation on save */}}
+$('profileAutoRegister').onchange=registrationChanged;$('profileAutoStart').onchange=registrationChanged;$('profileJson').oninput=()=>{try{syncRegistrationControls(parseProfileJson());}catch{}};
 $('profiles').onclick=()=>{fillProfiles($('profileChoice'));showProfile();$('profileDialog').showModal();};
 $('profileChoice').onchange=showProfile;$('profileClose').onclick=()=>$('profileDialog').close();
-$('profileNew').onclick=()=>{const p=structuredClone(PROFILE_TEMPLATE);delete p.id;p.name='';p.project='';p.pattern='TASK-\\d+';p.github.repo='';p.github.path='';$('profileJson').value=JSON.stringify(p,null,2);syncRegistrationControls(p);};
-$('profileSave').onclick=async()=>{try{const p=profile({...JSON.parse($('profileJson').value),autoRegister:$('profileAutoRegister').checked,autoStart:$('profileAutoStart').checked});if(p.autoRegister)await grantGithub();await call('profileSave',{profile:p});await refresh();fillProfiles($('profileChoice'));$('profileChoice').value=p.id;showProfile();}catch(e){$('profileError').textContent=e.message;}};
+$('profileNew').onclick=()=>{const p=structuredClone(PROFILE_TEMPLATE);delete p.id;p.name='';p.project='';p.pattern='TASK-\\d+';p.github.repo='';p.github.path='';setProfileMode('form',p);$('profileError').textContent='';};
+$('profileSave').onclick=async()=>{try{const p=profile(readProfileDraft());if(p.autoRegister)await grantGithub();await call('profileSave',{profile:p});await refresh();fillProfiles($('profileChoice'));$('profileChoice').value=p.id;showProfile();}catch(e){$('profileError').textContent=e.message;}};
 $('profileDelete').onclick=async()=>{try{const id=$('profileChoice').value;if(id&&confirm(tr('remove')+'?')){await call('profileRemove',{profileId:id});await refresh();fillProfiles($('profileChoice'));showProfile();}}catch(e){$('profileError').textContent=e.message;}};
+
+Object.assign(sk,{configuration:'Prenos konfigurácie',configurationHint:'Export obsahuje projektové profily, jazyk a tému. Neobsahuje token, relácie ani sledované konverzácie a históriu.',configurationExport:'Exportovať JSON',configurationImport:'Importovať JSON',configurationFile:'Konfiguračný súbor',configurationMerge:'Profily sa zlúčia podľa ID. Existujúce profily, ktoré nie sú v súbore, zostanú zachované. Import môže zmeniť nastavenia automatickej registrácie; skontrolujte náhľad.',configurationApply:'Použiť import',configurationAdded:'Nové profily',configurationUpdated:'Zmenené profily',configurationUnchanged:'Nezmenené profily',configurationPreferences:'Jazyk a téma',configurationDone:'Konfigurácia importovaná'});
+Object.assign(en,{configuration:'Configuration portability',configurationHint:'Export includes project profiles, language and theme. It excludes the token, sessions, tracked conversations and history.',configurationExport:'Export JSON',configurationImport:'Import JSON',configurationFile:'Configuration file',configurationMerge:'Profiles merge by ID. Existing profiles absent from the file are retained. Import may change automatic registration settings; review the preview.',configurationApply:'Apply import',configurationAdded:'New profiles',configurationUpdated:'Changed profiles',configurationUnchanged:'Unchanged profiles',configurationPreferences:'Language and theme',configurationDone:'Configuration imported'});
+Object.assign(sk,{encryptedBackupExport:'Šifrovaný backup',backupExportHint:'Heslo si bezpečne uschovajte. Bez neho zálohu nie je možné obnoviť. Minimálne 8 znakov.',backupPassword:'Heslo zálohy',backupConfirmPassword:'Zopakujte heslo',backupIncludeToken:'Zahrnúť aj môj uložený GitHub token',backupRestoreToken:'Obnoviť aj GitHub token zo zálohy',backupDownload:'Stiahnuť šifrovaný backup',backupDecrypt:'Dešifrovať a zobraziť náhľad',backupPasswordMismatch:'Heslá sa nezhodujú.',backupCredentialExcluded:'Token nie je súčasťou zálohy.',backupCredentialAdd:'Záloha obsahuje token. Obnova ho môže pridať.',backupCredentialReplace:'Záloha obsahuje odlišný token. Obnova ho môže nahradiť.',backupCredentialUnchanged:'Záloha obsahuje rovnaký token.'});
+Object.assign(en,{encryptedBackupExport:'Encrypted backup',backupExportHint:'Keep your password safe. The backup cannot be restored without it. Minimum 8 characters.',backupPassword:'Backup password',backupConfirmPassword:'Repeat password',backupIncludeToken:'Include my stored GitHub token',backupRestoreToken:'Also restore the GitHub token from this backup',backupDownload:'Download encrypted backup',backupDecrypt:'Decrypt and preview',backupPasswordMismatch:'Passwords do not match.',backupCredentialExcluded:'The backup does not include a token.',backupCredentialAdd:'The backup contains a token that can be added.',backupCredentialReplace:'The backup contains a different token that can replace the existing one.',backupCredentialUnchanged:'The backup contains the same token.'});
+let pendingConfiguration=null,configurationRead=0,encryptedEnvelope=null;
+function downloadConfiguration(data,name){
+  const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)+'\n'],{type:'application/json'}));
+  const link=document.createElement('a');link.href=url;link.download=name;
+  document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+function cancelBackupPreview(id){if(id)call('encryptedBackupCancel',{previewId:id}).catch(()=>{});}
+function resetConfiguration(){
+  configurationRead++;
+  cancelBackupPreview(pendingConfiguration?.id);
+  pendingConfiguration=null;encryptedEnvelope=null;
+  $('configurationApply').disabled=true;$('configurationPreview').textContent='';$('configurationError').textContent='';
+  $('backupUnlock').hidden=true;$('backupImportPassword').value='';$('backupRestoreTokenRow').hidden=true;$('backupRestoreToken').checked=false;
+}
+function renderConfigurationPreview(result){
+  const c=result.changes,groups=[['configurationAdded',c.added],['configurationUpdated',c.updated],['configurationUnchanged',c.unchanged]];
+  const detail=groups.map(([k,ps])=>tr(k)+': '+ps.length+'\n'+ps.map(p=>p.name+' ('+p.id+')'+(p.before?'\n'+tr('configurationBefore')+': '+JSON.stringify(p.before,null,2):'')+(p.after?'\n'+tr('configurationAfter')+': '+JSON.stringify(p.after,null,2):'')).join('\n\n')).join('\n\n')+'\n\n'+tr('configurationPreferences')+': '+c.preferences.before.language+' / '+c.preferences.before.theme+' → '+c.preferences.after.language+' / '+c.preferences.after.theme;
+  const labels={excluded:'backupCredentialExcluded',add:'backupCredentialAdd',replace:'backupCredentialReplace',unchanged:'backupCredentialUnchanged'};
+  $('configurationPreview').textContent=detail+(c.credential?'\n\n'+tr(labels[c.credential]):'');
+  $('backupRestoreTokenRow').hidden=!['add','replace'].includes(c.credential);
+  $('backupRestoreToken').checked=false;
+  pendingConfiguration=result;$('configurationApply').disabled=false;
+}
+$('configurationExport').onclick=()=>run(async()=>downloadConfiguration(await call('configurationExport'),'agentmason-configuration.json'));
+function clearExportPassword(){$('backupExportPassword').value='';$('backupConfirmPassword').value='';$('backupIncludeToken').checked=false;}
+$('encryptedBackupExport').onclick=()=>{clearExportPassword();$('backupIncludeToken').disabled=!snapshot?.hasToken;$('backupExportError').textContent='';$('backupExportDialog').showModal();};
+$('backupExportClose').onclick=()=>$('backupExportDialog').close();
+$('backupExportDialog').addEventListener('close',clearExportPassword);
+$('backupExportForm').onsubmit=async e=>{
+  e.preventDefault();const password=$('backupExportPassword').value;
+  if(password!==$('backupConfirmPassword').value){$('backupExportError').textContent=tr('backupPasswordMismatch');return;}
+  $('backupExportSubmit').disabled=true;$('backupExportClose').disabled=true;
+  try{const data=await call('encryptedBackupExport',{password,includeToken:$('backupIncludeToken').checked});downloadConfiguration(data,'agentmason-encrypted-backup.json');$('backupExportDialog').close();}
+  catch(e){$('backupExportError').textContent=e.message;}
+  finally{$('backupExportSubmit').disabled=false;$('backupExportClose').disabled=false;clearExportPassword();}
+};
+$('configurationImport').onclick=()=>{resetConfiguration();$('configurationFile').value='';$('configurationDialog').showModal();};
+$('configurationClose').onclick=()=>$('configurationDialog').close();
+$('configurationDialog').addEventListener('close',resetConfiguration);
+$('configurationFile').onchange=async()=>{
+  resetConfiguration();const read=configurationRead,file=$('configurationFile').files[0];if(!file)return;
+  try{
+    const configuration=JSON.parse(await file.text());
+    if(read!==configurationRead||!$('configurationDialog').open)return;
+    if(isEncryptedBackup(configuration)){encryptedEnvelope=configuration;$('backupUnlock').hidden=false;return;}
+    const result=await call('configurationPreview',{configuration});
+    if(read!==configurationRead||!$('configurationDialog').open)return;
+    renderConfigurationPreview(result);
+  }catch(e){if(read===configurationRead)$('configurationError').textContent=e.message;}
+};
+$('backupDecrypt').onclick=async()=>{
+  if(!encryptedEnvelope)return;
+  const read=++configurationRead,password=$('backupImportPassword').value,envelope=encryptedEnvelope;
+  $('backupImportPassword').value='';$('backupDecrypt').disabled=true;$('configurationError').textContent='';$('configurationApply').disabled=true;
+  cancelBackupPreview(pendingConfiguration?.id);pendingConfiguration=null;
+  try{
+    const result=await call('encryptedBackupPreview',{envelope,password});
+    if(read!==configurationRead||!$('configurationDialog').open){cancelBackupPreview(result.id);return;}
+    $('backupUnlock').hidden=true;renderConfigurationPreview(result);
+  }catch(e){if(read===configurationRead)$('configurationError').textContent=e.message;}
+  finally{$('backupDecrypt').disabled=false;}
+};
+$('configurationApply').onclick=async()=>{
+  const p=pendingConfiguration;if(!p)return;$('configurationApply').disabled=true;$('configurationFile').disabled=true;$('configurationClose').disabled=true;
+  try{
+    if(p.id)await call('encryptedBackupImport',{previewId:p.id,restoreToken:$('backupRestoreToken').checked});
+    else await call('configurationImport',{configuration:p.configuration,revision:p.revision});
+    pendingConfiguration=null;$('configurationDialog').close();await refresh();notice(tr('configurationDone'));
+  }catch(e){cancelBackupPreview(p.id);pendingConfiguration=null;$('configurationError').textContent=e.message;$('configurationFile').value='';}
+  finally{$('configurationFile').disabled=false;$('configurationClose').disabled=false;}
+};
+
+Object.assign(sk,{versionHeading:'Aktualizácie',versionCheck:'Skontrolovať verziu',versionHint:'Voliteľná kontrola verejného vydania na GitHube. Bez tokenu a automatickej inštalácie.',versionLink:'Otvoriť vydania na GitHube',versionChecking:'Kontrolujem…',versionAvailable:'Dostupná novšia verzia',versionCurrent:'Nie je dostupná novšia stabilná verzia',versionNoRelease:'Verejné stabilné vydanie nenájdené',versionFailed:'Kontrola zlyhala'});
+Object.assign(en,{versionHeading:'Updates',versionCheck:'Check version',versionHint:'Optional public GitHub release check. No token or automatic installation.',versionLink:'Open GitHub releases',versionChecking:'Checking…',versionAvailable:'Newer version available',versionCurrent:'No newer stable version available',versionNoRelease:'No public stable release found',versionFailed:'Version check failed'});
+$('versionCheck').onclick=async()=>{
+  $('versionCheck').disabled=true;$('versionLink').hidden=true;$('versionStatus').textContent=tr('versionChecking');
+  try{
+    await grantGithub();
+    const result=await checkRelease(chrome.runtime.getManifest().version);
+    const label=result.status==='available'?'versionAvailable':result.status==='current'?'versionCurrent':'versionNoRelease';
+    $('versionStatus').textContent=tr(label)+(result.latest?' ('+result.current+' → '+result.latest+')':'');
+    $('versionLink').href=result.url;$('versionLink').hidden=false;
+  }catch(e){$('versionStatus').textContent=tr('versionFailed')+': '+e.message;}
+  finally{$('versionCheck').disabled=false;}
+};
+
+Object.assign(sk,{configurationBefore:'Pred importom',configurationAfter:'Po importe'});
+Object.assign(en,{configurationBefore:'Before import',configurationAfter:'After import'});
+
+Object.assign(sk,{prefixSuggestions:'Návrhy nových projektových profilov',prefixSuggestionsHint:'Z otvorených konverzácií boli lokálne rozpoznané neznáme prefixy. Ide iba o návrhy; nič sa nepridá ani nespustí automaticky.',profilePrefix:'Prefix balíka (napr. EX)',profileUsePrefix:'Použiť prefix',profilePrefixHint:'Použitím prefixu vytvoríte regulárny výraz pre číselné ID balíkov. Existujúci výraz sa nemení, kým prefix výslovne nepoužijete.',prefixSetup:'Nastaviť profil',prefixDismiss:'Skryť návrh',prefixConversations:'Rozpoznané konverzácie',prefixReset:'Obnoviť skryté návrhy'});
+Object.assign(en,{prefixSuggestions:'Suggested new project profiles',prefixSuggestionsHint:'Unknown prefixes were detected locally in open conversations. These are suggestions only; nothing is added or started automatically.',profilePrefix:'Package prefix (e.g. EX)',profileUsePrefix:'Use prefix',profilePrefixHint:'Applying a prefix generates a regular expression for numeric package IDs. The existing expression is unchanged unless you explicitly apply a prefix.',prefixSetup:'Set up profile',prefixDismiss:'Dismiss suggestion',prefixConversations:'Detected conversations',prefixReset:'Restore dismissed suggestions'});
+function renderPrefixSuggestions(){
+  const list=$('prefixSuggestionsList'),suggestions=unknownPrefixSuggestions(snapshot.tabs,snapshot.profiles,dismissedPrefixes);
+  list.replaceChildren();$('prefixSuggestionsPanel').hidden=!suggestions.length&&!dismissedPrefixes.length;
+  for(const item of suggestions){
+    const row=node('div',null,'actions candidate');
+    row.append(node('strong',item.prefix),node('span',tr('prefixConversations')+': '+item.count),btn(tr('prefixSetup'),()=>{
+      fillProfiles($('profileChoice'));$('profileChoice').selectedIndex=-1;
+      setProfileMode('form',suggestedProfile(item));$('profileError').textContent='';$('profileDialog').showModal();
+    }),btn(tr('prefixDismiss'),async()=>{
+      dismissedPrefixes=[...new Set([...dismissedPrefixes,item.prefix])];
+      await chrome.storage.local.set({[DISMISSED_PREFIXES_KEY]:dismissedPrefixes});renderPrefixSuggestions();
+    }));
+    list.append(row);
+  }
+  if(dismissedPrefixes.length)list.append(btn(tr('prefixReset'),async()=>{
+    dismissedPrefixes=[];await chrome.storage.local.set({[DISMISSED_PREFIXES_KEY]:[]});renderPrefixSuggestions();
+  }));
+}
+
+Object.assign(sk,{restoredStatistics:'Importované štatistiky',restoredStatisticsHint:'Historické údaje zo zálohy. Neovplyvňujú aktívne počítadlá ani monitorovanie.'});
+Object.assign(en,{restoredStatistics:'Imported statistics',restoredStatisticsHint:'Historical values from a backup. They do not affect active counters or monitoring.'});
+Object.assign(sk,{portableInventory:'Synchronizovaný inventár',portableInventoryHint:'Prenosné záznamy sa môžu líšiť od miestneho monitorovania. Neaktivujú ani nemenia existujúcich agentov.',portableInventoryStatus:'Miestny stav',portableInventoryLocal:'Miestny záznam existuje',portableInventoryOnly:'Iba v inventári'});
+Object.assign(en,{portableInventory:'Synchronized inventory',portableInventoryHint:'Portable records may differ from local monitoring. They do not activate or modify existing agents.',portableInventoryStatus:'Local status',portableInventoryLocal:'Local record exists',portableInventoryOnly:'Inventory only'});
+function renderPortableInventory(){
+  const rows=Array.isArray(snapshot.portableInventory)?snapshot.portableInventory:[];
+  $('portableInventoryPanel').hidden=rows.length===0;
+  $('portableInventoryRows').replaceChildren(...rows.map(item=>{
+    const row=node('tr'),agent=snapshot.agents.find(a=>a.key===item.key);
+    row.append(node('td',[item.config.name,item.config.packageId].filter(Boolean).join(' / ')),node('td',item.url),node('td',tr(agent?'portableInventoryLocal':'portableInventoryOnly')));
+    return row;
+  }));
+}
+function renderRestoredStatistics(){
+  const rows=Array.isArray(snapshot.restoredStatistics)?snapshot.restoredStatistics:[];
+  $('restoredStatisticsPanel').hidden=rows.length===0;
+  $('restoredStatisticsRows').replaceChildren(...rows.map(item=>{
+    const row=node('tr'),agent=snapshot.agents.find(a=>a.key===item.key);
+    const identity=node('td',null,'conversation-name');
+    identity.append(node('strong',agent?.config?.name||item.key),node('small',agent?.config?.name?item.key:''));
+    row.append(identity,node('td',item.cycles),node('td',time(item.lastSent)));
+    return row;
+  }));
+}
+
+Object.assign(sk,{cloudHeading:'Google Drive',cloudHint:'Voliteľné šifrované zálohy v úložisku aplikácie. Manuálny export a obnova sú nezávislé od automatickej synchronizácie.',cloudUnavailable:'OAuth klient v tejto zostave ešte nie je nakonfigurovaný.',cloudDisconnected:'Google Drive nie je pripojený.',cloudCandidate:'Potvrďte účet:',cloudConnected:'Pripojený účet:',cloudConnect:'Pripojiť Google Drive',cloudConfirm:'Potvrdiť tento účet',cloudDisconnect:'Odpojiť',cloudExport:'Uložiť šifrovanú zálohu do Drive',cloudRestore:'Obnoviť zálohu z Drive',cloudPasswordHint:'Heslo zálohy si bezpečne uschovajte. Minimálne 8 znakov.',cloudToken:'GitHub token',cloudInventory:'Zoznam konverzácií',cloudHistory:'História udalostí',cloudStatistics:'Štatistiky',cloudList:'Načítať zálohy',cloudBackup:'Záloha',cloudExportDone:'Šifrovaná záloha uložená',cloudRestoreDone:'Záloha obnovená',cloudChooseBackup:'Vyberte zálohu.',cloudNoBackup:'Žiadne zálohy.',cloudOptionalAvailable:'Dostupné voliteľné údaje',cloudOptionalChanges:'Vybrané voliteľné údaje',cloudRestoreHint:'Zmena výberu vyžaduje nový náhľad. Skontrolujte údaje pred použitím.',cloudTokenReplace:'Nahradiť uložený token',cloudTokenAdd:'Pridať token',cloudTokenRemove:'Odstrániť uložený token',cloudTokenUnchanged:'Token bez zmeny',cloudTokenExcluded:'Token nezahrnutý',cloudMissingPermission:'Prístup k Drive nebol povolený.',cancel:'Zrušiť'});
+Object.assign(en,{cloudHeading:'Google Drive',cloudHint:'Optional encrypted backups in application storage. Manual export and restore are independent of automatic synchronization.',cloudUnavailable:'The OAuth client is not configured in this build.',cloudDisconnected:'Google Drive is not connected.',cloudCandidate:'Confirm account:',cloudConnected:'Connected account:',cloudConnect:'Connect Google Drive',cloudConfirm:'Confirm this account',cloudDisconnect:'Disconnect',cloudExport:'Save encrypted backup to Drive',cloudRestore:'Restore backup from Drive',cloudPasswordHint:'Keep your backup password safe. Minimum eight characters.',cloudToken:'GitHub token',cloudInventory:'Conversation inventory',cloudHistory:'Event history',cloudStatistics:'Statistics',cloudList:'List backups',cloudBackup:'Backup',cloudExportDone:'Encrypted backup saved',cloudRestoreDone:'Backup restored',cloudChooseBackup:'Select a backup.',cloudNoBackup:'No backups.',cloudOptionalAvailable:'Available optional data',cloudOptionalChanges:'Selected optional data',cloudRestoreHint:'Changing the selection requires a new preview. Review before applying.',cloudTokenReplace:'Replace stored token',cloudTokenAdd:'Add token',cloudTokenRemove:'Remove stored token',cloudTokenUnchanged:'Token unchanged',cloudTokenExcluded:'Token excluded',cloudMissingPermission:'Drive access was not granted.',cancel:'Cancel'});
+const cloudCategoryIds={githubToken:'Token',inventory:'Inventory',history:'History',statistics:'Statistics'};
+const cloudCategoryLabels={githubToken:'cloudToken',inventory:'cloudInventory',history:'cloudHistory',statistics:'cloudStatistics'};
+let cloudState={configured:false,account:null,candidate:null},cloudBusy=false,cloudPending=null,cloudGeneration=0;
+function cloudSelection(prefix){return Object.fromEntries(Object.entries(cloudCategoryIds).map(([k,v])=>[k,$(prefix+v).checked]));}
+function clearCloudPreview(){cloudGeneration++;cloudPending=null;$('cloudPreviewText').textContent='';$('cloudApply').disabled=true;}
+function renderCloudState(){
+  const {configured,account,candidate}=cloudState;
+  $('cloudStatus').textContent=!configured?tr('cloudUnavailable'):account?tr('cloudConnected')+' '+account.email:candidate?tr('cloudCandidate')+' '+candidate.email:tr('cloudDisconnected');
+  $('cloudConnect').disabled=!configured||cloudBusy||!!account||!!candidate;
+  $('cloudConfirm').hidden=!candidate;$('cloudConfirm').disabled=cloudBusy;
+  $('cloudDisconnect').hidden=!account&&!candidate;$('cloudDisconnect').disabled=cloudBusy;
+  $('cloudControls').hidden=!account;
+  for(const id of ['cloudExport','cloudList','cloudPreview'])$(id).disabled=cloudBusy;
+  renderSyncControls();
+  $('cloudApply').disabled=cloudBusy||!cloudPending;
+  $('cloudCancel').disabled=!account;
+}
+async function refreshCloudStatus(){
+  if(cloudBusy)return;
+  try{
+    const next=await call('cloudStatus');
+    if(cloudBusy)return;
+    if(next?.configured!==undefined){
+      if(cloudState.account?.id!==next.account?.id){clearSyncReview();clearCloudPreview();$('cloudBackupChoice').replaceChildren();}
+      cloudState=next;renderCloudState();
+    }
+  }catch{/* Offline local configuration remains available. */}
+}
+async function cloudRun(fn){
+  if(cloudBusy)return;
+  cloudBusy=true;$('cloudError').textContent='';renderCloudState();
+  try{await fn();}catch(e){$('cloudError').textContent=e.message;}
+  finally{cloudBusy=false;renderCloudState();await refreshCloudStatus();}
+}
+$('cloudConnect').onclick=()=>cloudRun(async()=>{
+  if(!await chrome.permissions.contains({origins:[DRIVE_ORIGIN]})&&!await chrome.permissions.request({origins:[DRIVE_ORIGIN]}))throw Error(tr('cloudMissingPermission'));
+  const candidate=await call('cloudBegin');
+  cloudState={configured:true,account:null,candidate};clearCloudPreview();
+});
+$('cloudConfirm').onclick=()=>cloudRun(async()=>{
+  const account=await call('cloudConfirm',{accountId:cloudState.candidate?.id});
+  cloudState={configured:true,account,candidate:null};clearSyncReview();clearCloudPreview();$('cloudBackupChoice').replaceChildren();
+});
+$('cloudDisconnect').onclick=()=>cloudRun(async()=>{
+  await call('cloudDisconnect');clearSyncReview();cloudState={...cloudState,account:null,candidate:null};clearCloudPreview();
+  $('cloudBackupChoice').replaceChildren();
+  for(const id of ['cloudExportPassword','cloudExportConfirm','cloudRestorePassword'])$(id).value='';
+});
+$('cloudExport').onclick=()=>cloudRun(async()=>{
+  const password=$('cloudExportPassword').value,confirmPassword=$('cloudExportConfirm').value;
+  $('cloudExportPassword').value='';$('cloudExportConfirm').value='';
+  if(password!==confirmPassword)throw Error(tr('backupPasswordMismatch'));
+  await call('cloudExport',{password,selection:cloudSelection('cloudExport')});
+  notice(tr('cloudExportDone'));
+});
+function cancelCloudPreview(){clearCloudPreview();call('cloudCancel').catch(()=>{});}
+$('cloudList').onclick=()=>cloudRun(async()=>{
+  cancelCloudPreview();const files=await call('cloudList');const select=$('cloudBackupChoice');
+  select.replaceChildren(...files.map(file=>{const option=node('option',file.name||file.createdTime||file.id);option.value=file.id;return option;}));
+  if(!files.length)$('cloudPreviewText').textContent=tr('cloudNoBackup');
+});
+function cloudPreviewText(result){
+  const c=result.changes.configuration||result.changes;
+  const groups=[['configurationAdded',c.added],['configurationUpdated',c.updated],['configurationUnchanged',c.unchanged]];
+  const lines=groups.flatMap(([label,items])=>[tr(label)+': '+items.length,...items.map(p=>p.name+' ('+p.id+')'+(p.before?'\n'+tr('configurationBefore')+': '+JSON.stringify(p.before,null,2):'')+(p.after?'\n'+tr('configurationAfter')+': '+JSON.stringify(p.after,null,2):''))]);
+  lines.push(tr('configurationPreferences')+': '+c.preferences.before.language+' / '+c.preferences.before.theme+' → '+c.preferences.after.language+' / '+c.preferences.after.theme);
+  if(result.available){lines.push('',tr('cloudOptionalAvailable'));for(const [k,v] of Object.entries(result.available.optional))if(v!==null)lines.push(tr(cloudCategoryLabels[k])+': '+(k==='githubToken'?'✓':v));}
+  const optional=result.changes.optional||{};
+  lines.push('',tr('cloudOptionalChanges'));
+  const credential=optional.githubToken||result.changes.credential;
+  if(credential)lines.push(tr('cloudToken'+credential[0].toUpperCase()+credential.slice(1)));
+  for(const k of ['inventory','history','statistics'])if(optional[k])lines.push(tr(cloudCategoryLabels[k])+': '+JSON.stringify(optional[k],null,2));
+  lines.push('',tr('cloudRestoreHint'));
+  return lines.join('\n');
+}
+$('cloudPreview').onclick=()=>cloudRun(async()=>{
+  const backupId=$('cloudBackupChoice').value,password=$('cloudRestorePassword').value;
+  $('cloudRestorePassword').value='';clearCloudPreview();const generation=cloudGeneration;
+  if(!backupId)throw Error(tr('cloudChooseBackup'));
+  const selection=cloudSelection('cloudRestore');
+  const result=await call('cloudPreview',{backupId,password,selection});
+  if(generation!==cloudGeneration){await call('cloudCancel');return;}
+  cloudPending={previewId:result.previewId,restoreToken:selection.githubToken};
+  $('cloudPreviewText').textContent=cloudPreviewText(result);
+});
+$('cloudApply').onclick=()=>cloudRun(async()=>{
+  if(!cloudPending)return;
+  const pending=cloudPending;clearCloudPreview();
+  await call('cloudApply',pending);
+  notice(tr('cloudRestoreDone'));await refresh();
+});
+$('cloudCancel').onclick=cancelCloudPreview;
+$('cloudBackupChoice').onchange=cancelCloudPreview;
+for(const suffix of Object.values(cloudCategoryIds))$('cloudRestore'+suffix).onchange=cancelCloudPreview;
+
+Object.assign(sk,{cloudSyncHeading:'Synchronizácia konfigurácie',cloudSyncHint:'Manuálna synchronizácia môže zmeniť miestne aj cloudové nastavenia. Voliteľné kategórie vyberte samostatne. Automatickú synchronizáciu zapnite pre túto reláciu prehliadača. Po reštarte prehliadača alebo rozšírenia ju znova odomknite.',cloudSyncRun:'Synchronizovať teraz',cloudSyncResolve:'Použiť vybrané rozhodnutia',cloudSyncLocal:'Použiť miestne',cloudSyncRemote:'Použiť cloudové',cloudSyncSelect:'Vyberte rozhodnutie',cloudSyncInitial:'Prvé pripojenie – rozdielne konfigurácie',cloudSyncMissing:'Cloudová kategória chýba. Skontrolujte výber a začnite nový pokus.',cloudSyncDone:'Synchronizácia dokončená',cloudSyncConflict:'Vyriešte konflikty',cloudSyncFork:'Súbežné cloudové revízie zostali zachované. Spustite synchronizáciu znova a skontrolujte prípadné konflikty.',cloudSyncRetry:'Údaje sa zmenili. Spustite nový náhľad.',cloudSyncFailed:'Synchronizácia sa nedokončila',cloudSyncRevision:'Cloudová revízia',cloudSyncLocalValue:'Miestne údaje',cloudSyncRemoteValue:'Cloudové údaje'});
+Object.assign(en,{cloudSyncHeading:'Configuration synchronization',cloudSyncHint:'Manual synchronization can change local and cloud settings. Select optional categories separately. Enable automatic synchronization for this browser session. Unlock it again after restarting the browser or extension.',cloudSyncRun:'Synchronize now',cloudSyncResolve:'Apply selected decisions',cloudSyncLocal:'Use local',cloudSyncRemote:'Use cloud',cloudSyncSelect:'Select a decision',cloudSyncInitial:'First connection – differing configurations',cloudSyncMissing:'Cloud category is missing. Review selection and start again.',cloudSyncDone:'Synchronization completed',cloudSyncConflict:'Resolve conflicts',cloudSyncFork:'Concurrent cloud revisions were preserved. Synchronize again and review any conflicts.',cloudSyncRetry:'Data changed. Start a new review.',cloudSyncFailed:'Synchronization did not complete',cloudSyncRevision:'Cloud revision',cloudSyncLocalValue:'Local data',cloudSyncRemoteValue:'Cloud data'});
+let syncReview=null,syncChoices={},syncGeneration=0;
+function clearSyncReview(){
+  syncGeneration++;syncReview=null;syncChoices={};
+  $('cloudSyncReview').replaceChildren();$('cloudSyncStatus').textContent='';$('cloudSyncPassword').value='';
+  $('cloudSyncResolve').disabled=true;
+}
+Object.assign(sk,{cloudSyncEnable:'Zapnúť automatickú synchronizáciu',cloudSyncDisable:'Vypnúť automatickú synchronizáciu',cloudAutoEnabled:'Automatická synchronizácia je odomknutá pre túto reláciu.',cloudAutoDisabled:'Automatická synchronizácia je vypnutá.',cloudAutoRunning:'Synchronizujem konfiguráciu…',cloudAutoPaused:'Automatická synchronizácia sa zastavila. Skontrolujte stav a spustite nový náhľad.'});
+Object.assign(en,{cloudSyncEnable:'Enable automatic synchronization',cloudSyncDisable:'Disable automatic synchronization',cloudAutoEnabled:'Automatic synchronization is unlocked for this session.',cloudAutoDisabled:'Automatic synchronization is off.',cloudAutoRunning:'Synchronizing configuration…',cloudAutoPaused:'Automatic synchronization stopped. Review the status and start a new review.'});
+function renderSyncControls(){
+  const automatic=cloudState.automatic||{enabled:false,running:false,status:'disabled'};
+  const enabled=automatic.enabled===true;
+  $('cloudAutoSyncStatus').textContent=automatic.running?tr('cloudAutoRunning'):enabled?tr('cloudAutoEnabled'):
+    automatic.status==='disabled'?tr('cloudAutoDisabled'):tr('cloudAutoPaused')+' ('+automatic.status+')';
+  $('cloudSyncEnable').disabled=cloudBusy||!cloudState.account||enabled||automatic.running;
+  $('cloudSyncDisable').disabled=!enabled;
+  $('cloudSyncRun').disabled=cloudBusy||!cloudState.account||automatic.running;
+  $('cloudSyncResolve').disabled=cloudBusy||!cloudState.account||!collectSyncChoices(syncReview,syncChoices);
+  $('cloudSyncCancel').disabled=cloudBusy||!cloudState.account;
+  $('cloudSyncPassword').disabled=cloudBusy||enabled;
+  for(const [key,suffix] of Object.entries(cloudCategoryIds)){
+    const input=$('cloudSync'+suffix);
+    input.disabled=cloudBusy||enabled;
+    if(enabled&&automatic.selection)input.checked=automatic.selection[key]===true;
+  }
+  for(const select of $('cloudSyncReview').querySelectorAll('select'))select.disabled=cloudBusy;
+}
+function showSyncReview(result){
+  syncReview=result;syncChoices={};
+  const rows=syncReviewFields(result).map(field=>{
+    const row=node('div',null,'panel');
+    row.append(node('strong',field.key==='initial'?tr('cloudSyncInitial'):field.key));
+    for(const [label,value] of (field.options?field.options.map(o=>[tr('cloudSyncRevision')+' '+o.head,o.value]):[[tr('cloudSyncLocalValue'),field.local],[tr('cloudSyncRemoteValue'),field.remote]])){
+      const pre=node('pre',label+': '+JSON.stringify(value??null,null,2));
+      pre.style.whiteSpace='pre-wrap';pre.style.overflowWrap='anywhere';row.append(pre);
+    }
+    if(field.blocked){row.append(node('p',tr('cloudSyncMissing'),'hint'));return row;}
+    const select=node('select');
+    select.setAttribute('aria-label',field.key);
+    for(const [value,label] of [['',tr('cloudSyncSelect')],...(field.options?field.options.map(o=>[o.head,tr('cloudSyncRevision')+' '+o.head]):[['local',tr('cloudSyncLocal')],['remote',tr('cloudSyncRemote')]])]){
+      const option=node('option',label);option.value=value;select.append(option);
+    }
+    select.onchange=()=>{Object.defineProperty(syncChoices,field.key,{value:select.value,writable:true,configurable:true,enumerable:true});renderSyncControls();};
+    row.append(select);return row;
+  });
+  $('cloudSyncReview').replaceChildren(...rows);
+  $('cloudSyncStatus').textContent=tr('cloudSyncConflict');
+}
+function cancelSyncReview(){
+  clearSyncReview();
+  call('cloudSyncCancel').catch(()=>{});
+}
+async function runSync(decisions,command='cloudSyncRun'){
+  const password=$('cloudSyncPassword').value;
+  $('cloudSyncPassword').value='';
+  if(!password&&!(command==='cloudSyncRun'&&cloudState.automatic?.enabled))throw Error(tr('cloudPasswordHint'));
+  clearSyncReview();
+  const generation=syncGeneration;
+  const result=await call(command,{password,selection:cloudSelection('cloudSync'),...decisions});
+  if(generation!==syncGeneration){await call('cloudSyncCancel');return;}
+  if(result.status==='synchronized'){
+    $('cloudSyncStatus').textContent=tr('cloudSyncDone');await refresh();return;
+  }
+  if(result.status==='conflict'||result.status==='initial-conflict'||result.status==='fork-conflict'){showSyncReview(result);return;}
+  $('cloudSyncStatus').textContent=result.status==='fork'?tr('cloudSyncFork'):
+    ['review-expired','local-changed','remote-changed'].includes(result.status)?tr('cloudSyncRetry'):tr('cloudSyncFailed')+' ('+result.status+')';
+}
+$('cloudSyncRun').onclick=()=>cloudRun(()=>runSync({}));
+$('cloudSyncEnable').onclick=()=>cloudRun(()=>runSync({},'cloudSyncEnable'));
+$('cloudSyncDisable').onclick=async()=>{
+  try{await call('cloudSyncDisable');cloudState={...cloudState,automatic:{enabled:false,running:false,status:'disabled'}};clearSyncReview();renderSyncControls();await refreshCloudStatus();}
+  catch(e){$('cloudError').textContent=e.message;}
+};
+$('cloudSyncResolve').onclick=()=>cloudRun(async()=>{
+  const decisions=collectSyncChoices(syncReview,syncChoices);
+  if(decisions)await runSync(decisions);
+});
+$('cloudSyncCancel').onclick=cancelSyncReview;
+for(const suffix of Object.values(cloudCategoryIds))$('cloudSync'+suffix).onchange=cancelSyncReview;
+
+// Start rendering only after all controls and state have been initialized.
+chrome.storage.onChanged.addListener((changes,area)=>{if(area==='local'&&changes.watchdog)refresh().catch(e=>notice(e.message));});setInterval(()=>refresh().catch(e=>notice(e.message)),10000);refresh().catch(e=>notice(e.message));
