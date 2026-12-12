@@ -1,4 +1,5 @@
 import {handleOwnerUpdate} from './transport.mjs';
+import {isReportSource,receiveBotReport} from './telegram-report.mjs';
 
 export function createTelegramClient(token,{fetchImpl=globalThis.fetch}={}){
   if(typeof token!=='string'||!/^\d+:[A-Za-z0-9_-]+$/.test(token))throw new Error('Telegram bot token required');
@@ -27,13 +28,18 @@ function summarize(outcome){
   return 'AgentMason: completed';
 }
 
-// Only authorized human commands are processed. Incoming messages cannot become status reports.
+// Owner commands and optional private bot reports are separate paths.
 export async function pollOnce(client,store,config,adapters){
   const offset=store.snapshot().telegramOffset??0;
   const updates=await client.getUpdates(offset);
   if(!Array.isArray(updates))throw new Error('Invalid Telegram update list');
   for(const update of [...updates].sort((a,b)=>a.update_id-b.update_id)){
-    if(!Number.isSafeInteger(update?.update_id)||update.update_id<offset)continue;
+    if(!Number.isSafeInteger(update?.update_id)||update.update_id<(store.snapshot().telegramOffset??0))continue;
+    if(isReportSource(update,config)){
+      const reportOutcome=await receiveBotReport(store,update,config,new Date().toISOString());
+      await store.transact(state=>({...state,telegramOffset:Math.max(state.telegramOffset??0,update.update_id+1),lastBotReportOutcome:{updateId:update.update_id,status:reportOutcome.status}}));
+      continue; // Never answer a bot report or dispatch it as an owner command.
+    }
     const outcome=await handleOwnerUpdate(store,update,config,adapters);
     if(!['ignored','duplicate'].includes(outcome.status)){
       try{await client.sendReply(config.owner.chatId,summarize(outcome));}
