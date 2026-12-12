@@ -374,8 +374,8 @@ $('cloudCancel').onclick=cancelCloudPreview;
 $('cloudBackupChoice').onchange=cancelCloudPreview;
 for(const suffix of Object.values(cloudCategoryIds))$('cloudRestore'+suffix).onchange=cancelCloudPreview;
 
-Object.assign(sk,{cloudSyncHeading:'Synchronizácia konfigurácie',cloudSyncHint:'Manuálna synchronizácia môže zmeniť miestne aj cloudové nastavenia. Voliteľné kategórie vyberte samostatne. Automatickú synchronizáciu zapnite pre túto reláciu. Po ukončení workera ju znova odomknite.',cloudSyncRun:'Synchronizovať teraz',cloudSyncResolve:'Použiť vybrané rozhodnutia',cloudSyncLocal:'Použiť miestne',cloudSyncRemote:'Použiť cloudové',cloudSyncSelect:'Vyberte rozhodnutie',cloudSyncInitial:'Prvé pripojenie – rozdielne konfigurácie',cloudSyncMissing:'Cloudová kategória chýba. Skontrolujte výber a začnite nový pokus.',cloudSyncDone:'Synchronizácia dokončená',cloudSyncConflict:'Vyriešte konflikty',cloudSyncFork:'Súbežné cloudové revízie zostali zachované. Ich zlúčenie zatiaľ nie je dostupné.',cloudSyncRetry:'Údaje sa zmenili. Spustite nový náhľad.',cloudSyncFailed:'Synchronizácia sa nedokončila',cloudSyncLocalValue:'Miestne údaje',cloudSyncRemoteValue:'Cloudové údaje'});
-Object.assign(en,{cloudSyncHeading:'Configuration synchronization',cloudSyncHint:'Manual synchronization can change local and cloud settings. Select optional categories separately. Enable automatic synchronization for this session. Unlock it again after the worker stops.',cloudSyncRun:'Synchronize now',cloudSyncResolve:'Apply selected decisions',cloudSyncLocal:'Use local',cloudSyncRemote:'Use cloud',cloudSyncSelect:'Select a decision',cloudSyncInitial:'First connection – differing configurations',cloudSyncMissing:'Cloud category is missing. Review selection and start again.',cloudSyncDone:'Synchronization completed',cloudSyncConflict:'Resolve conflicts',cloudSyncFork:'Concurrent cloud revisions were preserved. Merging them is not available yet.',cloudSyncRetry:'Data changed. Start a new review.',cloudSyncFailed:'Synchronization did not complete',cloudSyncLocalValue:'Local data',cloudSyncRemoteValue:'Cloud data'});
+Object.assign(sk,{cloudSyncHeading:'Synchronizácia konfigurácie',cloudSyncHint:'Manuálna synchronizácia môže zmeniť miestne aj cloudové nastavenia. Voliteľné kategórie vyberte samostatne. Automatickú synchronizáciu zapnite pre túto reláciu. Po ukončení workera ju znova odomknite.',cloudSyncRun:'Synchronizovať teraz',cloudSyncResolve:'Použiť vybrané rozhodnutia',cloudSyncLocal:'Použiť miestne',cloudSyncRemote:'Použiť cloudové',cloudSyncSelect:'Vyberte rozhodnutie',cloudSyncInitial:'Prvé pripojenie – rozdielne konfigurácie',cloudSyncMissing:'Cloudová kategória chýba. Skontrolujte výber a začnite nový pokus.',cloudSyncDone:'Synchronizácia dokončená',cloudSyncConflict:'Vyriešte konflikty',cloudSyncFork:'Súbežné cloudové revízie zostali zachované. Spustite synchronizáciu znova a skontrolujte prípadné konflikty.',cloudSyncRetry:'Údaje sa zmenili. Spustite nový náhľad.',cloudSyncFailed:'Synchronizácia sa nedokončila',cloudSyncRevision:'Cloudová revízia',cloudSyncLocalValue:'Miestne údaje',cloudSyncRemoteValue:'Cloudové údaje'});
+Object.assign(en,{cloudSyncHeading:'Configuration synchronization',cloudSyncHint:'Manual synchronization can change local and cloud settings. Select optional categories separately. Enable automatic synchronization for this session. Unlock it again after the worker stops.',cloudSyncRun:'Synchronize now',cloudSyncResolve:'Apply selected decisions',cloudSyncLocal:'Use local',cloudSyncRemote:'Use cloud',cloudSyncSelect:'Select a decision',cloudSyncInitial:'First connection – differing configurations',cloudSyncMissing:'Cloud category is missing. Review selection and start again.',cloudSyncDone:'Synchronization completed',cloudSyncConflict:'Resolve conflicts',cloudSyncFork:'Concurrent cloud revisions were preserved. Synchronize again and review any conflicts.',cloudSyncRetry:'Data changed. Start a new review.',cloudSyncFailed:'Synchronization did not complete',cloudSyncRevision:'Cloud revision',cloudSyncLocalValue:'Local data',cloudSyncRemoteValue:'Cloud data'});
 let syncReview=null,syncChoices={},syncGeneration=0;
 function clearSyncReview(){
   syncGeneration++;syncReview=null;syncChoices={};
@@ -407,15 +407,15 @@ function showSyncReview(result){
   const rows=syncReviewFields(result).map(field=>{
     const row=node('div',null,'panel');
     row.append(node('strong',field.key==='initial'?tr('cloudSyncInitial'):field.key));
-    for(const [label,value] of [['cloudSyncLocalValue',field.local],['cloudSyncRemoteValue',field.remote]]){
-      const pre=node('pre',tr(label)+': '+JSON.stringify(value??null,null,2));
+    for(const [label,value] of (field.options?field.options.map(o=>[tr('cloudSyncRevision')+' '+o.head,o.value]):[[tr('cloudSyncLocalValue'),field.local],[tr('cloudSyncRemoteValue'),field.remote]])){
+      const pre=node('pre',label+': '+JSON.stringify(value??null,null,2));
       pre.style.whiteSpace='pre-wrap';pre.style.overflowWrap='anywhere';row.append(pre);
     }
     if(field.blocked){row.append(node('p',tr('cloudSyncMissing'),'hint'));return row;}
     const select=node('select');
     select.setAttribute('aria-label',field.key);
-    for(const [value,label] of [['','cloudSyncSelect'],['local','cloudSyncLocal'],['remote','cloudSyncRemote']]){
-      const option=node('option',tr(label));option.value=value;select.append(option);
+    for(const [value,label] of [['',tr('cloudSyncSelect')],...(field.options?field.options.map(o=>[o.head,tr('cloudSyncRevision')+' '+o.head]):[['local',tr('cloudSyncLocal')],['remote',tr('cloudSyncRemote')]])]){
+      const option=node('option',label);option.value=value;select.append(option);
     }
     select.onchange=()=>{Object.defineProperty(syncChoices,field.key,{value:select.value,writable:true,configurable:true,enumerable:true});renderSyncControls();};
     row.append(select);return row;
@@ -438,7 +438,7 @@ async function runSync(decisions,command='cloudSyncRun'){
   if(result.status==='synchronized'){
     $('cloudSyncStatus').textContent=tr('cloudSyncDone');await refresh();return;
   }
-  if(result.status==='conflict'||result.status==='initial-conflict'){showSyncReview(result);return;}
+  if(result.status==='conflict'||result.status==='initial-conflict'||result.status==='fork-conflict'){showSyncReview(result);return;}
   $('cloudSyncStatus').textContent=result.status==='fork'?tr('cloudSyncFork'):
     ['review-expired','local-changed','remote-changed'].includes(result.status)?tr('cloudSyncRetry'):tr('cloudSyncFailed')+' ('+result.status+')';
 }
