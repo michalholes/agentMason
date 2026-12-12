@@ -42,7 +42,10 @@ export function parseGroupReport(message,source,projects){
      message.message_id<1 || typeof message.text!=='string')return null;
   const lines=message.text.replace(/\r\n/g,'\n').trim().split('\n');
   const report=lines[0]==='AM_GROUP_REPORT_V1'?parseVersioned(lines):parseLegacy(lines);
-  if(!report || !projects || !Object.hasOwn(projects,report.project))return null;
+  // Reject empty content after whitespace normalization in either wire format.
+  // Preserve non-empty labelled text verbatim for existing event deduplication.
+  if(!report || !report.summary.trim() || !report.nextStep.trim() ||
+     !projects || !Object.hasOwn(projects,report.project))return null;
   try{
     return parseReport({eventId:'tg-group:'+source.chatId+':'+message.message_id,...report});
   }catch{return null;}
