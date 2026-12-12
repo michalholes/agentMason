@@ -8,3 +8,7 @@
 .project-toggle{width:100%;text-align:left;background:transparent;border:1px solid transparent;font-weight:650;color:var(--text);white-space:normal;overflow-wrap:anywhere}
 .project-toggle:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 #rows tr[hidden]{display:none}
+
+#profileFields[hidden],#profileJson[hidden],#versionLink[hidden]{display:none}
+#configurationError{color:var(--red)}
+#versionLink{color:var(--accent)}
