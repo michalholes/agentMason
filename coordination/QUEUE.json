@@ -9,7 +9,7 @@
       "issue": 1,
       "role": "A01",
       "role_name": "Dashboard development",
-      "status": "PARTIAL",
+      "status": "READY",
       "dependencies": [],
       "base": "7c126834cae1da9e9a5b4d7e0fd1cb25ee38676b",
       "branch": "am-001",
@@ -49,7 +49,8 @@
         "Preserve permissions, continuation protocol, compatibility and both languages/themes; no CI."
       ],
       "output": "Feature branch, PR and issue handoff with exact SHA, changed files, test results and outstanding criteria.",
-      "remaining": "Correct dashboard_display.py selectors for grouped conversation rows and scope duplicate table header; rerun exact updated candidate and supervised acceptance. Add ownership of tests/dashboard_display.py for this correction; A06 must reactivate or coordinate local fix."
+      "remaining": "Resume existing A01 claim and PR #20, without duplicate claim. Correct tests/dashboard_display.py selectors, use available ChatGPT tests and record exact new head. Only unresolved environment-specific verification may be delegated locally; independent QA remains required.",
+      "planning_note": "Owner instructed ChatGPT-first execution; existing A01 agent resumes the repair, not paid local agent."
     },
     {
       "id": "AM-016",
