@@ -76,3 +76,26 @@ test('failed local transaction leaves remote revision recoverable, missing base 
   assert.equal((await s.runner.run({enabled:true,password})).status,'base-revision-missing');
   assert.equal(s.appends,1);
 });
+
+test('Drive journal namespace never overwrites or reads manual backups',async()=>{
+  const {driveSyncJournal}=await import('../drive-backups.js');
+  const envelope=await makeSyncRevision({accountId,id:'r',payload:payload()},password);
+  const calls=[];
+  const files=[{id:'revision',name:'Revision',appProperties:{kind:'agentmason-sync-v1'}},{id:'manual',name:'Manual',appProperties:{kind:'agentmason-manual-v1'}}];
+  const response=data=>({ok:true,status:200,json:async()=>data});
+  const journal=driveSyncJournal(async(url,options)=>{
+    calls.push({url,options});
+    if(options.method==='POST')return response({id:'new'});
+    if(new URL(url).searchParams.get('alt')==='media')return response(envelope);
+    return response({files});
+  });
+  assert.deepEqual(await journal.readJournal(),[envelope]);
+  assert.ok(calls.filter(c=>c.url.includes('alt=media')).every(c=>c.url.includes('/revision?')));
+  assert.equal((await journal.appendRevision(envelope)).id,'new');
+  const upload=calls.at(-1);
+  assert.equal(upload.options.method,'POST');
+  assert.match(upload.options.body,/agentmason-sync-v1/);
+  assert.doesNotMatch(upload.options.body,/SYNTHETIC_OWN_TOKEN/);
+  const failed=driveSyncJournal(async(url)=>new URL(url).searchParams.get('alt')==='media'?{ok:false,status:503}:response({files}));
+  await assert.rejects(failed.readJournal(),/503/);
+});
