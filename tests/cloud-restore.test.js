@@ -1,0 +1,57 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {projectCloudConfiguration} from '../cloud-configuration.js';
+import {prepareCloudRestore} from '../cloud-restore.js';
+
+const makeAgent=(id,packageId='EX-001')=>({key:'https://chatgpt.com/c/'+id,url:'https://chatgpt.com/g/g-p-example/c/'+id,tabId:12,
+  id,config:{name:'Example '+id,packageId,prompt:'Continue',github:{enabled:true,repo:'example/project',path:'queue.json'}},
+  mode:'running',state:'SENDING',cycles:5,lastSent:1234,dispatch:{signalId:'SYNTHETIC_SIGNAL'}});
+const event={at:100,agent:'Example',packageId:'EX-001',event:'START'};
+const state=()=>({profiles:[],language:'sk',theme:'system',token:'SYNTHETIC_LOCAL',agents:[makeAgent('local')],history:[event],autoSync:false});
+const remote=()=>({...state(),token:'SYNTHETIC_REMOTE',theme:'dark',agents:[makeAgent('local'),makeAgent('duplicate'),makeAgent('new','EX-002')],history:[{...event,at:200},event,event]});
+const selection={githubToken:true,inventory:true,history:true,statistics:true};
+test('cloud restore defaults to configuration only and leaves optional local data untouched',()=>{
+  const local=state(),payload=projectCloudConfiguration(remote(),selection);
+  const p=prepareCloudRestore(payload,local);
+  assert.deepEqual(p.changes.optional,{});
+  const result=p.apply(local);
+  assert.equal(result.theme,'dark');
+  assert.equal(result.token,local.token);
+  assert.equal(result.agents,local.agents);
+  assert.equal(result.history,local.history);
+  assert.equal(Object.hasOwn(result,'restoredStatistics'),false);
+});
+test('explicit inventory restore keeps existing agents unchanged and adds stopped records only',()=>{
+  const local=state(),payload=projectCloudConfiguration(remote(),selection);
+  const p=prepareCloudRestore(payload,local,{inventory:true});
+  assert.equal(p.changes.optional.inventory.add.length,1);
+  assert.deepEqual(p.changes.optional.inventory.skipped.map(x=>x.reason),['existing-conversation','existing-package']);
+  const result=p.apply(local,1000);
+  assert.equal(result.agents.length,2);
+  assert.equal(result.agents[0],local.agents[0]);
+  const a=result.agents[1];
+  assert.equal(a.key,'https://chatgpt.com/c/new');assert.equal(a.mode,'stopped');assert.equal(a.state,'STOPPED');
+  assert.equal(a.tabId,null);assert.equal(a.cycles,0);assert.equal(a.dispatch,null);assert.deepEqual(a.consumedSignals,[]);
+  assert.equal(result.autoSync,false);
+  assert.equal(local.agents.length,1);
+});
+test('history merges event multiplicity; statistics remain separate from active counters',()=>{
+  const local=state(),payload=projectCloudConfiguration(remote(),selection);
+  const p=prepareCloudRestore(payload,local,{history:true,statistics:true});
+  assert.equal(p.changes.optional.history.add,2);
+  const advanced={...local,agents:[{...local.agents[0],cycles:6,lastSent:2000}]};
+  const result=p.apply(advanced);
+  assert.deepEqual(result.history.map(x=>x.at),[200,100,100]);
+  assert.equal(result.agents,advanced.agents);assert.equal(result.agents[0].cycles,6);
+  assert.equal(result.restoredStatistics.find(x=>x.key===advanced.agents[0].key).cycles,5);
+});
+test('credential change is previewed without values and stale preview cannot write',()=>{
+  const local=state(),payload=projectCloudConfiguration(remote(),selection);
+  const p=prepareCloudRestore(payload,local,{githubToken:true});
+  assert.equal(p.changes.optional.githubToken,'replace');
+  assert.doesNotMatch(JSON.stringify(p.changes),/SYNTHETIC/);
+  assert.throws(()=>p.apply({...local,token:'SYNTHETIC_CHANGED'}),/preview again/);
+  assert.throws(()=>p.apply({...local,language:'en'}),/preview again/);
+  assert.equal(p.apply(local).token,'SYNTHETIC_REMOTE');
+  assert.equal(local.token,'SYNTHETIC_LOCAL');
+});
