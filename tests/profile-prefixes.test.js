@@ -1,0 +1,34 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {patternForPrefix,prefixFromPattern,unknownPrefixSuggestions,suggestedProfile} from '../profile-prefixes.js';
+import {packageFromTitle,profile} from '../profiles.js';
+const tab=(id,title,project='g-p-example')=>({url:'https://chatgpt.com/g/'+project+'/c/'+id,title});
+test('prefix is case insensitive; legacy regex stays unchanged',()=>{
+  const pattern=patternForPrefix(' ex2 ');
+  assert.equal(pattern,'\\bEX2-\\d+\\b');
+  assert.equal(packageFromTitle('Resume ex2-123',{pattern}),'EX2-123');
+  assert.equal(prefixFromPattern('\\bEX-\\d{3}\\b'),'EX');
+  assert.equal(prefixFromPattern('(?:EX|DEMO)-\\d+'),'');
+  assert.throws(()=>patternForPrefix('EX.*'));
+});
+test('suggestions are deduplicated and omit known and ambiguous IDs',()=>{
+  const tabs=[tab('1','Resume NEW-123'),tab('2','new-456'),tab('3','EX-123'),tab('4','OTHER-12 and UNKNOWN-1'),tab('5','ALT-12'),{url:'https://example.invalid/',title:'IGNORE-1'}];
+  const profiles=[{pattern:'\\bEX-\\d{3}\\b'},{pattern:'(?:ALT|DEMO)-\\d+'}];
+  assert.deepEqual(unknownPrefixSuggestions(tabs,profiles),[{prefix:'NEW',count:2,project:'g-p-example'}]);
+  assert.deepEqual(unknownPrefixSuggestions(tabs,profiles,['NEW']),[]);
+});
+test('cross-project suggestions do not infer a project binding',()=>{
+  const tabs=[tab('1','NEW-1','g-p-one'),tab('2','NEW-2','g-p-two')];
+  assert.deepEqual(unknownPrefixSuggestions(tabs,[]),[{prefix:'NEW',count:2,project:''}]);
+});
+test('prefilled draft is not eligible for automatic registration or save without required fields',()=>{
+  const p=suggestedProfile({prefix:'NEW',project:'g-p-example'});
+  assert.equal(p.pattern,'\\bNEW-\\d+\\b');
+  assert.equal(p.project,'g-p-example');
+  assert.equal(p.autoRegister,false);
+  assert.equal(p.autoStart,false);
+  assert.throws(()=>profile(p));
+  const saved=profile({...p,id:'synthetic',name:'Example',github:{...p.github,repo:'example/project',path:'queue.json'}});
+  assert.equal(saved.autoRegister,false);
+  assert.equal(saved.autoStart,false);
+});
