@@ -37,7 +37,7 @@ Summary: Synthetic status only
 Next step: Review
 ```
 
-The repository's continuation protocol specifies notification fields but not a versioned wire format. The existing producer emits plain text; the parser accepts the observed legacy four-line layout as well as the explicit versioned envelope, and rejects other shapes. New producer changes or enabling live group polling require owner approval and A06 coordination.
+The repository's continuation protocol specifies notification fields but not a versioned wire format. The existing producer emits plain text; the parser accepts the observed legacy four-line layout as well as the explicit versioned envelope, and rejects other shapes. The Pi receiver has stored matching live group reports; unmatched free-form or incomplete messages do not become reports. New producer changes or changing BotFather settings require owner approval and A06 coordination.
 
 ## Browser compatibility
 
@@ -51,7 +51,7 @@ No extension changes. Local preview deployment is not release acceptance. Stop a
 
 ## Remaining work
 
-The current producer is the existing send-only MCP bot and fixed group; the receiver stays opt-in through the private `reportGroup` config. The versioned format remains a receiver contract, not a change to the sender. The supported unattended ChatGPT continuation interface remains unresolved; synthetic Chromium tests do not establish it. Independent QA and owner review of VNC exposure remain outstanding.
+The current producer remains the existing send-only MCP bot and fixed group; the receiver uses an explicit private `reportGroup` config. The versioned format remains a receiver contract, not a change to the sender. Independent QA and owner review of VNC exposure remain outstanding. The supported unattended ChatGPT continuation interface remains unresolved; synthetic Chromium tests do not establish it.
 
 ## Running local commands
 
@@ -88,7 +88,7 @@ On an owner-approved test environment with Python Playwright and a supported Chr
 
 The Pi Docker runner reports Debian 12 aarch64, Node 18.20.4 and npm 9.2.0. Chromium, TigerVNC and Openbox are running in the existing container; the persistent Chromium profile is separate from the AM-020 release directories. Current compose publishes VNC port 5920 on all host IPv4 interfaces, and TigerVNC listens on non-loopback container interfaces with `VncAuth`. A local RFB greeting is reachable through the host LAN and Tailscale addresses; no VNC authentication was attempted and remote-peer reachability/firewall policy was not assessed. Do not describe this binding as loopback-only or change ports/firewall/access settings without owner approval. Login and MFA remain manual. This is not a supported unattended continuation integration.
 
-A local preview was deployed on Pi, not a production release. Real Telegram command/report delivery, live browser search and live continuation are NOT RUN. The synthetic browser fixture is intended for local loopback HTTP; the previous administrator-blocked `file://` action is not repeated.
+The persistent Telegram report receiver runs under the host `agentmason-am020.service` and uses the existing `cli-runner` container/token/group. Two matching live AgentMason reports were stored in the private inventory; no Telegram reply or new test message was sent. Owner commands, live browser search and live continuation are NOT RUN. The synthetic browser fixture is intended for local loopback HTTP; the previous administrator-blocked `file://` action is not repeated.
 
 ## Manual conversation identity
 
@@ -126,4 +126,4 @@ Summary: Synthetic report
 Next step: Review
 ```
 
-The external producer's arbitrary plain-text output is not guaranteed to match either parser format. Actual message-body compatibility and end-to-end delivery remain NOT RUN; no group update was consumed. The optional stdio report MCP remains unregistered; the owner clarified that an additional outbound adapter is unnecessary. A06 must reconcile its disposition and the remaining integration requirements.
+The producer has no formal versioned envelope; the legacy four-line layout is accepted when it contains a supported status, summary and next-step field. On this Pi, two matching live AgentMason reports were parsed and persisted; other updates that did not satisfy the contract were not recorded as reports. The polling cursor was advanced after the backlog was handled, and the remaining pending count returned to zero. The optional stdio report MCP remains unregistered; the owner clarified that an additional outbound adapter is unnecessary. A06 retains integration and acceptance ownership.
