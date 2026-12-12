@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {attentionReasons,attentionCount,updateAttentionBadge} from '../attention.js';
 const agent=(overrides={})=>({mode:'running',state:'WAITING',reason:'GH_WAIT',config:{github:{enabled:true}},githubState:{kind:'wait',status:'WAITING'},...overrides});
 test('normal waits, reviews, manual pauses and completed packages are excluded',()=>{
- const rows=[agent(),agent({reason:'SIGNAL_MISSING'}),agent({state:'REVIEW',reason:'USER_REVIEW'}),agent({mode:'paused',state:'PAUSED',reason:'USER'}),agent({mode:'stopped',state:'STOPPED',reason:'GH_STOP',githubState:{kind:'stop',status:'DONE'}}),agent({mode:'stopped',reason:'MAX_CYCLES'}),agent({diagnostics:{tabHealth:'loading'}})];
+ const rows=[agent(),agent({reason:'SIGNAL_MISSING'}),agent({state:'REVIEW',reason:'USER_REVIEW'}),agent({mode:'paused',state:'PAUSED',reason:'USER'}),agent({mode:'stopped',state:'STOPPED',reason:'GH_STOP',githubState:{kind:'stop',status:'DONE'}}),agent({mode:'stopped',reason:'MAX_CYCLES'}),agent({state:'MISSING',reason:'TAB_MISSING',diagnostics:{tabHealth:'loading'}})];
  assert.equal(attentionCount(rows),0);
 });
 test('actionable states count each conversation only once',()=>{
