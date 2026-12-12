@@ -21,3 +21,17 @@ test('badge text clears after resolution and optional API is supported',async()=
  assert.deepEqual(calls,['1','']);
  assert.equal(await updateAttentionBadge(undefined,[]),0);
 });
+
+test('GitHub polling failures count only for stopped conversations still monitored for reopening',async()=>{
+ const review=agent({mode:'stopped',state:'STOPPED',reason:'GH_STOP',cycles:2,config:{github:{enabled:true},maxCycles:0},githubState:{kind:'stop',status:'REVIEW'}});
+ const failed={...review,githubState:{kind:'unknown',reason:'GH_ERROR: network'}};
+ assert.equal(attentionCount([review]),0);
+ assert.deepEqual(attentionReasons(failed),['GH_ERROR: network']);
+ assert.equal(attentionCount([{...failed,reason:'ISSUE_CLOSED'}]),1);
+ assert.equal(attentionCount([{...failed,reason:'USER'},{...failed,archivedAt:1},{...failed,config:{...failed.config,maxCycles:2}},{...failed,config:{github:{enabled:false}}}]),0);
+ const texts=[];
+ const action={setBadgeText:async({text})=>texts.push(text)};
+ await updateAttentionBadge(action,[failed]);
+ await updateAttentionBadge(action,[review]);
+ assert.deepEqual(texts,['1','']);
+});
