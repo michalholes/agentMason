@@ -55,3 +55,18 @@ test('credential change is previewed without values and stale preview cannot wri
   assert.equal(p.apply(local).token,'SYNTHETIC_REMOTE');
   assert.equal(local.token,'SYNTHETIC_LOCAL');
 });
+
+test('manual statistics restore reexports imported and unrelated local snapshots',()=>{
+  const local={...state(),agents:[makeAgent('local'),makeAgent('only-local','EX-003')]};
+  const source={...remote(),agents:[{...makeAgent('local'),cycles:22,lastSent:4321},makeAgent('remote-only','EX-004')]};
+  const payload=projectCloudConfiguration(source,{statistics:true});
+  const result=prepareCloudRestore(payload,local,{statistics:true}).apply(local);
+  assert.deepEqual(result.agents,local.agents);
+  const projected=projectCloudConfiguration(result,{statistics:true}).optional.statistics;
+  assert.equal(projected.find(x=>x.key===local.agents[0].key).cycles,22);
+  assert.equal(projected.find(x=>x.key===local.agents[1].key).cycles,5);
+  assert.equal(projected.find(x=>x.key===source.agents[1].key).cycles,5);
+  const advanced={...result,agents:[{...result.agents[0],cycles:6,lastSent:5555},result.agents[1]]};
+  assert.equal(projectCloudConfiguration(advanced,{statistics:true}).optional.statistics.find(x=>x.key===local.agents[0].key).cycles,6);
+  assert.equal(result.restoredStatistics.find(x=>x.key===local.agents[0].key).cycles,22);
+});
