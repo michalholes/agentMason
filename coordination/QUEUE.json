@@ -210,10 +210,10 @@
       "review_assignment": {
         "package": "AM-002",
         "pr": 27,
-        "candidate": "36fafceba2bd1ee36d2a0657dc4cb4d3940df00e",
-        "status": "completed",
-        "source": "https://github.com/michalholes/agentMason/issues/18#issuecomment-7661282626",
-        "subsequent": "Focused review after A01 disposes unresolved P2 finding."
+        "candidate": "96e7de029a17d612cd5db349d90156a81560e0db",
+        "status": "pending",
+        "source": "https://github.com/michalholes/agentMason/issues/18#issuecomment-7661397127",
+        "subsequent": "AM-020 follow-up PR #28 exact head 34dd8c70eeeb4ba47d1633ed1ed1d4bf9f553e6b"
       }
     },
     {
@@ -455,7 +455,7 @@
       "issue": 2,
       "role": "A01",
       "role_name": "Dashboard and UX",
-      "status": "ACTIVE",
+      "status": "REVIEW",
       "dependencies": [
         "AM-003"
       ],
@@ -463,7 +463,7 @@
       "branch": "am-002",
       "scope": "AM-002: Search, filters and sorting by title, package, role, project, status, activity and cycles. Preserve selection across refreshes.\nAM-006: Attention badge count distinguishing actionable problems from normal waits and reviews; clear on resolution.\nAM-010: Archive completed conversations preserving history/counters; explicit restoration without GitHub status changes or automatic work initiation.\nAM-015: Optional configurable sound alerts for actionable transitions; no repeats for unchanged states.",
       "pr": 27,
-      "head": "36fafceba2bd1ee36d2a0657dc4cb4d3940df00e",
+      "head": "96e7de029a17d612cd5db349d90156a81560e0db",
       "evidence": [
         {
           "type": "coordinator_activation",
@@ -497,6 +497,13 @@
           "head": "36fafceba2bd1ee36d2a0657dc4cb4d3940df00e",
           "source": "https://github.com/michalholes/agentMason/pull/27#discussion_r4900995903",
           "status": "unresolved P2: actionable GitHub error attention reporting"
+        },
+        {
+          "type": "developer_repair",
+          "head": "96e7de029a17d612cd5db349d90156a81560e0db",
+          "source": "https://github.com/michalholes/agentMason/issues/2#issuecomment-7661371857",
+          "native": "33/33 targeted reported PASS",
+          "full": "NOT RUN on repaired head"
         }
       ],
       "target": "0.4.0",
@@ -534,7 +541,7 @@
         }
       ],
       "planning_note": "Owner-approved consolidation 2026-12-12. Existing issue ID is the execution lead; base and exact file ownership are confirmed on activation.",
-      "remaining": "A01 assess/reproduce unresolved Codex P2 finding; correct reporting if confirmed, focused regression and A02 exact-head review. Live/audible acceptance outstanding."
+      "remaining": "Independent A02 focused review of Codex finding repair; full combined release and live/audible acceptance outstanding."
     },
     {
       "id": "AM-017",
@@ -633,13 +640,13 @@
       "issue": 23,
       "role": "A08",
       "role_name": "Remote agent management",
-      "status": "INTEGRATED",
+      "status": "REVIEW",
       "dependencies": [],
       "base": "918f1a39d42720fd4a2b19665d81c113e1069dca",
       "branch": "am-020",
       "scope": "Standalone optional Raspberry Pi service for Telegram status ingestion, local agent inventory, decision requests, authorized user-directed commands and read-only GitHub status reconciliation. Provide supported user-directed browser interactions (open a selected conversation or project view, supervised Playwright checks), with explicit browser/session availability reporting. Preserve existing extension behavior and continuation rules; no automated interpretation of messages as executable instructions, no arbitrary command execution or safeguard bypass. Document the integration interface without editing shared extension files.\nOwner clarification: the desired Pi behavior is the same neutral continuation as the existing PC protocol for an eligible waiting agent, without a separate owner reply. Validate whether a supported, platform-permitted integration exists before enabling this behavior. A Telegram status report alone is not executable authorization; existing continuation eligibility, user controls, GitHub authority and all restrictions remain unchanged. If supported execution cannot be established, report the limitation and retain the waiting status rather than simulate success or bypass controls.",
-      "pr": 24,
-      "head": "d2255d9c95a9443ea1902775ac511c20ccc39745",
+      "pr": 28,
+      "head": "34dd8c70eeeb4ba47d1633ed1ed1d4bf9f553e6b",
       "evidence": [
         {
           "type": "owner_approved_assignment",
@@ -727,6 +734,18 @@
           "source": "https://github.com/michalholes/agentMason/issues/23#issuecomment-7660599445",
           "head": "d2255d9c95a9443ea1902775ac511c20ccc39745",
           "status": "assigned; live acceptance not established"
+        },
+        {
+          "type": "operator_deployment",
+          "head": "34dd8c70eeeb4ba47d1633ed1ed1d4bf9f553e6b",
+          "source": "https://github.com/michalholes/agentMason/issues/23#issuecomment-7661331170",
+          "native": "34/34 server, 104/104 extension reported PASS",
+          "live": "Operator reports enabled active service, two live reports stored and restart PASS; not independent evidence"
+        },
+        {
+          "type": "followup_pr",
+          "head": "34dd8c70eeeb4ba47d1633ed1ed1d4bf9f553e6b",
+          "source": "https://github.com/michalholes/agentMason/pull/28"
         }
       ],
       "target": "0.4.0",
@@ -744,7 +763,7 @@
       "output": "One feature branch and PR, exact head, local test evidence, unverified live criteria and deployment prerequisites.",
       "priority": "High",
       "planning_note": "Owner approved immediate parallel start. No shared extension edits; no deployment or live acceptance claimed. Owner approved container-local VNC desktop for manual access; see issue comment 7652396572. Telegram producer path remains unresolved.",
-      "remaining": "Owner-authorized local operational handoff: production receiver configuration, durable service operation, existing authorized Telegram group/report compatibility and live inventory delivery acceptance; see #23. Offline component integrated and Pi preview already updated. Browser compatibility and combined release QA remain outstanding."
+      "remaining": "Follow-up production receiver candidate deployed per operator; independent review and integration pending. Original PR #24 remains integrated. Browser interaction/continuation and combined release acceptance outstanding."
     }
   ],
   "requirements": [
