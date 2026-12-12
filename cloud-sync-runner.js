@@ -10,7 +10,7 @@ const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 // local projection and old base, then apply the local payload and persist the
 // encrypted common base together in one local transaction.
 // This runner does not own timers, authorization or credential persistence.
-export function createCloudSyncRunner({accountId,readJournal,appendRevision,readLocal,readBase,commitLocal}){
+export function createCloudSyncRunner({accountId,readJournal,appendRevision,readLocal,readBase,prepareLocal,commitLocal}){
   let queue=Promise.resolve();
   async function journal(password){
     const envelopes=await readJournal();
@@ -28,6 +28,9 @@ export function createCloudSyncRunner({accountId,readJournal,appendRevision,read
     const plan=planCloudPayloadSync({enabled:true,base:base?.payload??null,local,remote:before.head?.payload??null,initialChoice,choices});
     if(plan.status!=='ready')return {status:plan.status,...(plan.conflicts?{conflicts:plan.conflicts}:{})};
     if(!same(local,validateCloudConfiguration(await readLocal()))||!same(previousBase,await readBase()))return {status:'local-changed'};
+    // Verify that the resolved plan can actually be represented locally before
+    // publishing a remote revision. The commit adapter rechecks after I/O.
+    if(prepareLocal)await prepareLocal({expectedLocal:local,expectedBase:previousBase,localPayload:plan.localPayload});
     let revision=before.head?.id??null;
     // Re-read before an append. A race after this read can create a fork, but
     // cannot destroy another writer's immutable record.
