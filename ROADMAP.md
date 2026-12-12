@@ -18,7 +18,7 @@ Portability is prioritized. Shared UI/state ownership is sequenced to avoid conf
 
 ## 0.4.0 — Dashboard, Reliability & Local/Cloud Portability
 
-Owner priority: deliver the consolidated AM-008 portability package early, after AM-001 integration. The release acceptance scope includes AM-008, AM-011, AM-013 and AM-019. Cloud portability is an optional release target, subject to owner approval of its concrete architecture, permissions and sensitive-data handling before implementation.
+Owner priority: deliver the consolidated AM-008 portability package early, after AM-001 integration. The release acceptance scope includes AM-008, AM-011, AM-013 and AM-019. Cloud portability is an opt-in feature of the 0.4.0 target; architecture approved in D-008. Technical OAuth, distribution, existing-installation migration and live verification remain outstanding.
 
 | Issue | Feature | Priority |
 | --- | --- | --- |
@@ -26,7 +26,7 @@ Owner priority: deliver the consolidated AM-008 portability package early, after
 | [AM-008](../../issues/8) | Configuration export/import without credentials | High |
 | [AM-011](../../issues/11) | Graphical project-profile editor | High |
 | [AM-013](../../issues/13) | Version availability notification | Medium |
-| [AM-019](../../issues/22) | Optional Google Drive cloud portability (architecture approval pending) | High |
+| [AM-019](../../issues/22) | Optional encrypted Google Drive cloud portability (architecture approved) | High |
 | [AM-002](../../issues/2) | Search, filters and sorting | High |
 | [AM-003](../../issues/3) | Inactivity and tab-health diagnostics | High |
 | [AM-004](../../issues/4) | GitHub availability and rate-limit diagnostics | High |
