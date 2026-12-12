@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createLocalSyncAdapter} from '../cloud-local-transaction.js';
+import {createLocalSyncAdapter,applyResolvedSyncState} from '../cloud-local-transaction.js';
 
 const sealed={format:'agentmason.encrypted-configuration',ciphertext:'synthetic-ciphertext'};
 function setup(applyPayload=(state,payload)=>({...state,preferences:payload.preferences})){
@@ -39,4 +39,30 @@ test('nonrepresentable plan fails preflight and storage failure does not commit 
   await assert.rejects(t.adapter.commitLocal(valid),/Storage failed/);
   assert.equal(t.writes,0);assert.equal(await t.adapter.readBase(),null);
   assert.equal(t.state.preferences.theme,'system');
+});
+
+test('resolved settings replace the profile list exactly and preserve unselected history and runtime',()=>{
+  const state={profiles:[{id:'keep'},{id:'remove'}],language:'sk',theme:'system',agents:[{id:'fictional',mode:'running',cycles:5}],history:[{event:'START'}]};
+  const payload={configuration:{profiles:[{id:'keep'}],preferences:{language:'en',theme:'dark'}},optional:{}};
+  const restore=(incoming,current,selection)=>{
+    assert.equal(incoming,payload);
+    assert.deepEqual(selection,{});
+    return {apply:s=>({...s,profiles:[...s.profiles]})};
+  };
+  const result=applyResolvedSyncState({state,payload,prepareRestore:restore});
+  assert.deepEqual(result.profiles,[{id:'keep'}]);
+  assert.equal(result.language,'en');assert.equal(result.theme,'dark');
+  assert.equal(result.history,state.history);assert.equal(result.agents,state.agents);
+  assert.equal(state.profiles.length,2);
+});
+test('selected history uses the resolved event list rather than additive restore',()=>{
+  const state={profiles:[],agents:[{id:'fictional',mode:'stopped'}],history:[{event:'OLD'},{event:'KEEP'}]};
+  const payload={configuration:{profiles:[],preferences:{language:'sk',theme:'system'}},optional:{history:[{event:'KEEP'}]}};
+  const restore=(incoming,current,selection)=>{
+    assert.deepEqual(selection,{history:true});
+    return {apply:s=>({...s,history:[...s.history]})};
+  };
+  const result=applyResolvedSyncState({state,payload,prepareRestore:restore});
+  assert.deepEqual(result.history,[{event:'KEEP'}]);assert.equal(result.agents,state.agents);
+  assert.equal(state.history.length,2);
 });
