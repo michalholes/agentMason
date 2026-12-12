@@ -1,0 +1,78 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {projectCloudConfiguration} from '../cloud-configuration.js';
+import {sealSyncBase,openSyncBase} from '../cloud-sync-base.js';
+import {makeSyncRevision,readSyncRevision,inspectSyncJournal} from '../cloud-sync-journal.js';
+import {createCloudSyncRunner} from '../cloud-sync-runner.js';
+
+const password='synthetic-password',accountId='fictional-account';
+const payload=(theme='system',language='sk')=>projectCloudConfiguration({profiles:[],theme,language,agents:[],history:[],token:'SYNTHETIC_OWN_TOKEN'},{githubToken:true});
+test('encrypted common base is scoped to account and remote revision',async()=>{
+  const original=payload();
+  const envelope=await sealSyncBase({accountId,revision:'r1',payload:original},password);
+  assert.doesNotMatch(JSON.stringify(envelope),/SYNTHETIC|fictional-account/);
+  assert.deepEqual(await openSyncBase(envelope,password,accountId),{accountId,revision:'r1',payload:original});
+  await assert.rejects(openSyncBase(envelope,password,'other-account'),/different account/);
+  await assert.rejects(openSyncBase(envelope,'incorrect',accountId));
+});
+test('journal detects forks, missing parents, duplicate IDs and cycles',()=>{
+  const root={id:'a',parent:null},b={id:'b',parent:'a'},c={id:'c',parent:'a'};
+  assert.deepEqual(inspectSyncJournal([]),{status:'ready',head:null});
+  assert.deepEqual(inspectSyncJournal([b,root]),{status:'ready',head:b});
+  assert.deepEqual(inspectSyncJournal([b,root,c]),{status:'fork',heads:['b','c']});
+  for(const journal of [[b],[root,root],[{id:'a',parent:'b'},b]])
+    assert.equal(inspectSyncJournal(journal).status,'invalid-journal');
+});
+function setup(){
+  let local=payload(),base=null,records=[],commits=0,appends=0,reads=0,afterAppend=null,failCommit=false;
+  const runner=createCloudSyncRunner({accountId,
+    readJournal:async()=>{reads++;return records.slice();},
+    appendRevision:async record=>{records.push(record);appends++;if(afterAppend)await afterAppend();},
+    readLocal:async()=>structuredClone(local),readBase:async()=>structuredClone(base),
+    commitLocal:async({expectedLocal,expectedBase,localPayload,encryptedBase})=>{
+      assert.deepEqual(local,expectedLocal);assert.deepEqual(base,expectedBase);
+      if(failCommit)throw Error('Local transaction failed');
+      local=localPayload;base=encryptedBase;commits++;
+    }});
+  return {runner,get local(){return local;},get base(){return base;},get commits(){return commits;},get appends(){return appends;},get reads(){return reads;},get records(){return records;},change:p=>{local=p;},onAppend:fn=>{afterAppend=fn;},fail:()=>{failCommit=true;},recover:()=>{failCommit=false;},clear:()=>{records=[];}};
+}
+test('disabled sync makes no requests; initial upload and independent changes synchronize',async()=>{
+  const s=setup();
+  assert.deepEqual(await s.runner.run({enabled:false}),{status:'disabled'});
+  assert.equal(s.reads,0);
+  const first=await s.runner.run({enabled:true,password});
+  assert.equal(first.status,'synchronized');assert.equal(s.appends,1);assert.equal(s.commits,1);
+  assert.equal((await openSyncBase(s.base,password,accountId)).revision,first.revision);
+  s.change(payload('dark','sk'));
+  s.records.push(await makeSyncRevision({accountId,id:'other',parent:first.revision,payload:payload('system','en')},password));
+  const result=await s.runner.run({enabled:true,password});
+  assert.equal(result.status,'synchronized');
+  assert.equal(s.local.configuration.preferences.theme,'dark');
+  assert.equal(s.local.configuration.preferences.language,'en');
+  assert.equal(s.appends,2);
+  assert.equal(s.commits,2);
+  const last=await readSyncRevision(s.records.at(-1),password,accountId);
+  assert.equal(last.parent,'other');
+  assert.deepEqual(last.payload,s.local);
+});
+test('a concurrent append creates a fork without overwriting remote or committing local data',async()=>{
+  const s=setup(),first=await s.runner.run({enabled:true,password});
+  s.change(payload('dark'));
+  s.onAppend(async()=>{s.records.push(await makeSyncRevision({accountId,id:'concurrent',parent:first.revision,payload:payload('light')},password));});
+  const result=await s.runner.run({enabled:true,password});
+  assert.equal(result.status,'fork');assert.equal(result.heads.length,2);
+  assert.equal(s.records.length,3);assert.equal(s.commits,1);
+  assert.equal(s.local.configuration.preferences.theme,'dark');
+  assert.equal((await openSyncBase(s.base,password,accountId)).revision,first.revision);
+});
+test('failed local transaction leaves remote revision recoverable, missing base blocks writes',async()=>{
+  const s=setup();s.fail();
+  await assert.rejects(s.runner.run({enabled:true,password}),/Local transaction failed/);
+  assert.equal(s.records.length,1);assert.equal(s.base,null);
+  s.recover();
+  assert.equal((await s.runner.run({enabled:true,password})).status,'synchronized');
+  assert.equal(s.appends,1);assert.equal(s.commits,1);
+  s.clear();
+  assert.equal((await s.runner.run({enabled:true,password})).status,'base-revision-missing');
+  assert.equal(s.appends,1);
+});
