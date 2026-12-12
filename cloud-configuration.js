@@ -69,10 +69,30 @@ export function projectPortableStatistics(state){
   return [...result.values()];
 }
 
+// The portable inventory may contain records that cannot become local
+// monitored agents (e.g. another conversation with the same package).
+// Preserve these records as metadata, never as active monitoring state.
+export function projectLiveInventory(state){
+  return projectors.inventory(state.agents);
+}
+export function projectPortableInventory(state){
+  const live=projectLiveInventory(state);
+  if(!Array.isArray(state.inventoryLiveBaseline)||!Array.isArray(state.inventoryPortableSnapshot))return live;
+  const baseline=new Map(projectors.inventory(state.inventoryLiveBaseline).map(item=>[item.key,item]));
+  const current=new Map(live.map(item=>[item.key,item]));
+  const result=new Map(projectors.inventory(state.inventoryPortableSnapshot).map(item=>[item.key,item]));
+  for(const [key,old] of baseline){
+    if(!current.has(key))result.delete(key);
+    else if(JSON.stringify(old)!==JSON.stringify(current.get(key)))result.set(key,current.get(key));
+  }
+  for(const [key,item] of current)if(!baseline.has(key))result.set(key,item);
+  return [...result.values()];
+}
+
 export function projectCloudConfiguration(state,selection={}){
   const optional={};
   if(selection.githubToken===true)optional.githubToken=projectors.githubToken(state.token||'');
-  if(selection.inventory===true)optional.inventory=projectors.inventory(state.agents);
+  if(selection.inventory===true)optional.inventory=projectPortableInventory(state);
   if(selection.history===true)optional.history=projectors.history(state.history);
   if(selection.statistics===true)optional.statistics=projectPortableStatistics(state);
   return {format:CLOUD_FORMAT,version:CLOUD_VERSION,configuration:exportConfiguration(state),optional};
