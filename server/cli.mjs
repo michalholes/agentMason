@@ -4,11 +4,13 @@ import {pathToFileURL} from 'node:url';
 import {openStore} from './store.mjs';
 import {validateConfig,ingestReport,inventory} from './transport.mjs';
 import {createQueueReader} from './github.mjs';
+import {createTelegramClient,pollOnce} from './telegram.mjs';
+import {unavailableBrowser} from './assessment.mjs';
 
 export async function main(args=process.argv.slice(2),env=process.env,output=console.log){
   const [configPath,statePath,action,...extra]=args;
-  if(!configPath||!statePath||extra.length||!['status','decisions','ingest'].includes(action))
-    throw new Error('Usage: node server/cli.mjs CONFIG STATE status|decisions|ingest');
+  if(!configPath||!statePath||extra.length||!['status','decisions','ingest','poll'].includes(action))
+    throw new Error('Usage: node server/cli.mjs CONFIG STATE status|decisions|ingest|poll');
   const config=validateConfig(JSON.parse(await readFile(configPath,'utf8')));
   const store=await openStore(statePath);
   if(action==='status'){
@@ -16,6 +18,9 @@ export async function main(args=process.argv.slice(2),env=process.env,output=con
     output(JSON.stringify(agents));
   } else if(action==='decisions'){
     output(JSON.stringify(Object.values(store.snapshot().decisions)));
+  } else if(action==='poll'){
+    await pollOnce(createTelegramClient(env.AM_TELEGRAM_BOT_TOKEN),store,config,{readQueue:createQueueReader({token:env.AM_GITHUB_READ_TOKEN}),browser:unavailableBrowser});
+    output(JSON.stringify({status:'poll completed'}));
   } else {
     // Trusted local stdin only. Run one inventory writer at a time.
     const input=createInterface({input:process.stdin,crlfDelay:Infinity});
