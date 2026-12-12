@@ -89,3 +89,18 @@ The owner selected a separate report-only adapter instead of changing the existi
 The private configuration requires only a `projects` mapping in the format above, not Telegram identifiers or tokens. The adapter implements the MCP initialization and tool lifecycle for legacy handshake clients (2024-11-05 through 2025-11-25) with newline-delimited JSON-RPC on stdio. It exposes exactly one tool, `report_status`, accepting the seven report fields. It returns recorded, duplicate, or a tool error. Retry an identical report with the same eventId; conflicting IDs are rejected. No shell, browser actions, external notification or continuation tools are exposed. A status is a reported claim, not an authoritative GitHub update.
 
 Run one persistent MCP process per state file; do not run the CLI writer or Telegram poller concurrently against it. The local adapter does not listen on a network port. Remote gateway registration must be performed through the owner's existing authorized MCP infrastructure, with one writer and private access. Do not expose an unauthenticated endpoint. A synthetic stdio client test exercises the local protocol, not the owner's remote connector. Existing Telegram notifications remain unchanged.
+
+## Offline group-report format experiment
+
+The existing Telegram notification producer was configured by the owner to send to a fixed group. Sending to that group was verified separately; receipt by the second bot is not verified. The standalone private-bot intake above does not accept group messages.
+
+`group-report.mjs` provides an offline parser for synthetic fixtures only. It requires a matching configured group and bot identity, rejects forwarded messages and malformed text, and derives a stable event identifier from group and message IDs. It does not poll Telegram, read a live account, execute instructions or connect to a browser. Example proposed fixture (not an established producer format):
+
+```text
+Example | EX-001 | A08
+Waiting for Continue
+Summary: Synthetic report
+Next step: Review
+```
+
+Actual notification formatting is not yet verified. Do not treat successful fixture parsing as production compatibility. The optional stdio report MCP remains unregistered; the owner clarified that an additional outbound adapter is unnecessary. A06 must reconcile its disposition and the outstanding integration requirements. No blocked operation is repeated.
