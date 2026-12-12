@@ -55,3 +55,17 @@ test('disconnect clears candidate/active and removes cached token; expired sessi
   assert.equal(t.removed.length,1);
   await assert.rejects(t.session.authorizedFetch('https://www.googleapis.com/drive/v3/files'),/Confirm/);
 });
+
+test('noninteractive resume revalidates the previously confirmed account',async()=>{
+  const s=setup();
+  const a=await s.session.resume('fictional-account');
+  assert.equal(a.id,'fictional-account');
+  assert.equal(s.calls[0].interactive,false);
+  assert.deepEqual(s.calls[0].scopes,[DRIVE_SCOPE]);
+  assert.match(s.calls[1].url,/\/about/);
+  assert.equal(s.session.status().candidate,null);
+  assert.equal(s.session.status().account.id,'fictional-account');
+  await assert.rejects(s.session.resume('different-account'),/account changed/);
+  assert.equal(s.session.status().account,null);
+  await assert.rejects(s.session.authorizedFetch('https://www.googleapis.com/drive/v3/files'),/Confirm/);
+});
