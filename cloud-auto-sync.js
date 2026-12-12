@@ -1,3 +1,7 @@
+// Only explicit settings mutations can request an automatic configuration sync.
+const SETTING_WRITES=new Set(['settings','profileSave','profileRemove','configurationImport','encryptedBackupImport','add','edit','remove','bulkAdd','clearHistory']);
+export const isSyncSettingMutation=type=>SETTING_WRITES.has(type);
+
 // Optional configuration synchronization. Recovery credentials exist only
 // in the current worker session. A setting change queues work, not a poller.
 export function createAutomaticSync({run,enqueue}){
