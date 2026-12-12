@@ -1,3 +1,4 @@
+import {syncReviewFields,collectSyncChoices} from './sync-review-ui.js';
 import {DRIVE_ORIGIN} from './drive-account.js';
 import {patternForPrefix,prefixFromPattern,unknownPrefixSuggestions,suggestedProfile} from './profile-prefixes.js';
 import {isEncryptedBackup} from './encrypted-backup.js';
@@ -291,6 +292,7 @@ function renderCloudState(){
   $('cloudDisconnect').hidden=!account&&!candidate;$('cloudDisconnect').disabled=cloudBusy;
   $('cloudControls').hidden=!account;
   for(const id of ['cloudExport','cloudList','cloudPreview'])$(id).disabled=cloudBusy;
+  renderSyncControls();
   $('cloudApply').disabled=cloudBusy||!cloudPending;
   $('cloudCancel').disabled=!account;
 }
@@ -300,7 +302,7 @@ async function refreshCloudStatus(){
     const next=await call('cloudStatus');
     if(cloudBusy)return;
     if(next?.configured!==undefined){
-      if(cloudState.account?.id!==next.account?.id){clearCloudPreview();$('cloudBackupChoice').replaceChildren();}
+      if(cloudState.account?.id!==next.account?.id){clearSyncReview();clearCloudPreview();$('cloudBackupChoice').replaceChildren();}
       cloudState=next;renderCloudState();
     }
   }catch{/* Offline local configuration remains available. */}
@@ -318,10 +320,10 @@ $('cloudConnect').onclick=()=>cloudRun(async()=>{
 });
 $('cloudConfirm').onclick=()=>cloudRun(async()=>{
   const account=await call('cloudConfirm',{accountId:cloudState.candidate?.id});
-  cloudState={configured:true,account,candidate:null};clearCloudPreview();$('cloudBackupChoice').replaceChildren();
+  cloudState={configured:true,account,candidate:null};clearSyncReview();clearCloudPreview();$('cloudBackupChoice').replaceChildren();
 });
 $('cloudDisconnect').onclick=()=>cloudRun(async()=>{
-  await call('cloudDisconnect');cloudState={...cloudState,account:null,candidate:null};clearCloudPreview();
+  await call('cloudDisconnect');clearSyncReview();cloudState={...cloudState,account:null,candidate:null};clearCloudPreview();
   $('cloudBackupChoice').replaceChildren();
   for(const id of ['cloudExportPassword','cloudExportConfirm','cloudRestorePassword'])$(id).value='';
 });
@@ -371,3 +373,67 @@ $('cloudApply').onclick=()=>cloudRun(async()=>{
 $('cloudCancel').onclick=cancelCloudPreview;
 $('cloudBackupChoice').onchange=cancelCloudPreview;
 for(const suffix of Object.values(cloudCategoryIds))$('cloudRestore'+suffix).onchange=cancelCloudPreview;
+
+Object.assign(sk,{cloudSyncHeading:'Synchronizácia konfigurácie',cloudSyncHint:'Manuálna synchronizácia môže zmeniť miestne aj cloudové nastavenia. Voliteľné kategórie vyberte samostatne. Automatická synchronizácia zatiaľ nie je zapojená.',cloudSyncRun:'Synchronizovať teraz',cloudSyncResolve:'Použiť vybrané rozhodnutia',cloudSyncLocal:'Použiť miestne',cloudSyncRemote:'Použiť cloudové',cloudSyncSelect:'Vyberte rozhodnutie',cloudSyncInitial:'Prvé pripojenie – rozdielne konfigurácie',cloudSyncMissing:'Cloudová kategória chýba. Skontrolujte výber a začnite nový pokus.',cloudSyncDone:'Synchronizácia dokončená',cloudSyncConflict:'Vyriešte konflikty',cloudSyncFork:'Súbežné cloudové revízie zostali zachované. Ich zlúčenie zatiaľ nie je dostupné.',cloudSyncRetry:'Údaje sa zmenili. Spustite nový náhľad.',cloudSyncFailed:'Synchronizácia sa nedokončila',cloudSyncLocalValue:'Miestne údaje',cloudSyncRemoteValue:'Cloudové údaje'});
+Object.assign(en,{cloudSyncHeading:'Configuration synchronization',cloudSyncHint:'Manual synchronization can change local and cloud settings. Select optional categories separately. Automatic synchronization is not connected yet.',cloudSyncRun:'Synchronize now',cloudSyncResolve:'Apply selected decisions',cloudSyncLocal:'Use local',cloudSyncRemote:'Use cloud',cloudSyncSelect:'Select a decision',cloudSyncInitial:'First connection – differing configurations',cloudSyncMissing:'Cloud category is missing. Review selection and start again.',cloudSyncDone:'Synchronization completed',cloudSyncConflict:'Resolve conflicts',cloudSyncFork:'Concurrent cloud revisions were preserved. Merging them is not available yet.',cloudSyncRetry:'Data changed. Start a new review.',cloudSyncFailed:'Synchronization did not complete',cloudSyncLocalValue:'Local data',cloudSyncRemoteValue:'Cloud data'});
+let syncReview=null,syncChoices={},syncGeneration=0;
+function clearSyncReview(){
+  syncGeneration++;syncReview=null;syncChoices={};
+  $('cloudSyncReview').replaceChildren();$('cloudSyncStatus').textContent='';$('cloudSyncPassword').value='';
+  $('cloudSyncResolve').disabled=true;
+}
+function renderSyncControls(){
+  $('cloudSyncRun').disabled=cloudBusy||!cloudState.account;
+  $('cloudSyncResolve').disabled=cloudBusy||!cloudState.account||!collectSyncChoices(syncReview,syncChoices);
+  $('cloudSyncCancel').disabled=cloudBusy||!cloudState.account;
+  $('cloudSyncPassword').disabled=cloudBusy;
+  for(const suffix of Object.values(cloudCategoryIds))$('cloudSync'+suffix).disabled=cloudBusy;
+  for(const select of $('cloudSyncReview').querySelectorAll('select'))select.disabled=cloudBusy;
+}
+function showSyncReview(result){
+  syncReview=result;syncChoices={};
+  const rows=syncReviewFields(result).map(field=>{
+    const row=node('div',null,'panel');
+    row.append(node('strong',field.key==='initial'?tr('cloudSyncInitial'):field.key));
+    for(const [label,value] of [['cloudSyncLocalValue',field.local],['cloudSyncRemoteValue',field.remote]]){
+      const pre=node('pre',tr(label)+': '+JSON.stringify(value??null,null,2));
+      pre.style.whiteSpace='pre-wrap';pre.style.overflowWrap='anywhere';row.append(pre);
+    }
+    if(field.blocked){row.append(node('p',tr('cloudSyncMissing'),'hint'));return row;}
+    const select=node('select');
+    select.setAttribute('aria-label',field.key);
+    for(const [value,label] of [['','cloudSyncSelect'],['local','cloudSyncLocal'],['remote','cloudSyncRemote']]){
+      const option=node('option',tr(label));option.value=value;select.append(option);
+    }
+    select.onchange=()=>{Object.defineProperty(syncChoices,field.key,{value:select.value,writable:true,configurable:true,enumerable:true});renderSyncControls();};
+    row.append(select);return row;
+  });
+  $('cloudSyncReview').replaceChildren(...rows);
+  $('cloudSyncStatus').textContent=tr('cloudSyncConflict');
+}
+function cancelSyncReview(){
+  clearSyncReview();
+  call('cloudSyncCancel').catch(()=>{});
+}
+async function runSync(decisions){
+  const password=$('cloudSyncPassword').value;
+  $('cloudSyncPassword').value='';
+  if(!password)throw Error(tr('cloudPasswordHint'));
+  clearSyncReview();
+  const generation=syncGeneration;
+  const result=await call('cloudSyncRun',{password,selection:cloudSelection('cloudSync'),...decisions});
+  if(generation!==syncGeneration){await call('cloudSyncCancel');return;}
+  if(result.status==='synchronized'){
+    $('cloudSyncStatus').textContent=tr('cloudSyncDone');await refresh();return;
+  }
+  if(result.status==='conflict'||result.status==='initial-conflict'){showSyncReview(result);return;}
+  $('cloudSyncStatus').textContent=result.status==='fork'?tr('cloudSyncFork'):
+    ['review-expired','local-changed','remote-changed'].includes(result.status)?tr('cloudSyncRetry'):tr('cloudSyncFailed')+' ('+result.status+')';
+}
+$('cloudSyncRun').onclick=()=>cloudRun(()=>runSync({}));
+$('cloudSyncResolve').onclick=()=>cloudRun(async()=>{
+  const decisions=collectSyncChoices(syncReview,syncChoices);
+  if(decisions)await runSync(decisions);
+});
+$('cloudSyncCancel').onclick=cancelSyncReview;
+for(const suffix of Object.values(cloudCategoryIds))$('cloudSync'+suffix).onchange=cancelSyncReview;
