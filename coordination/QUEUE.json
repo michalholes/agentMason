@@ -9,14 +9,22 @@
       "issue": 1,
       "role": "A01",
       "role_name": "Dashboard development",
-      "status": "READY",
+      "status": "REVIEW",
       "dependencies": [],
       "base": "7c126834cae1da9e9a5b4d7e0fd1cb25ee38676b",
       "branch": "am-001",
       "scope": "Group monitored conversations by project, with per-project counts and collapsible sections. Preserve identity, history, settings and both locales/themes.",
-      "pr": null,
-      "head": null,
-      "evidence": [],
+      "pr": 20,
+      "head": "b8a9dbaaadc7b26bee9fda603ae4f6bb0e77e62a",
+      "evidence": [
+        {
+          "source": "https://github.com/michalholes/agentMason/issues/1#issuecomment-7632326678",
+          "synthetic": "PASS 20 assertions",
+          "npm": "NOT RUN",
+          "live": "NOT RUN",
+          "independent": "PENDING"
+        }
+      ],
       "target": "0.4.0",
       "ownership": [
         "dashboard.js",
@@ -371,14 +379,23 @@
       "issue": 16,
       "role": "A07",
       "role_name": "Local test engineering",
-      "status": "READY",
+      "status": "REVIEW",
       "dependencies": [],
       "base": "7c126834cae1da9e9a5b4d7e0fd1cb25ee38676b",
       "branch": "am-016",
       "scope": "Add isolated 50-agent synthetic monitoring fixture covering local state consistency and duplicate prevention; no external requests or live autonomous execution.",
-      "pr": null,
-      "head": null,
-      "evidence": [],
+      "pr": 21,
+      "head": "9966da943c2166c22f9410ed99cd256d8f10b222",
+      "evidence": [
+        {
+          "source": "https://github.com/michalholes/agentMason/issues/16#issuecomment-7632425397",
+          "targeted": "PASS 1/1 on reconstructed subset",
+          "npm": "NOT RUN",
+          "live": "NOT RUN (out of scope)",
+          "independent": "PENDING",
+          "draft": true
+        }
+      ],
       "target": "0.4.0",
       "ownership": [
         "new tests/ synthetic fixture files only"
@@ -428,7 +445,7 @@
       "issue": 18,
       "role": "A02",
       "role_name": "Independent QA",
-      "status": "READY",
+      "status": "PARTIAL",
       "dependencies": [],
       "base": "7c126834cae1da9e9a5b4d7e0fd1cb25ee38676b",
       "branch": null,
@@ -442,6 +459,21 @@
           "candidate": "7c126834cae1da9e9a5b4d7e0fd1cb25ee38676b",
           "local_node": "102/102 reported",
           "browser": "BLOCKED",
+          "live": "NOT RUN"
+        },
+        {
+          "type": "independent_qa",
+          "source": "https://github.com/michalholes/agentMason/issues/18#issuecomment-7632304262",
+          "synthetic": "PASS 20 assertions",
+          "static": "PASS",
+          "npm": "BLOCKED",
+          "live": "NOT RUN"
+        },
+        {
+          "type": "independent_qa",
+          "source": "https://github.com/michalholes/agentMason/issues/18#issuecomment-7645673070",
+          "synthetic": "PASS 11 assertions",
+          "npm": "BLOCKED",
           "live": "NOT RUN"
         }
       ],
