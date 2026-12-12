@@ -25,3 +25,14 @@ export function createLocalSyncAdapter({accountId,transaction,project,applyPaylo
     })
   };
 }
+
+// Compose the existing validated restore implementation with the exact settings
+// semantics required for a resolved synchronization plan (rather than the
+// additive profile semantics of a standalone manual restore).
+export function applyResolvedSyncState({state,payload,prepareRestore}){
+  const selection=Object.fromEntries(Object.keys(payload.optional).map(key=>[key,true]));
+  const restored=prepareRestore(payload,state,selection).apply(state);
+  return {...restored,profiles:structuredClone(payload.configuration.profiles),
+    language:payload.configuration.preferences.language,theme:payload.configuration.preferences.theme,
+    ...(Object.hasOwn(payload.optional,'history')?{history:structuredClone(payload.optional.history)}:{})};
+}
