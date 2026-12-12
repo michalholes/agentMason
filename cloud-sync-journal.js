@@ -23,14 +23,22 @@ export function inspectSyncJournal(revisions){
     if(!nonempty(entry.id)||nodes.has(entry.id))return {status:'invalid-journal'};
     nodes.set(entry.id,entry);
   }
-  const parents=new Set();
+  const parents=new Set(),verified=new Set();
+  // Visit each ancestry edge once, even for long, unordered histories.
+  // Keep the current path separate so disconnected cycles cannot pass.
   for(const entry of nodes.values()){
-    const visited=new Set([entry.id]);
+    if(verified.has(entry.id))continue;
+    const path=new Set();
     let cursor=entry;
-    while(cursor.parent!==null){
-      if(!nodes.has(cursor.parent)||visited.has(cursor.parent))return {status:'invalid-journal'};
-      visited.add(cursor.parent);parents.add(cursor.parent);cursor=nodes.get(cursor.parent);
+    while(!verified.has(cursor.id)){
+      if(path.has(cursor.id))return {status:'invalid-journal'};
+      path.add(cursor.id);
+      if(cursor.parent===null)break;
+      if(!nodes.has(cursor.parent))return {status:'invalid-journal'};
+      parents.add(cursor.parent);
+      cursor=nodes.get(cursor.parent);
     }
+    for(const id of path)verified.add(id);
   }
   const heads=[...nodes.values()].filter(x=>!parents.has(x.id));
   if(heads.length>1)return {status:'fork',heads:heads.map(x=>x.id).sort()};
