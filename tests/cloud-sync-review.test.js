@@ -38,3 +38,17 @@ test('cancel invalidates review and missing category cannot be silently resolved
   assert.equal(review.decisions(s,{ticket,choices:{'optional:history':'local'}}),null);
   assert.deepEqual(review.decisions(s,{}),empty);
 });
+
+test('fork choices accept only reviewed heads and carry through subsequent local conflict review',()=>{
+  const review=setup(),s={...snapshot(),heads:['a','b']};
+  const fork={status:'fork-conflict',conflicts:[{key:'theme',options:[{head:'a'},{head:'b'}]}]};
+  let ticket=review.issue(s,fork,empty);
+  assert.equal(review.decisions(s,{ticket,forkChoices:{theme:'c'}}),null);
+  ticket=review.issue(s,fork,empty);
+  assert.equal(review.decisions({...s,heads:['a','c']},{ticket,forkChoices:{theme:'a'}}),null);
+  ticket=review.issue(s,fork,empty);
+  const accepted=review.decisions(s,{ticket,forkChoices:{theme:'b'}});
+  assert.deepEqual(accepted,{...empty,forkChoices:{theme:'b'}});
+  ticket=review.issue(s,conflict,accepted);
+  assert.deepEqual(review.decisions(s,{ticket,choices:{'preference:theme':'remote'}}),{initialChoice:undefined,choices:{'preference:theme':'remote'},forkChoices:{theme:'b'}});
+});
