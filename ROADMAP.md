@@ -2,11 +2,15 @@
 
 The following release targets are proposed planning groups, not delivery commitments. GitHub issues track individual requirements and acceptance criteria. GitHub Actions/CI remains disabled; verification is performed locally and live checks are supervised.
 
-## 0.4.0 — Dashboard & Reliability
+## 0.4.0 — Dashboard, Reliability & Configuration Portability
+
+Owner priority: deliver AM-008 and AM-011 early, after AM-001 integration and before further dashboard enhancements. The release acceptance scope includes both.
 
 | Issue | Feature | Priority |
 | --- | --- | --- |
 | [AM-001](../../issues/1) | Group conversations by project | High |
+| [AM-008](../../issues/8) | Configuration export/import without credentials | High |
+| [AM-011](../../issues/11) | Graphical project-profile editor | High |
 | [AM-002](../../issues/2) | Search, filters and sorting | High |
 | [AM-003](../../issues/3) | Inactivity and tab-health diagnostics | High |
 | [AM-004](../../issues/4) | GitHub availability and rate-limit diagnostics | High |
@@ -27,12 +31,10 @@ The following release targets are proposed planning groups, not delivery commitm
 | [AM-012](../../issues/12) | Read-only project overview | High |
 | [AM-014](../../issues/14) | Event history CSV export | Medium |
 
-## 0.6.0 — Portability
+## 0.6.0 — Version Management
 
 | Issue | Feature | Priority |
 | --- | --- | --- |
-| [AM-008](../../issues/8) | Configuration export/import without credentials | High |
-| [AM-011](../../issues/11) | Graphical project-profile editor | Medium |
 | [AM-013](../../issues/13) | Version availability notification | Medium |
 
 ## 0.7.0 — Server Edition (exploratory)
