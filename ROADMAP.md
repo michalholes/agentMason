@@ -19,6 +19,8 @@ Portability is prioritized. AM-020 proceeds in parallel in the new server/ subtr
 
 ## 0.4.0 — Dashboard, Reliability, Portability & Remote Management
 
+**Release gate (D-013): BLOCKED** pending independent live acceptance of the requested Raspberry Pi continuation capability under D-012. Telegram status reception and synthetic checks alone are insufficient. Development and QA may continue.
+
 Owner priority: deliver the consolidated AM-008 portability package early, after AM-001 integration. The release acceptance scope includes AM-008, AM-011, AM-013 and AM-019. Cloud portability is an opt-in feature of the 0.4.0 target; architecture approved in D-008. Technical OAuth, distribution, existing-installation migration and live verification remain outstanding.
 
 | Issue | Feature | Priority |
