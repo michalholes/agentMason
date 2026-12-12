@@ -127,3 +127,25 @@ test('worker exposes pending discovery without creating an agent or submitting a
   await rpc('profileRemove',{profileId:p.id});assert.ok(!store.watchdog.pendingDiscovery.some(x=>x.profileId===p.id));
  }finally{const i=tabs.indexOf(t);if(i>=0)tabs.splice(i,1);probes.delete(t.id);}
 });
+
+test('global automation off persists without modifying profiles or preventing manual monitoring',async()=>{
+ const p=profile({...PROFILE_TEMPLATE,id:'global-off-profile',project:'global-off-project',autoRegister:true,autoStart:true,github:{...PROFILE_TEMPLATE.github,repo:'fixture/auto'}});
+ await rpc('profileSave',{profile:p});
+ const active=fixtureAgent(900,{status:'ACTIVE',marker:'off-marker'});
+ const stopped=fixtureAgent(901,{status:'ACTIVE',mode:'stopped',reason:'GH_STOP'});
+ const t={id:902,title:'Prevezmi EX-085',url:'https://chatgpt.com/g/global-off-project/c/global-off-new',status:'complete'};
+ tabs.push(t);probes.set(t.id,{kind:'idle'});
+ const before=submitted.length;
+ await rpc('settings',{automationEnabled:false});
+ await rpc('check');
+ assert.equal((await rpc('list')).automationEnabled,false);
+ assert.equal(stateOf(active).mode,'running');assert.equal(stateOf(active).state,'READY');
+ assert.equal(stateOf(stopped).mode,'stopped');assert.ok(!store.watchdog.agents.some(x=>x.tabId===902));
+ assert.equal(submitted.length,before);
+ assert.deepEqual(store.watchdog.profiles.find(x=>x.id===p.id),p);
+ await rpc('action',{id:active.id,action:'stop'});await rpc('action',{id:active.id,action:'start'});await rpc('check');
+ assert.equal(stateOf(active).mode,'running');assert.equal(submitted.length,before);
+ await rpc('settings',{automationEnabled:true});
+ assert.equal((await rpc('list')).automationEnabled,true);
+ assert.deepEqual(store.watchdog.profiles.find(x=>x.id===p.id),p);
+});
