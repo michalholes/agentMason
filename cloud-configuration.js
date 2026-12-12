@@ -55,12 +55,12 @@ export function projectLiveStatistics(state){
 export function projectPortableStatistics(state){
   const live=projectLiveStatistics(state);
   const archived=projectors.statistics(state.restoredStatistics||[]);
-  if(!Array.isArray(state.statisticsLiveBaseline)){
+  if(!Array.isArray(state.statisticsLiveBaseline)||!Array.isArray(state.statisticsPortableSnapshot)){
     return [...new Map([...live,...archived].map(item=>[item.key,item])).values()];
   }
   const baseline=new Map(projectors.statistics(state.statisticsLiveBaseline).map(item=>[item.key,item]));
   const current=new Map(live.map(item=>[item.key,item]));
-  const result=new Map(archived.map(item=>[item.key,item]));
+  const result=new Map(projectors.statistics(state.statisticsPortableSnapshot).map(item=>[item.key,item]));
   for(const [key,old] of baseline){
     if(!current.has(key))result.delete(key);
     else if(JSON.stringify(old)!==JSON.stringify(current.get(key)))result.set(key,current.get(key));
