@@ -4,19 +4,20 @@ The following release targets are proposed planning groups, not delivery commitm
 
 ## Execution packages
 
-Owner-approved consolidation on 2026-12-12: existing issues remain the requirements register; only the eight execution leads in QUEUE.json receive separate claims and handoffs. Three first-wave packages (AM-001, AM-016, AM-018) retain their existing scope. Remaining requirements are grouped as follows:
+Owner-approved consolidation on 2026-12-12: existing issues remain the requirements register; only the eight original execution leads (plus AM-020, approved subsequently) in QUEUE.json receive separate claims and handoffs. Three first-wave packages (AM-001, AM-016, AM-018) retain their existing scope. Remaining requirements are grouped as follows:
 
 | Lead | Delivery package | Original requirements | Target |
 | --- | --- | --- | --- |
 | [AM-008](../../issues/8) | Portability and configuration | AM-008, AM-011, AM-013, AM-019 | 0.4.0 |
 | [AM-003](../../issues/3) | Reliability and controls | AM-003, AM-004, AM-005 | 0.4.0 |
 | [AM-002](../../issues/2) | Dashboard and UX | AM-002, AM-006, AM-010, AM-015 | 0.4.0 |
+| [AM-020](../../issues/23) | Optional Raspberry Pi remote agent management | AM-020 | 0.4.0 |
 | [AM-017](../../issues/17) | Independent release QA | AM-017 and integrated regression acceptance | 0.4.0 |
 | [AM-007](../../issues/7) | Project Intelligence | AM-007, AM-009, AM-012, AM-014 | 0.5.0 |
 
-Portability is prioritized. Shared UI/state ownership is sequenced to avoid conflicting edits; A06 may revise dependencies where genuinely disjoint ownership is verified.
+Portability is prioritized. AM-020 proceeds in parallel in the new server/ subtree; its acceptance is included in AM-017. Shared UI/state ownership is sequenced to avoid conflicting edits; A06 may revise dependencies where genuinely disjoint ownership is verified.
 
-## 0.4.0 — Dashboard, Reliability & Local/Cloud Portability
+## 0.4.0 — Dashboard, Reliability, Portability & Remote Management
 
 Owner priority: deliver the consolidated AM-008 portability package early, after AM-001 integration. The release acceptance scope includes AM-008, AM-011, AM-013 and AM-019. Cloud portability is an opt-in feature of the 0.4.0 target; architecture approved in D-008. Technical OAuth, distribution, existing-installation migration and live verification remain outstanding.
 
@@ -35,6 +36,7 @@ Owner priority: deliver the consolidated AM-008 portability package early, after
 | [AM-010](../../issues/10) | Archive completed conversations | Medium |
 | [AM-015](../../issues/15) | Optional sound notifications | Low |
 | [AM-016](../../issues/16) | Local 50-agent simulation | High |
+| [AM-020](../../issues/23) | Optional Raspberry Pi service and Telegram remote management (D-012; parallel) | High |
 | [AM-017](../../issues/17) | Supervised live monitoring acceptance | High |
 | [AM-018](../../issues/18) | Visibility of discovered conversations awaiting GitHub readiness (implemented early in 0.3.14; live acceptance pending) | High |
 
@@ -53,7 +55,7 @@ No separate work package currently assigned; local and cloud portability targets
 
 ## 0.7.0 — Server Edition (exploratory)
 
-Evaluate independent read-only project monitoring through documented APIs. Platform compatibility and supported authentication require separate validation before implementation.
+Evaluate further independent read-only project monitoring through documented APIs beyond the 0.4.0 AM-020 service. Platform compatibility and supported authentication require separate validation before implementation.
 
 ## 1.0.0 — Stable Release
 
