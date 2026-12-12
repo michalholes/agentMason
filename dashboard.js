@@ -1,3 +1,4 @@
+import {DRIVE_ORIGIN} from './drive-account.js';
 import {patternForPrefix,prefixFromPattern,unknownPrefixSuggestions,suggestedProfile} from './profile-prefixes.js';
 import {isEncryptedBackup} from './encrypted-backup.js';
 import {checkRelease} from './version-check.js';
@@ -90,7 +91,7 @@ function render(){document.documentElement.lang=snapshot.language;document.docum
 async function refresh(){if(loading)return;loading=true;try{snapshot=await call('list');
 if(!titleCacheLoaded){try{titleCache=(await chrome.storage.local.get(TITLE_CACHE_KEY))[TITLE_CACHE_KEY]||{};}catch{titleCache={};}titleCacheLoaded=true;}
 if(!dismissedPrefixesLoaded){try{const stored=(await chrome.storage.local.get(DISMISSED_PREFIXES_KEY))[DISMISSED_PREFIXES_KEY];dismissedPrefixes=Array.isArray(stored)?stored:[];}catch{dismissedPrefixes=[];}dismissedPrefixesLoaded=true;}
-const next=updateTitleCache(snapshot.agents,snapshot.tabs,titleCache),changed=JSON.stringify(next)!==JSON.stringify(titleCache);titleCache=next;render();renderPrefixSuggestions();renderRestoredStatistics();
+const next=updateTitleCache(snapshot.agents,snapshot.tabs,titleCache),changed=JSON.stringify(next)!==JSON.stringify(titleCache);titleCache=next;render();renderPrefixSuggestions();renderRestoredStatistics();refreshCloudStatus();
 if(changed){try{await chrome.storage.local.set({[TITLE_CACHE_KEY]:titleCache});}catch{/* titles remain available in memory */}}}finally{loading=false;}}
 function edit(a){editing=a?.id||null;const f=$('agentForm'),c=a?.config||config({autoContinue:true});f.reset();$('editorTitle').textContent=tr(a?'edit':'add');$('tabField').hidden=!!a;$('tabField').style.display=a?'none':'';$('tabList').replaceChildren(...snapshot.tabs.filter(t=>!snapshot.agents.some(x=>x.key===chatKey(t.url))).map(t=>{const o=node('option',t.title||t.url);o.value=t.id;return o;}));if(!a&&!$('tabList').options.length){notice(tr('noTabs'));return;}for(const [k,v] of Object.entries(c))if(k!=='github'&&f.elements.namedItem(k)){const el=f.elements.namedItem(k);if(el.type==='checkbox')el.checked=!!v;else el.value=v;}for(const [k,v] of Object.entries(c.github)){const el=f.elements.namedItem(k);if(el){if(el.type==='checkbox')el.checked=v;else el.value=v;}}for(const k of ['ready','wait','stop'])f.elements.namedItem(k).value=c.github.map[k].join(', ');$('formError').textContent='';$('editor').showModal();}
 $('agentForm').onsubmit=async e=>{e.preventDefault();const f=e.currentTarget,d=new FormData(f),v=k=>d.get(k)||'',checked=k=>f.elements.namedItem(k).checked;const cfg={autoContinue:checked('autoContinue'),name:v('name'),packageId:v('packageId'),prompt:v('prompt'),interval:v('interval'),delay:v('delay'),maxCycles:v('maxCycles'),github:{enabled:checked('enabled'),repo:v('repo'),branch:v('branch'),issue:v('issue'),path:v('path'),collection:v('collection'),idField:v('idField'),statusField:v('statusField'),dependencyField:v('dependencyField'),autoResume:checked('autoResume'),map:Object.fromEntries(['ready','wait','stop'].map(k=>[k,v(k).split(',')]))}};try{config(cfg);if(cfg.github.enabled&&!await chrome.permissions.contains({origins:['https://api.github.com/*']})){if(!await chrome.permissions.request({origins:['https://api.github.com/*']}))throw Error('GitHub permission denied');}await call(editing?'edit':'add',{id:editing,tabId:Number(v('tabId')),config:cfg});$('editor').close();await refresh();}catch(e){$('formError').textContent=e.message;}};
@@ -274,3 +275,99 @@ function renderRestoredStatistics(){
     return row;
   }));
 }
+
+Object.assign(sk,{cloudHeading:'Google Drive',cloudHint:'Voliteľné šifrované zálohy v úložisku aplikácie. Manuálny export a obnova sú nezávislé od automatickej synchronizácie.',cloudUnavailable:'OAuth klient v tejto zostave ešte nie je nakonfigurovaný.',cloudDisconnected:'Google Drive nie je pripojený.',cloudCandidate:'Potvrďte účet:',cloudConnected:'Pripojený účet:',cloudConnect:'Pripojiť Google Drive',cloudConfirm:'Potvrdiť tento účet',cloudDisconnect:'Odpojiť',cloudExport:'Uložiť šifrovanú zálohu do Drive',cloudRestore:'Obnoviť zálohu z Drive',cloudPasswordHint:'Heslo zálohy si bezpečne uschovajte. Minimálne 8 znakov.',cloudToken:'GitHub token',cloudInventory:'Zoznam konverzácií',cloudHistory:'História udalostí',cloudStatistics:'Štatistiky',cloudList:'Načítať zálohy',cloudBackup:'Záloha',cloudExportDone:'Šifrovaná záloha uložená',cloudRestoreDone:'Záloha obnovená',cloudChooseBackup:'Vyberte zálohu.',cloudNoBackup:'Žiadne zálohy.',cloudOptionalAvailable:'Dostupné voliteľné údaje',cloudOptionalChanges:'Vybrané voliteľné údaje',cloudRestoreHint:'Zmena výberu vyžaduje nový náhľad. Skontrolujte údaje pred použitím.',cloudTokenReplace:'Nahradiť uložený token',cloudTokenAdd:'Pridať token',cloudTokenRemove:'Odstrániť uložený token',cloudTokenUnchanged:'Token bez zmeny',cloudTokenExcluded:'Token nezahrnutý',cloudMissingPermission:'Prístup k Drive nebol povolený.',cancel:'Zrušiť'});
+Object.assign(en,{cloudHeading:'Google Drive',cloudHint:'Optional encrypted backups in application storage. Manual export and restore are independent of automatic synchronization.',cloudUnavailable:'The OAuth client is not configured in this build.',cloudDisconnected:'Google Drive is not connected.',cloudCandidate:'Confirm account:',cloudConnected:'Connected account:',cloudConnect:'Connect Google Drive',cloudConfirm:'Confirm this account',cloudDisconnect:'Disconnect',cloudExport:'Save encrypted backup to Drive',cloudRestore:'Restore backup from Drive',cloudPasswordHint:'Keep your backup password safe. Minimum eight characters.',cloudToken:'GitHub token',cloudInventory:'Conversation inventory',cloudHistory:'Event history',cloudStatistics:'Statistics',cloudList:'List backups',cloudBackup:'Backup',cloudExportDone:'Encrypted backup saved',cloudRestoreDone:'Backup restored',cloudChooseBackup:'Select a backup.',cloudNoBackup:'No backups.',cloudOptionalAvailable:'Available optional data',cloudOptionalChanges:'Selected optional data',cloudRestoreHint:'Changing the selection requires a new preview. Review before applying.',cloudTokenReplace:'Replace stored token',cloudTokenAdd:'Add token',cloudTokenRemove:'Remove stored token',cloudTokenUnchanged:'Token unchanged',cloudTokenExcluded:'Token excluded',cloudMissingPermission:'Drive access was not granted.',cancel:'Cancel'});
+const cloudCategoryIds={githubToken:'Token',inventory:'Inventory',history:'History',statistics:'Statistics'};
+const cloudCategoryLabels={githubToken:'cloudToken',inventory:'cloudInventory',history:'cloudHistory',statistics:'cloudStatistics'};
+let cloudState={configured:false,account:null,candidate:null},cloudBusy=false,cloudPending=null,cloudGeneration=0;
+function cloudSelection(prefix){return Object.fromEntries(Object.entries(cloudCategoryIds).map(([k,v])=>[k,$(prefix+v).checked]));}
+function clearCloudPreview(){cloudGeneration++;cloudPending=null;$('cloudPreviewText').textContent='';$('cloudApply').disabled=true;}
+function renderCloudState(){
+  const {configured,account,candidate}=cloudState;
+  $('cloudStatus').textContent=!configured?tr('cloudUnavailable'):account?tr('cloudConnected')+' '+account.email:candidate?tr('cloudCandidate')+' '+candidate.email:tr('cloudDisconnected');
+  $('cloudConnect').disabled=!configured||cloudBusy||!!account||!!candidate;
+  $('cloudConfirm').hidden=!candidate;$('cloudConfirm').disabled=cloudBusy;
+  $('cloudDisconnect').hidden=!account&&!candidate;$('cloudDisconnect').disabled=cloudBusy;
+  $('cloudControls').hidden=!account;
+  for(const id of ['cloudExport','cloudList','cloudPreview'])$(id).disabled=cloudBusy;
+  $('cloudApply').disabled=cloudBusy||!cloudPending;
+  $('cloudCancel').disabled=!account;
+}
+async function refreshCloudStatus(){
+  if(cloudBusy)return;
+  try{
+    const next=await call('cloudStatus');
+    if(cloudBusy)return;
+    if(next?.configured!==undefined){
+      if(cloudState.account?.id!==next.account?.id){clearCloudPreview();$('cloudBackupChoice').replaceChildren();}
+      cloudState=next;renderCloudState();
+    }
+  }catch{/* Offline local configuration remains available. */}
+}
+async function cloudRun(fn){
+  if(cloudBusy)return;
+  cloudBusy=true;$('cloudError').textContent='';renderCloudState();
+  try{await fn();}catch(e){$('cloudError').textContent=e.message;}
+  finally{cloudBusy=false;renderCloudState();await refreshCloudStatus();}
+}
+$('cloudConnect').onclick=()=>cloudRun(async()=>{
+  if(!await chrome.permissions.contains({origins:[DRIVE_ORIGIN]})&&!await chrome.permissions.request({origins:[DRIVE_ORIGIN]}))throw Error(tr('cloudMissingPermission'));
+  const candidate=await call('cloudBegin');
+  cloudState={configured:true,account:null,candidate};clearCloudPreview();
+});
+$('cloudConfirm').onclick=()=>cloudRun(async()=>{
+  const account=await call('cloudConfirm',{accountId:cloudState.candidate?.id});
+  cloudState={configured:true,account,candidate:null};clearCloudPreview();$('cloudBackupChoice').replaceChildren();
+});
+$('cloudDisconnect').onclick=()=>cloudRun(async()=>{
+  await call('cloudDisconnect');cloudState={...cloudState,account:null,candidate:null};clearCloudPreview();
+  $('cloudBackupChoice').replaceChildren();
+  for(const id of ['cloudExportPassword','cloudExportConfirm','cloudRestorePassword'])$(id).value='';
+});
+$('cloudExport').onclick=()=>cloudRun(async()=>{
+  const password=$('cloudExportPassword').value,confirmPassword=$('cloudExportConfirm').value;
+  $('cloudExportPassword').value='';$('cloudExportConfirm').value='';
+  if(password!==confirmPassword)throw Error(tr('backupPasswordMismatch'));
+  await call('cloudExport',{password,selection:cloudSelection('cloudExport')});
+  notice(tr('cloudExportDone'));
+});
+function cancelCloudPreview(){clearCloudPreview();call('cloudCancel').catch(()=>{});}
+$('cloudList').onclick=()=>cloudRun(async()=>{
+  cancelCloudPreview();const files=await call('cloudList');const select=$('cloudBackupChoice');
+  select.replaceChildren(...files.map(file=>{const option=node('option',file.name||file.createdTime||file.id);option.value=file.id;return option;}));
+  if(!files.length)$('cloudPreviewText').textContent=tr('cloudNoBackup');
+});
+function cloudPreviewText(result){
+  const c=result.changes.configuration||result.changes;
+  const groups=[['configurationAdded',c.added],['configurationUpdated',c.updated],['configurationUnchanged',c.unchanged]];
+  const lines=groups.flatMap(([label,items])=>[tr(label)+': '+items.length,...items.map(p=>p.name+' ('+p.id+')'+(p.before?'\n'+tr('configurationBefore')+': '+JSON.stringify(p.before,null,2):'')+(p.after?'\n'+tr('configurationAfter')+': '+JSON.stringify(p.after,null,2):''))]);
+  lines.push(tr('configurationPreferences')+': '+c.preferences.before.language+' / '+c.preferences.before.theme+' → '+c.preferences.after.language+' / '+c.preferences.after.theme);
+  if(result.available){lines.push('',tr('cloudOptionalAvailable'));for(const [k,v] of Object.entries(result.available.optional))if(v!==null)lines.push(tr(cloudCategoryLabels[k])+': '+(k==='githubToken'?'✓':v));}
+  const optional=result.changes.optional||{};
+  lines.push('',tr('cloudOptionalChanges'));
+  const credential=optional.githubToken||result.changes.credential;
+  if(credential)lines.push(tr('cloudToken'+credential[0].toUpperCase()+credential.slice(1)));
+  for(const k of ['inventory','history','statistics'])if(optional[k])lines.push(tr(cloudCategoryLabels[k])+': '+JSON.stringify(optional[k],null,2));
+  lines.push('',tr('cloudRestoreHint'));
+  return lines.join('\n');
+}
+$('cloudPreview').onclick=()=>cloudRun(async()=>{
+  const backupId=$('cloudBackupChoice').value,password=$('cloudRestorePassword').value;
+  $('cloudRestorePassword').value='';clearCloudPreview();const generation=cloudGeneration;
+  if(!backupId)throw Error(tr('cloudChooseBackup'));
+  const selection=cloudSelection('cloudRestore');
+  const result=await call('cloudPreview',{backupId,password,selection});
+  if(generation!==cloudGeneration){await call('cloudCancel');return;}
+  cloudPending={previewId:result.previewId,restoreToken:selection.githubToken};
+  $('cloudPreviewText').textContent=cloudPreviewText(result);
+});
+$('cloudApply').onclick=()=>cloudRun(async()=>{
+  if(!cloudPending)return;
+  const pending=cloudPending;clearCloudPreview();
+  await call('cloudApply',pending);
+  notice(tr('cloudRestoreDone'));await refresh();
+});
+$('cloudCancel').onclick=cancelCloudPreview;
+$('cloudBackupChoice').onchange=cancelCloudPreview;
+for(const suffix of Object.values(cloudCategoryIds))$('cloudRestore'+suffix).onchange=cancelCloudPreview;
