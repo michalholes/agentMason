@@ -12,7 +12,7 @@ export function observeDiagnostic(previous,tab,probe,now=Date.now()){
   if(health!=='available'||!['idle','busy','blocked'].includes(probe?.kind)){
     return {...p,tabHealth:health,lastProbeKind:probe?.kind??null,busySince:null,idleSince:null,observedCount:null};
   }
-  const count=Number.isFinite(probe.count)?probe.count:null;
+  const count=Number.isFinite(probe.diagnosticCount)?probe.diagnosticCount:null;
   const continuous=p.tabHealth==='available'&&p.lastProbeKind===probe.kind;
   return {tabHealth:health,lastSuccessfulCheck:now,lastProbeKind:probe.kind,observedCount:count,
     busySince:probe.kind==='busy'?(continuous?p.busySince??now:now):null,

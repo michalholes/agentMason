@@ -129,7 +129,7 @@ test('worker exposes pending discovery without creating an agent or submitting a
 });
 
 test('global automation off persists without modifying profiles or preventing manual monitoring',async()=>{
- const p=profile({...PROFILE_TEMPLATE,id:'global-off-profile',project:'g-p-globaloff',autoRegister:true,autoStart:true,github:{...PROFILE_TEMPLATE.github,repo:'fixture/auto'}});
+ const p=profile({...PROFILE_TEMPLATE,id:'global-off-profile',project:'g-p-globaloff',autoRegister:true,autoStart:true,github:{...PROFILE_TEMPLATE.github,repo:'fixture/globaloff'}});
  await rpc('profileSave',{profile:p});
  const active=fixtureAgent(900,{status:'ACTIVE',marker:'off-marker'});
  const stopped=fixtureAgent(901,{status:'ACTIVE',mode:'stopped',reason:'GH_STOP'});
@@ -148,4 +148,34 @@ test('global automation off persists without modifying profiles or preventing ma
  await rpc('settings',{automationEnabled:true});
  assert.equal((await rpc('list')).automationEnabled,true);
  assert.deepEqual(store.watchdog.profiles.find(x=>x.id===p.id),p);
+ await rpc('check');assert.equal(store.watchdog.agents.find(x=>x.tabId===902)?.mode,'running');
+});
+
+test('diagnostic alerts do not initiate continuation without the required signal',async()=>{
+ const a=fixtureAgent(903,{status:'ACTIVE'});probes.set(a.tabId,{kind:'idle',diagnosticCount:2});
+ await rpc('settings',{diagnosticSettings:{inactivityMinutes:1,generationMinutes:2}});
+ await rpc('check');
+ const d=stateOf(a).diagnostics;assert.ok(Number.isFinite(d.lastSuccessfulCheck));
+ d.idleSince=Date.now()-120000;
+ const row=(await rpc('list')).agents.find(x=>x.id===a.id);
+ assert.ok(row.diagnosticAlerts.includes('INACTIVITY'));
+ await rpc('check');
+ assert.ok(!submitted.includes(a.tabId));
+ const t=tabs.find(x=>x.id===a.tabId);t.discarded=true;
+ assert.ok((await rpc('list')).agents.find(x=>x.id===a.id).diagnosticAlerts.includes('TAB_DISCARDED'));
+ t.discarded=false;
+});
+test('worker persists GitHub backoff and manual checks cannot bypass the deadline',async()=>{
+ const a=fixtureAgent(904,{status:'ACTIVE',marker:'rate-limited-marker'});
+ const fetcher=globalThis.fetch;let calls=0;
+ try{
+  globalThis.fetch=async()=>{calls++;return {ok:false,status:429,headers:{get:k=>k==='retry-after'?'120':null}};};
+  await rpc('check');
+  assert.equal(calls,1);
+  assert.ok(store.githubHealth.backoffUntil>Date.now());
+  assert.equal(stateOf(a).githubState.kind,'unknown');
+  assert.ok(!submitted.includes(a.tabId));
+  await rpc('check');assert.equal(calls,1);
+  assert.ok((await rpc('list')).githubHealth.backoffUntil>Date.now());
+ }finally{globalThis.fetch=fetcher;delete store.githubHealth;delete store.watchdog.githubHealth;}
 });

@@ -10,7 +10,7 @@ export function retryDeadline(response,now=Date.now()){
   const remaining=header(response,'x-ratelimit-remaining');
   const exhausted=remaining!==null&&nonnegative(remaining)===0;
   const status=response.status;
-  const limited=status===429||(status===403&&(exhausted||retry!==null));
+  const limited=status===429||(status===403&&(exhausted||retry!==null))||(!response.ok&&retry!==null);
   if(!limited&&!exhausted)return null;
   const seconds=nonnegative(retry);
   const retryAt=seconds!==null?now+seconds*1000:retry===null?NaN:Date.parse(retry);

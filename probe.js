@@ -1,4 +1,4 @@
-// Isolated-world UI probe. Only the exact final marker and opaque turn ID leave the page.
+// Isolated-world UI probe. Only the exact final marker, opaque turn ID and observational UI metadata leave the page.
 // No message body is returned, stored, transmitted, or used to diagnose work blockers.
 export function probePage(request=null){
  const visible=e=>!!e&&e.isConnected&&e.getClientRects().length>0&&getComputedStyle(e).visibility!=='hidden'&&getComputedStyle(e).display!=='none'&&!e.closest('[hidden],[aria-hidden="true"]');
@@ -109,7 +109,7 @@ export function probePage(request=null){
  // Only inspect the opt-in marker for agents using the signal protocol.
  const detected=request?.signal===true||request?.action==='send'?marker():{id:null};
  const signalId=detected.id;
- if(request?.action!=='send')return {kind:'idle',sendVisible:!!send,signalId,...(detected.reason?{signalReason:detected.reason}:{})};
+ if(request?.action!=='send')return {kind:'idle',diagnosticCount:messages().length,sendVisible:!!send,signalId,...(detected.reason?{signalReason:detected.reason}:{})};
  const sameChat=()=>{try{const u=new URL(location.href),m=u.pathname.match(/(?:^|\/)c\/([a-zA-Z0-9-]+)\/?$/);return u.origin==='https://chatgpt.com'&&!!m&&`https://chatgpt.com/c/${m[1]}`===request.key;}catch{return false;}};
  const fail=reason=>({kind:'not_sent',reason});
  const prompt=typeof request.prompt==='string'?request.prompt.trim():'';

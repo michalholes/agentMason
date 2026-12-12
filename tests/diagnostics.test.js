@@ -9,12 +9,12 @@ test('defaults, configurable thresholds and zero disable',()=>{
  assert.deepEqual(diagnosticSettings({inactivityMinutes:-1,generationMinutes:'4'}),diagnosticSettings());
 });
 test('idle duration is observed separately and resets on changed counts',()=>{
- let d=observeDiagnostic(null,tab,{kind:'idle',count:10},now);
- d=observeDiagnostic(d,tab,{kind:'idle',count:10},now+120000);
+ let d=observeDiagnostic(null,tab,{kind:'idle',diagnosticCount:10},now);
+ d=observeDiagnostic(d,tab,{kind:'idle',diagnosticCount:10},now+120000);
  assert.deepEqual(alerts(d,now+120000),['INACTIVITY']);assert.equal(d.lastSuccessfulCheck,now+120000);
  assert.deepEqual(alerts(d,now+120000,'available','stopped'),[]);
  assert.deepEqual(alerts(d,now+120000,'available','running',{...settings,inactivityMinutes:0}),[]);
- d=observeDiagnostic(d,tab,{kind:'idle',count:11},now+121000);assert.deepEqual(alerts(d,now+121000),[]);
+ d=observeDiagnostic(d,tab,{kind:'idle',diagnosticCount:11},now+121000);assert.deepEqual(alerts(d,now+121000),[]);
 });
 test('generation is measured from the first observed busy check, not inactivity',()=>{
  let d=observeDiagnostic(null,tab,{kind:'busy'},now);
