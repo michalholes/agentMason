@@ -141,3 +141,13 @@ test('conflict resolution cannot apply a decision from a stale remote revision',
   assert.equal(resolved.status,'synchronized');assert.equal(s.local.configuration.preferences.theme,'dark');
   assert.equal(s.local.configuration.preferences.language,'en');
 });
+
+test('journal validates long reverse-ordered ancestry and disconnected corrupt components',()=>{
+  const length=20000;
+  const chain=Array.from({length},(_,i)=>({id:'revision-'+i,parent:i===0?null:'revision-'+(i-1)})).reverse();
+  assert.deepEqual(inspectSyncJournal(chain),{status:'ready',head:chain[0]});
+  const fork={id:'other-head',parent:'revision-100'};
+  assert.deepEqual(inspectSyncJournal([...chain,fork]),{status:'fork',heads:['other-head','revision-19999']});
+  assert.equal(inspectSyncJournal([...chain,{id:'cycle-a',parent:'cycle-b'},{id:'cycle-b',parent:'cycle-a'}]).status,'invalid-journal');
+  assert.equal(inspectSyncJournal([...chain,{id:'orphan',parent:'missing'}]).status,'invalid-journal');
+});
