@@ -1,3 +1,4 @@
+import {PROFILE_FIELDS,fieldValues,editProfileFields} from './profile-editor.js';
 import {chatKey,config,isGithubStopped} from './core.js';
 import {PROFILE_TEMPLATE,profile,projectId} from './profiles.js';
 import {agentDisplay,conversationTab,updateTitleCache,TITLE_CACHE_KEY} from './display.js';
@@ -101,14 +102,42 @@ function selectedTabs(){return [...$('candidates').querySelectorAll('input:check
 function updateSelection(){$('addSelected').disabled=!scannedProfile||!selectedTabs().length;}
 $('selectAll').onclick=()=>{for(const e of $('candidates').querySelectorAll('input:not(:disabled)'))e.checked=true;updateSelection();};
 $('addSelected').onclick=async()=>{const tabIds=selectedTabs(),profileId=scannedProfile;$('addSelected').disabled=true;try{const r=await call('bulkAdd',{profileId,tabIds});$('autoDialog').close();notice(`${tr('added')}: ${r.count}`);await refresh();}catch(e){$('scanStatus').textContent=e.message;updateSelection();}};
+Object.assign(sk,{profileName:'Názov profilu',profileProject:'ID projektu (voliteľné)',profilePattern:'Regulárny výraz ID balíka',profileRoleField:'Pole roly',profileIssueField:'Pole čísla issue',profileFormMode:'Formulár',profileJsonMode:'Pokročilé JSON',profileHint:'Upravte profil vo formulári alebo v JSON. Ručne pridané konverzácie sú zastavené.'});
+Object.assign(en,{profileName:'Profile name',profileProject:'Project ID (optional)',profilePattern:'Package ID regular expression',profileRoleField:'Role field',profileIssueField:'Issue field',profileFormMode:'Form',profileJsonMode:'Advanced JSON',profileHint:'Edit the profile in the form or JSON. Manually added conversations are stopped.'});
+const profileInputs=new Map();
+for(const [key,label,kind,min] of PROFILE_FIELDS){
+  const wrapper=node('label',null,kind==='checkbox'?'inline':kind==='textarea'?'wide':'');
+  const caption=node('span',tr(label));caption.dataset.t=label;
+  const input=node(kind==='textarea'?'textarea':'input');
+  if(kind!=='textarea')input.type=kind==='list'?'text':kind;
+  if(kind==='number'){input.min=min;input.step=1;}
+  if(kind==='checkbox')wrapper.append(input,caption);else wrapper.append(caption,input);
+  profileInputs.set(key,input);$('profileFields').append(wrapper);
+}
+let profileMode='form';
 function syncRegistrationControls(p){$('profileAutoRegister').checked=p?.autoRegister===true;$('profileAutoStart').checked=p?.autoRegister===true&&p?.autoStart===true;$('profileAutoStart').disabled=!$('profileAutoRegister').checked;}
-function showProfile(){const p=snapshot.profiles.find(p=>p.id===$('profileChoice').value);$('profileJson').value=p?JSON.stringify({...p,autoRegister:p.autoRegister===true,autoStart:p.autoRegister===true&&p.autoStart===true},null,2):'';syncRegistrationControls(p);$('profileError').textContent='';}
-function registrationChanged(){if(!$('profileAutoRegister').checked)$('profileAutoStart').checked=false;$('profileAutoStart').disabled=!$('profileAutoRegister').checked;try{const p=JSON.parse($('profileJson').value);p.autoRegister=$('profileAutoRegister').checked;p.autoStart=$('profileAutoStart').checked;$('profileJson').value=JSON.stringify(p,null,2);}catch{/* JSON validation on save */}}
-$('profileAutoRegister').onchange=registrationChanged;$('profileAutoStart').onchange=registrationChanged;$('profileJson').oninput=()=>{try{syncRegistrationControls(JSON.parse($('profileJson').value));}catch{}};
+function registrationValues(p){return {...p,autoRegister:$('profileAutoRegister').checked,autoStart:$('profileAutoStart').checked};}
+function parseProfileJson(){const raw=JSON.parse($('profileJson').value);if(!raw||typeof raw!=='object'||Array.isArray(raw))throw Error('Invalid profile JSON');return raw;}
+function readProfileDraft(){
+  let raw=parseProfileJson();
+  if(profileMode==='form'){
+    const values=Object.fromEntries([...profileInputs].map(([key,input])=>[key,input.type==='checkbox'?input.checked:input.value]));
+    raw=editProfileFields(raw,values);
+  }
+  return registrationValues(raw);
+}
+function populateProfileForm(p){for(const [key,value] of Object.entries(fieldValues(p))){const input=profileInputs.get(key);if(input.type==='checkbox')input.checked=value;else input.value=value;}}
+function setProfileMode(mode,p){profileMode=mode;$('profileFields').hidden=mode!=='form';$('profileJson').hidden=mode!=='json';$('profileFormMode').disabled=mode==='form';$('profileJsonMode').disabled=mode==='json';$('profileJson').value=JSON.stringify(p,null,2);populateProfileForm(p);syncRegistrationControls(p);}
+function switchProfileMode(mode){try{setProfileMode(mode,readProfileDraft());$('profileError').textContent='';}catch(e){$('profileError').textContent=e.message;}}
+$('profileFormMode').onclick=()=>switchProfileMode('form');
+$('profileJsonMode').onclick=()=>switchProfileMode('json');
+function showProfile(){const p=snapshot.profiles.find(p=>p.id===$('profileChoice').value)||structuredClone(PROFILE_TEMPLATE);setProfileMode('form',p);$('profileError').textContent='';}
+function registrationChanged(){if(!$('profileAutoRegister').checked)$('profileAutoStart').checked=false;$('profileAutoStart').disabled=!$('profileAutoRegister').checked;try{$('profileJson').value=JSON.stringify(registrationValues(parseProfileJson()),null,2);}catch{/* JSON validation on save */}}
+$('profileAutoRegister').onchange=registrationChanged;$('profileAutoStart').onchange=registrationChanged;$('profileJson').oninput=()=>{try{syncRegistrationControls(parseProfileJson());}catch{}};
 $('profiles').onclick=()=>{fillProfiles($('profileChoice'));showProfile();$('profileDialog').showModal();};
 $('profileChoice').onchange=showProfile;$('profileClose').onclick=()=>$('profileDialog').close();
-$('profileNew').onclick=()=>{const p=structuredClone(PROFILE_TEMPLATE);delete p.id;p.name='';p.project='';p.pattern='TASK-\\d+';p.github.repo='';p.github.path='';$('profileJson').value=JSON.stringify(p,null,2);syncRegistrationControls(p);};
-$('profileSave').onclick=async()=>{try{const p=profile({...JSON.parse($('profileJson').value),autoRegister:$('profileAutoRegister').checked,autoStart:$('profileAutoStart').checked});if(p.autoRegister)await grantGithub();await call('profileSave',{profile:p});await refresh();fillProfiles($('profileChoice'));$('profileChoice').value=p.id;showProfile();}catch(e){$('profileError').textContent=e.message;}};
+$('profileNew').onclick=()=>{const p=structuredClone(PROFILE_TEMPLATE);delete p.id;p.name='';p.project='';p.pattern='TASK-\\d+';p.github.repo='';p.github.path='';setProfileMode('form',p);$('profileError').textContent='';};
+$('profileSave').onclick=async()=>{try{const p=profile(readProfileDraft());if(p.autoRegister)await grantGithub();await call('profileSave',{profile:p});await refresh();fillProfiles($('profileChoice'));$('profileChoice').value=p.id;showProfile();}catch(e){$('profileError').textContent=e.message;}};
 $('profileDelete').onclick=async()=>{try{const id=$('profileChoice').value;if(id&&confirm(tr('remove')+'?')){await call('profileRemove',{profileId:id});await refresh();fillProfiles($('profileChoice'));showProfile();}}catch(e){$('profileError').textContent=e.message;}};
 
 Object.assign(sk,{configuration:'Prenos konfigurácie',configurationHint:'Export obsahuje projektové profily, jazyk a tému. Neobsahuje token, relácie ani sledované konverzácie a históriu.',configurationExport:'Exportovať JSON',configurationImport:'Importovať JSON',configurationFile:'Konfiguračný súbor',configurationMerge:'Profily sa zlúčia podľa ID. Existujúce profily, ktoré nie sú v súbore, zostanú zachované. Import môže zmeniť nastavenia automatickej registrácie; skontrolujte náhľad.',configurationApply:'Použiť import',configurationAdded:'Nové profily',configurationUpdated:'Zmenené profily',configurationUnchanged:'Nezmenené profily',configurationPreferences:'Jazyk a téma',configurationDone:'Konfigurácia importovaná'});
