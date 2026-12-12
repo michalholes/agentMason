@@ -116,3 +116,48 @@ test('restored auto-start candidates use the existing registration eligibility a
   const manualPayload=projectCloudConfiguration({...local,profiles:[manualProfile],agents:[existing,item]},{inventory:true});
   assert.equal(prepareCloudRestore(manualPayload,local,{inventory:true}).apply(local).agents[1].mode,'stopped');
 });
+
+test('inventory preview rejects changed relevant exclusions without changing either state',async()=>{
+  const {profile}=await import('../profiles.js');
+  const {TEST_PROFILE}=await import('./fixture-profile.js');
+  const p=profile({...TEST_PROFILE,autoRegister:true,autoStart:true});
+  const item=makeAgent('new-85','EX-085');
+  item.url='https://chatgpt.com/g/'+p.project+'/c/new-85';
+  item.config={...item.config,github:{...p.github,issue:'1'}};
+  const local={...state(),profiles:[p],agents:[],registrationExcluded:[]};
+  const payload=projectCloudConfiguration({...local,agents:[item]},{inventory:true});
+  const preview=prepareCloudRestore(payload,local,{inventory:true});
+  assert.equal(preview.changes.optional.inventory.deferred.length,1);
+  assert.equal(preview.changes.optional.inventory.add.length,0);
+  assert.deepEqual(preview.apply(local).agents,[]);
+  const changed={...local,registrationExcluded:[item.key]};
+  const unchanged=structuredClone(changed);
+  assert.deepEqual(projectCloudConfiguration(changed,{inventory:true}),projectCloudConfiguration(local,{inventory:true}));
+  assert.throws(()=>preview.apply(changed),/preview again/);
+  assert.deepEqual(changed,unchanged);
+  assert.deepEqual(local.registrationExcluded,[]);
+  const fresh=prepareCloudRestore(payload,changed,{inventory:true});
+  assert.equal(fresh.changes.optional.inventory.add.length,1);
+  const restored=fresh.apply(changed);
+  assert.equal(restored.agents[0].mode,'stopped');
+  assert.deepEqual(restored.registrationExcluded,[item.key]);
+  assert.deepEqual(preview.apply({...local,registrationExcluded:['https://chatgpt.com/c/unrelated']}).agents,[]);
+});
+
+test('inventory preview rejects changed local ownership hidden by an identical portable projection',()=>{
+  const item=makeAgent('hidden','EX-078');
+  const incoming=projectCloudConfiguration({...state(),agents:[item]},{inventory:true});
+  const local={...state(),agents:[],inventoryPortableSnapshot:incoming.optional.inventory,inventoryLiveBaseline:[]};
+  const preview=prepareCloudRestore(incoming,local,{inventory:true});
+  assert.equal(preview.changes.optional.inventory.add.length,1);
+  const changed={...local,agents:[item]};
+  const unchanged=structuredClone(changed);
+  assert.deepEqual(projectCloudConfiguration(changed,{inventory:true}),projectCloudConfiguration(local,{inventory:true}));
+  assert.throws(()=>preview.apply(changed),/preview again/);
+  assert.deepEqual(changed,unchanged);
+  assert.deepEqual(local.agents,[]);
+  const fresh=prepareCloudRestore(incoming,changed,{inventory:true});
+  assert.equal(fresh.changes.optional.inventory.skipped[0].reason,'existing-conversation');
+  const runtimeChanged={...changed,agents:[{...item,cycles:7,state:'WAITING'}]};
+  assert.deepEqual(fresh.apply(runtimeChanged).agents,runtimeChanged.agents);
+});
