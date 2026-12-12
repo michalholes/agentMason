@@ -80,8 +80,8 @@ test('restored auto-start candidates use the existing registration eligibility a
   const p=profile({...TEST_PROFILE,autoRegister:true,autoStart:true});
   const tab={id:42,title:'Prevezmi EX-085',url:'https://chatgpt.com/g/'+p.project+'/c/new-85',status:'complete'};
   const item={...makeAgent('new-85','EX-085'),url:tab.url,config:{...makeAgent('new-85','EX-085').config,github:{...p.github,issue:'1'}}};
-  const existing=state().agents[0];
   const local={...state(),profiles:[],registrationExcluded:[],registrationErrors:{},pendingDiscovery:[]};
+  const existing=local.agents[0];
   const payload=projectCloudConfiguration({...local,profiles:[p],agents:[existing,item]},{inventory:true});
   const preview=prepareCloudRestore(payload,local,{inventory:true});
   assert.equal(preview.changes.optional.inventory.deferred.length,1);
