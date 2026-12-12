@@ -31,10 +31,23 @@ export function exportConfiguration(state) {
   return {format:FORMAT,version:VERSION,profiles:cleanProfiles(state.profiles),
     preferences:preferences(state)};
 }
+function validateInputProfile(p) {
+  requireObject(p,'profile');
+  const defaults=requireObject(p.defaults,'defaults'),g=requireObject(p.github,'GitHub settings'),map=requireObject(g.map,'status mapping');
+  for(const key of ['id','name','project','pattern','roleField','issueField'])if(typeof p[key]!=='string')throw Error('Invalid profile '+key);
+  for(const key of ['autoRegister','autoStart'])if(typeof p[key]!=='boolean')throw Error('Invalid profile '+key);
+  if(p.autoStart&&!p.autoRegister)throw Error('Auto-start requires auto-registration');
+  if(typeof defaults.prompt!=='string'||!defaults.prompt.trim()||typeof defaults.autoContinue!=='boolean')throw Error('Invalid profile defaults');
+  for(const [key,min] of [['interval',30],['delay',0],['maxCycles',0]])if(!Number.isSafeInteger(defaults[key])||defaults[key]<min)throw Error('Invalid '+key);
+  for(const key of ['repo','branch','path','collection','idField','statusField','dependencyField'])if(typeof g[key]!=='string')throw Error('Invalid GitHub '+key);
+  if(typeof g.autoResume!=='boolean'||g.enabled!==true)throw Error('Invalid GitHub settings');
+  for(const key of ['ready','wait','stop'])if(!Array.isArray(map[key])||map[key].some(v=>typeof v!=='string'))throw Error('Invalid status map '+key);
+  return p;
+}
 export function validateConfiguration(raw) {
   requireObject(raw,'configuration');
   if(raw.format!==FORMAT||raw.version!==VERSION) throw Error('Unsupported configuration format or version');
-  return {format:FORMAT,version:VERSION,profiles:cleanProfiles(raw.profiles),preferences:preferences(raw.preferences)};
+  return {format:FORMAT,version:VERSION,profiles:cleanProfiles(Array.isArray(raw.profiles)?raw.profiles.map(validateInputProfile):raw.profiles),preferences:preferences(raw.preferences)};
 }
 export function previewConfiguration(raw,state) {
   const incoming=validateConfiguration(raw);
@@ -42,7 +55,10 @@ export function previewConfiguration(raw,state) {
   const added=[],updated=[],unchanged=[];
   for(const p of incoming.profiles) {
     const current=existing.get(p.id);
-    (current ? (JSON.stringify(cleanProfile(current))===JSON.stringify(p)?unchanged:updated) : added).push({id:p.id,name:p.name});
+    if(!current){added.push({id:p.id,name:p.name,after:p});continue;}
+    const before=cleanProfile(current);
+    if(JSON.stringify(before)===JSON.stringify(p))unchanged.push({id:p.id,name:p.name});
+    else updated.push({id:p.id,name:p.name,before,after:p});
   }
   const changes={added,updated,unchanged,preferences:{before:preferences(state),after:incoming.preferences}};
   // A serial worker checks this snapshot before committing, preventing stale previews.
