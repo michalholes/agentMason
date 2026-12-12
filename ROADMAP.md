@@ -57,7 +57,7 @@ Evaluate independent read-only project monitoring through documented APIs. Platf
 
 ## 1.0.0 — Stable Release
 
-Complete documentation, regression and acceptance testing, licensing decision and public distribution review.
+Complete documentation, regression and acceptance testing, GPL-3.0-only license compliance (D-009) and public distribution review.
 
 ## Development principles
 
