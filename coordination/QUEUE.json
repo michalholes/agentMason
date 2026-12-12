@@ -189,6 +189,13 @@
           "source": "https://github.com/michalholes/agentMason/issues/18#issuecomment-7646523066",
           "npm": "PASS 103/103 native exact candidate",
           "live": "NOT RUN"
+        },
+        {
+          "type": "independent_qa",
+          "candidate": "f9b1afffa3617a154e858910f2926beefa5d7d74",
+          "source": "https://github.com/michalholes/agentMason/issues/18#issuecomment-7660805411",
+          "browser": "Original pending-discovery UI checks PASS on combined candidate",
+          "live": "NOT RUN"
         }
       ],
       "target": "0.3.14",
@@ -199,13 +206,13 @@
         "No product edits in the QA role."
       ],
       "output": "Independent evidence in Issue #18; explicit live status.",
-      "remaining": "Incremental reviews of AM-008 and AM-020 completed; original AM-018 live criteria and combined release browser regression outstanding. No repeat of completed checks.",
+      "remaining": "Original pending-discovery browser checks passed on combined AM-003 candidate. Supervised real Chrome observation and final combined release acceptance remain outstanding; no repetition of completed tests.",
       "review_assignment": {
         "package": "AM-003",
         "pr": 26,
         "candidate": "f9b1afffa3617a154e858910f2926beefa5d7d74",
-        "status": "pending",
-        "source": "https://github.com/michalholes/agentMason/issues/18#issuecomment-7660715148"
+        "status": "completed",
+        "source": "https://github.com/michalholes/agentMason/issues/18#issuecomment-7660805411"
       }
     },
     {
@@ -362,7 +369,7 @@
       "issue": 3,
       "role": "A03",
       "role_name": "Reliability and controls",
-      "status": "REVIEW",
+      "status": "INTEGRATED",
       "dependencies": [
         "AM-008"
       ],
@@ -393,6 +400,21 @@
           "head": "f9b1afffa3617a154e858910f2926beefa5d7d74",
           "source": "https://github.com/michalholes/agentMason/issues/3#issuecomment-7660558732",
           "browser": "Four synthetic scripts PASS reported"
+        },
+        {
+          "type": "independent_qa",
+          "head": "f9b1afffa3617a154e858910f2926beefa5d7d74",
+          "source": "https://github.com/michalholes/agentMason/issues/18#issuecomment-7660805411",
+          "native": "229/229 PASS",
+          "browser": "All four synthetic suites PASS; four additional checks PASS",
+          "acceptance": "offline PASS",
+          "live": "NOT RUN"
+        },
+        {
+          "type": "integration",
+          "head": "f9b1afffa3617a154e858910f2926beefa5d7d74",
+          "merge": "0c951d5b100b604b0a3255d51829d2c905f313de",
+          "source": "https://github.com/michalholes/agentMason/pull/26"
         }
       ],
       "target": "0.4.0",
@@ -425,23 +447,29 @@
         }
       ],
       "planning_note": "Owner-approved consolidation 2026-12-12. Existing issue ID is the execution lead; base and exact file ownership are confirmed on activation.",
-      "remaining": "Independent A02 exact-head review; live Chrome/GitHub and combined regression outstanding."
+      "remaining": "Live Chrome/GitHub behavior and combined release acceptance outstanding."
     },
     {
       "id": "AM-002",
       "issue": 2,
       "role": "A01",
       "role_name": "Dashboard and UX",
-      "status": "WAITING",
+      "status": "READY",
       "dependencies": [
         "AM-003"
       ],
-      "base": null,
-      "branch": null,
+      "base": "0c951d5b100b604b0a3255d51829d2c905f313de",
+      "branch": "am-002",
       "scope": "AM-002: Search, filters and sorting by title, package, role, project, status, activity and cycles. Preserve selection across refreshes.\nAM-006: Attention badge count distinguishing actionable problems from normal waits and reviews; clear on resolution.\nAM-010: Archive completed conversations preserving history/counters; explicit restoration without GitHub status changes or automatic work initiation.\nAM-015: Optional configurable sound alerts for actionable transitions; no repeats for unchanged states.",
       "pr": null,
       "head": null,
-      "evidence": [],
+      "evidence": [
+        {
+          "type": "coordinator_activation",
+          "base": "0c951d5b100b604b0a3255d51829d2c905f313de",
+          "source": "https://github.com/michalholes/agentMason/issues/2#issuecomment-7660857446"
+        }
+      ],
       "target": "0.4.0",
       "ownership": [
         "dashboard UI",
