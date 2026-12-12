@@ -179,3 +179,39 @@ test('worker persists GitHub backoff and manual checks cannot bypass the deadlin
   assert.ok((await rpc('list')).githubHealth.backoffUntil>Date.now());
  }finally{globalThis.fetch=fetcher;delete store.githubHealth;delete store.watchdog.githubHealth;}
 });
+
+test('archive preserves completed conversation data and explicit restore leaves it stopped',async()=>{
+ const a=fixtureAgent(950,{status:'DONE',mode:'stopped',reason:'GH_STOP'});
+ const before=copy(stateOf(a)),previous=submitted.filter(i=>i===950).length;
+ await rpc('archive',{id:a.id});
+ assert.ok(Number.isFinite(stateOf(a).archivedAt));
+ assert.equal(stateOf(a).cycles,before.cycles);
+ assert.equal(stateOf(a).lastSent,before.lastSent);
+ assert.equal(stateOf(a).key,before.key);
+ assert.deepEqual(stateOf(a).config,before.config);
+ assert.deepEqual(stateOf(a).githubState,before.githubState);
+ await assert.rejects(rpc('action',{id:a.id,action:'start'}),/Restore archived/);
+ mark(a,'ACTIVE');await rpc('check');
+ assert.equal(stateOf(a).mode,'stopped');
+ const previousAgents=copy(store.watchdog.agents);
+ try{
+   store.watchdog.agents=[stateOf(a)];
+   await rpc('all',{action:'start'});
+   assert.equal(stateOf(a).mode,'stopped');
+ }finally{store.watchdog.agents=previousAgents;}
+ await rpc('restore',{id:a.id});
+ assert.equal(stateOf(a).archivedAt,undefined);
+ assert.equal(stateOf(a).reason,'USER');
+ assert.equal(stateOf(a).cycles,before.cycles);
+ await rpc('check');
+ assert.equal(stateOf(a).mode,'stopped');
+ assert.equal(submitted.filter(i=>i===950).length,previous);
+ assert.ok(store.watchdog.history.some(h=>h.packageId===a.config.packageId&&h.event==='ARCHIVED'));
+ assert.ok(store.watchdog.history.some(h=>h.packageId===a.config.packageId&&h.event==='RESTORED'));
+});
+test('archive does not stop or change an active conversation',async()=>{
+ const a=fixtureAgent(951,{status:'WAITING'});
+ const before=copy(stateOf(a));
+ await assert.rejects(rpc('archive',{id:a.id}),/Only stopped/);
+ assert.deepEqual(stateOf(a),before);
+});
