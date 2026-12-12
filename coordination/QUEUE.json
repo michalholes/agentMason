@@ -183,7 +183,7 @@
       ],
       "base": null,
       "branch": null,
-      "scope": "AM-008: Versioned local configuration export/import excluding credentials and conversation content; validate and preview.\nAM-011: Validated graphical profile editor retaining JSON editing and existing compatibility.\nAM-013: Optional version availability check with public release link; no automatic installation or execution.",
+      "scope": "AM-008: Versioned local configuration export/import excluding credentials and conversation content; validate and preview.\nAM-011: Validated graphical profile editor retaining JSON editing and existing compatibility.\nAM-013: Optional version availability check with public release link; no automatic installation or execution.\nAM-019: Optional user-controlled Google Drive configuration backup/sync and restore; cloud architecture and any permission or credential handling require explicit owner approval before implementation. Preserve credential-free local export and offline operation.",
       "pr": null,
       "head": null,
       "evidence": [],
@@ -195,11 +195,12 @@
       ],
       "acceptance": [
         "Meet every linked original issue scope and acceptance criterion; report evidence per requirement.",
-        "Run targeted and relevant local regression tests; preserve existing product boundaries, locales, themes and compatibility; no CI."
+        "Run targeted and relevant local regression tests; preserve existing product boundaries, locales, themes and compatibility; no CI.",
+        "Submit cloud authorization, storage, encryption/recovery, credential handling, conflict and cost design for owner approval before cloud implementation; verify approved cloud behavior and local/offline compatibility separately."
       ],
       "output": "One coherent feature branch and PR, exact head and evidence per original issue; note outstanding criteria.",
       "priority": "High",
-      "planning_note": "Owner-approved consolidation 2026-12-12. Existing issue ID is the execution lead; base and exact file ownership are confirmed on activation.",
+      "planning_note": "Owner combined local and cloud portability into target 0.4.0 on 2026-12-12. Preserve one execution lead; cloud implementation gate is separate architecture/permission approval.",
       "requirements": [
         {
           "id": "AM-008",
@@ -215,6 +216,11 @@
           "id": "AM-013",
           "issue": 13,
           "scope": "Optional version availability check with public release link; no automatic installation or execution."
+        },
+        {
+          "id": "AM-019",
+          "issue": 22,
+          "scope": "Optional user-controlled Google Drive configuration backup/sync and restore; cloud architecture and any permission or credential handling require explicit owner approval before implementation. Preserve credential-free local export and offline operation."
         }
       ]
     },
@@ -657,6 +663,25 @@
       "kind": "requirement",
       "parent": "AM-007",
       "planning_note": "Tracked requirement, not an independently activatable work package. Delivered and accepted under AM-007."
+    },
+    {
+      "id": "AM-019",
+      "issue": 22,
+      "role": "A05",
+      "role_name": "Portability and configuration",
+      "status": "WAITING",
+      "dependencies": [],
+      "base": null,
+      "branch": null,
+      "scope": "Optional user-controlled Google Drive configuration backup/sync and restore; cloud architecture and any permission or credential handling require explicit owner approval before implementation. Preserve credential-free local export and offline operation.",
+      "pr": null,
+      "head": null,
+      "evidence": [],
+      "target": "0.4.0",
+      "ownership": [],
+      "kind": "requirement",
+      "parent": "AM-008",
+      "planning_note": "Owner approved release planning only; architecture/permissions pending approval."
     }
   ],
   "coordination_note": "Only packages are executable. Requirements are preserved from the original backlog and tracked through their parent; never activate them separately. A06 reconciles requirement-specific acceptance and closure after parent evidence. Existing IDs and issue numbers retained."
