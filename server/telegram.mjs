@@ -1,0 +1,48 @@
+import {handleOwnerUpdate} from './transport.mjs';
+
+export function createTelegramClient(token,{fetchImpl=globalThis.fetch}={}){
+  if(typeof token!=='string'||!/^\d+:[A-Za-z0-9_-]+$/.test(token))throw new Error('Telegram bot token required');
+  async function call(method,body){
+    let response,result;
+    try{
+      response=await fetchImpl('https://api.telegram.org/bot'+token+'/'+method,{
+        method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),
+        redirect:'error',signal:AbortSignal.timeout(35000)
+      });
+      result=await response.json();
+    }catch{throw new Error('Telegram transport unavailable');}
+    if(!response.ok||result?.ok!==true)throw new Error('Telegram API request failed');
+    return result.result;
+  }
+  return {
+    getUpdates(offset){return call('getUpdates',{offset,timeout:20,allowed_updates:['message']});},
+    sendReply(chatId,text){return call('sendMessage',{chat_id:chatId,text});}
+  };
+}
+
+function summarize(outcome){
+  if(outcome.status!=='completed')return 'AgentMason: '+outcome.status;
+  if(outcome.agents)return ['AgentMason inventory',...outcome.agents.map(a=>a.key+': '+a.report.status+' | GitHub: '+(a.githubStatus??'unavailable'))].join('\n').slice(0,4000);
+  if(outcome.decisions)return ['AgentMason decision requests',...outcome.decisions.map(a=>a.report.project+'/'+a.report.packageId+'/'+a.report.role)].join('\n').slice(0,4000);
+  return 'AgentMason: completed';
+}
+
+// Only authorized human commands are processed. Incoming messages cannot become status reports.
+export async function pollOnce(client,store,config,adapters){
+  const offset=store.snapshot().telegramOffset??0;
+  const updates=await client.getUpdates(offset);
+  if(!Array.isArray(updates))throw new Error('Invalid Telegram update list');
+  for(const update of [...updates].sort((a,b)=>a.update_id-b.update_id)){
+    if(!Number.isSafeInteger(update?.update_id)||update.update_id<offset)continue;
+    const outcome=await handleOwnerUpdate(store,update,config,adapters);
+    if(!['ignored','duplicate'].includes(outcome.status)){
+      try{await client.sendReply(config.owner.chatId,summarize(outcome));}
+      catch{await store.transact(state=>{
+        const key='telegram:'+update.update_id;
+        if(state.commands[key])state.commands[key].replyStatus='failed';
+        return state;
+      });}
+    }
+    await store.transact(state=>({...state,telegramOffset:Math.max(state.telegramOffset??0,update.update_id+1)}));
+  }
+}
