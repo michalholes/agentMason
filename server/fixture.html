@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><title>AgentMason synthetic fixture</title>
+<h1>Fictional conversation directory</h1>
+<label for="query">Package search</label><input id="query" type="search">
+<ul id="results"></ul><p id="selected" role="status">No selection</p>
+<script>
+const entries=[
+  {id:'fixture-one',title:'Example EX-001 planning'},
+  {id:'fixture-two',title:'Example EX-002 review'},
+  {id:'fixture-three',title:'Example EX-002 duplicate'}
+];
+const query=document.querySelector('#query');
+const results=document.querySelector('#results');
+query.addEventListener('input',()=>{
+  results.replaceChildren();
+  for(const entry of entries.filter(e=>query.value && e.title.toLowerCase().includes(query.value.toLowerCase()))){
+    const button=document.createElement('button');
+    button.textContent=entry.title;
+    button.dataset.stableId=entry.id;
+    button.addEventListener('click',()=>{
+      document.querySelector('#selected').textContent=entry.title;
+      document.querySelector('#selected').dataset.stableId=entry.id;
+    });
+    const li=document.createElement('li');li.append(button);results.append(li);
+  }
+});
+</script></html>
