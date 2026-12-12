@@ -14,14 +14,18 @@ async function json(response){
   return response.json();
 }
 function encryptedDriveFiles(authorizedFetch,KIND,namePrefix){
-  async function list(){
-    const items=[];let pageToken;
+  async function list(includeVersion=false){
+    const items=[],seenPages=new Set();let pageToken;
+    const listedFields=includeVersion?fields+',version':fields;
     do{
-      const query=new URLSearchParams({spaces:'appDataFolder',q:"trashed = false and appProperties has { key='kind' and value='"+KIND+"' }",fields:'nextPageToken,incompleteSearch,files('+fields+')',pageSize:'100',orderBy:'createdTime desc'});
-      if(pageToken)query.set('pageToken',pageToken);
+      const query=new URLSearchParams({spaces:'appDataFolder',q:"trashed = false and appProperties has { key='kind' and value='"+KIND+"' }",fields:'nextPageToken,incompleteSearch,files('+listedFields+')',pageSize:'100',orderBy:'createdTime desc'});
+      if(pageToken){
+        if(seenPages.has(pageToken))throw Error('Repeated Drive backup page token');
+        seenPages.add(pageToken);query.set('pageToken',pageToken);
+      }
       const data=await json(await authorizedFetch(API+'?'+query,{method:'GET'}));
       if(data.incompleteSearch===true||!Array.isArray(data.files))throw Error('Incomplete Drive backup listing');
-      items.push(...(data.files||[]).filter(f=>f.appProperties?.kind===KIND&&typeof f.id==='string').map(f=>({id:f.id,name:f.name,createdTime:f.createdTime})));
+      items.push(...(data.files||[]).filter(f=>f.appProperties?.kind===KIND&&typeof f.id==='string').map(f=>({id:f.id,name:f.name,createdTime:f.createdTime,...(includeVersion?{version:f.version}: {})})));
       pageToken=data.nextPageToken;
     }while(pageToken);
     return items;
@@ -40,9 +44,26 @@ function encryptedDriveFiles(authorizedFetch,KIND,namePrefix){
     if(!(await list()).some(f=>f.id===id))throw Error('Backup not found in application storage');
     return readListed(id);
   }
-  async function readAll(){
-    const entries=await list(),out=[];
-    for(const entry of entries)out.push(await readListed(entry.id));
+  async function readAll({cache}={}){
+    // Re-list every time to detect additions, removals and changed versions.
+    // The caller supplies a cache scoped to one synchronization execution.
+    // Without a reliable Drive version, always download again.
+    const entries=await list(true),out=[];
+    for(const entry of entries){
+      const version=typeof entry.version==='string'&&/^[0-9]+$/.test(entry.version)?entry.version:null;
+      const previous=version!==null?cache?.get(entry.id):null;
+      if(previous&&previous.version===version){out.push(structuredClone(previous.envelope));continue;}
+      const envelope=await readListed(entry.id);
+      if(cache){
+        if(version!==null)cache.set(entry.id,{version,envelope:structuredClone(envelope)});
+        else cache.delete(entry.id);
+      }
+      out.push(envelope);
+    }
+    if(cache){
+      const present=new Set(entries.map(entry=>entry.id));
+      for(const id of cache.keys())if(!present.has(id))cache.delete(id);
+    }
     return out;
   }
   return {list,exportBackup,importBackup,readAll};
@@ -58,7 +79,7 @@ export function manualDriveBackups(authorizedFetch){
 export function driveSyncJournal(authorizedFetch){
   const files=encryptedDriveFiles(authorizedFetch,SYNC_KIND,'AgentMason sync revision');
   return {
-    readJournal:()=>files.readAll(),
+    readJournal:options=>files.readAll(options),
     appendRevision:envelope=>files.exportBackup(envelope)
   };
 }
