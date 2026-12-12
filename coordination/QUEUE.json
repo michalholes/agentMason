@@ -9,7 +9,7 @@
       "issue": 1,
       "role": "A01",
       "role_name": "Dashboard development",
-      "status": "REVIEW",
+      "status": "INTEGRATED",
       "dependencies": [],
       "base": "7c126834cae1da9e9a5b4d7e0fd1cb25ee38676b",
       "branch": "am-001",
@@ -42,6 +42,28 @@
           "isolated_chromium": "PASS 7/7",
           "full_regression": "NOT RUN",
           "live": "NOT RUN"
+        },
+        {
+          "type": "independent_qa",
+          "candidate": "a527bc33217ec1e9cc1d9a9c2a29175d6a76d861",
+          "source": "https://github.com/michalholes/agentMason/issues/1#issuecomment-7646201967",
+          "static": "PASS",
+          "chromium_fixture": "PASS 10/10",
+          "synthetic": "PASS 12/12"
+        },
+        {
+          "type": "independent_qa",
+          "candidate": "a527bc33217ec1e9cc1d9a9c2a29175d6a76d861",
+          "source": "https://github.com/michalholes/agentMason/issues/1#issuecomment-7646522661",
+          "npm": "PASS 103/103 native, exact input blobs verified",
+          "full_dashboard_browser": "NOT RUN",
+          "live": "NOT RUN"
+        },
+        {
+          "type": "integration",
+          "pr": 20,
+          "head": "a527bc33217ec1e9cc1d9a9c2a29175d6a76d861",
+          "merge_commit": "49fff27fe627c56008b4e92c3edcf15e1644ddb4"
         }
       ],
       "target": "0.4.0",
@@ -57,7 +79,7 @@
         "Preserve permissions, continuation protocol, compatibility and both languages/themes; no CI."
       ],
       "output": "Feature branch, PR and issue handoff with exact SHA, changed files, test results and outstanding criteria.",
-      "remaining": "Independent A02 review of selector-only change and exact candidate regression where feasible. Preserve prior evidence as predecessor-only; live acceptance outstanding.",
+      "remaining": "Full dashboard browser regression on combined candidate and supervised live acceptance pending release QA; no claim of live acceptance.",
       "planning_note": "Owner instructed ChatGPT-first execution; existing A01 agent resumes the repair, not paid local agent."
     },
     {
@@ -118,7 +140,7 @@
       "issue": 18,
       "role": "A02",
       "role_name": "Independent QA",
-      "status": "READY",
+      "status": "PARTIAL",
       "dependencies": [],
       "base": "7c126834cae1da9e9a5b4d7e0fd1cb25ee38676b",
       "branch": null,
@@ -160,6 +182,13 @@
           "source": "https://github.com/michalholes/agentMason/issues/18#issuecomment-7645913277",
           "browser": "FAIL supplied dashboard locator; scoped temporary rerun PASS; smoke/probe/signal PASS",
           "live": "NOT RUN"
+        },
+        {
+          "type": "independent_qa",
+          "candidate": "a527bc33217ec1e9cc1d9a9c2a29175d6a76d861",
+          "source": "https://github.com/michalholes/agentMason/issues/18#issuecomment-7646523066",
+          "npm": "PASS 103/103 native exact candidate",
+          "live": "NOT RUN"
         }
       ],
       "target": "0.3.14",
@@ -170,28 +199,34 @@
         "No product edits in the QA role."
       ],
       "output": "Independent evidence in Issue #18; explicit live status.",
-      "remaining": "Resume existing A02 claim. Review AM-001 selector-only repair independently at a527bc33217ec1e9cc1d9a9c2a29175d6a76d861 against predecessor and available test evidence; run feasible exact-candidate synthetic checks. Report in #1 and #18. Do not edit product or tests. Live verification remains outstanding; identify only irreducible local checks."
+      "remaining": "Independent native baseline and repaired dashboard candidate evidence recorded. Full committed dashboard browser regression and supervised manual live observation outstanding; coordinate with AM-017 release evidence without repeating completed checks."
     },
     {
       "id": "AM-008",
       "issue": 8,
       "role": "A05",
       "role_name": "Portability and configuration",
-      "status": "WAITING",
+      "status": "READY",
       "dependencies": [
         "AM-001"
       ],
-      "base": null,
-      "branch": null,
+      "base": "49fff27fe627c56008b4e92c3edcf15e1644ddb4",
+      "branch": "am-008",
       "scope": "AM-008: Versioned local configuration export/import excluding credentials and conversation content; validate and preview.\nAM-011: Validated graphical profile editor retaining JSON editing and existing compatibility.\nAM-013: Optional version availability check with public release link; no automatic installation or execution.\nAM-019: Optional encrypted Google Drive configuration sync and restore under D-008; developer-managed OAuth, explicit consent, minimal app-specific storage, user-controlled optional data, local/offline compatibility. Validate technical prerequisites and migration before live release.",
       "pr": null,
       "head": null,
       "evidence": [],
       "target": "0.4.0",
       "ownership": [
-        "dashboard configuration UI",
-        "profile/configuration modules",
-        "new portability tests"
+        "dashboard.html",
+        "dashboard.js",
+        "dashboard.css",
+        "profiles.js",
+        "worker.js (configuration persistence and approved portability interface only)",
+        "manifest.json (approved feature permissions only; no unrelated changes)",
+        "new dedicated portability, cloud configuration and version-check modules",
+        "new portability tests and targeted existing UI/configuration regression tests",
+        "README.md (portability documentation)"
       ],
       "acceptance": [
         "Meet every linked original issue scope and acceptance criterion; report evidence per requirement.",
@@ -200,7 +235,7 @@
       ],
       "output": "One coherent feature branch and PR, exact head and evidence per original issue; note outstanding criteria.",
       "priority": "High",
-      "planning_note": "D-008 approved by owner. AM-008 remains WAITING on AM-001; architecture approval no longer outstanding. Technical OAuth/distribution and migration validation remain required.",
+      "planning_note": "D-008 approved. AM-001 integrated; exact base is its merge commit. Implement local configuration portability, graphical profile editor, version notification and approved optional cloud portability. Do not invent OAuth registration or live service evidence. Document concrete prerequisites and any remaining owner-only actions; no product version bump without A06 coordination.",
       "requirements": [
         {
           "id": "AM-008",
