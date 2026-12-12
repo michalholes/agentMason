@@ -148,3 +148,38 @@ test('HTTP 403 and ambiguous network write errors are not automatically replayed
   assert.equal(s.removed.length,0);
   assert.equal(s.calls.filter(c=>c.auth).length,1);
 });
+
+test('explicit 401 during an upload retries the same body exactly once after account validation',async()=>{
+  const s=renewalFixture(),candidate=await s.account.begin();
+  s.account.confirm(candidate.id);s.setMode('expired');
+  const url='https://www.googleapis.com/upload/drive/v3/files';
+  assert.equal((await s.account.authorizedFetch(url,{method:'POST',body:'synthetic-encrypted-envelope'})).status,200);
+  assert.deepEqual(dataRequests(s).map(c=>[c.method,c.body,c.token]),[
+    ['POST','synthetic-encrypted-envelope','Bearer synthetic-1'],
+    ['POST','synthetic-encrypted-envelope','Bearer synthetic-2']
+  ]);
+});
+test('disconnect during renewal cannot restore authorization or retry a data request',async()=>{
+  let beginRenewal,finishRenewal,issued=0,dataCalls=0;
+  const started=new Promise(resolve=>{beginRenewal=resolve;});
+  const waiting=new Promise(resolve=>{finishRenewal=resolve;});
+  const identity={
+    getAuthToken:async()=>{
+      const index=++issued;
+      if(index===2){beginRenewal();await waiting;}
+      return {token:'synthetic-'+index,grantedScopes:[DRIVE_SCOPE]};
+    },
+    removeCachedAuthToken:async()=>{}
+  };
+  const fetcher=async url=>{
+    if(new URL(url).pathname.endsWith('/about'))return {ok:true,status:200,json:async()=>({user:{permissionId:'fictional',emailAddress:'test@example.invalid'}})};
+    dataCalls++;return {ok:false,status:401};
+  };
+  const account=createDriveAccount({identity,manifest:{oauth2:{client_id:'fictional-client',scopes:[DRIVE_SCOPE]},permissions:['identity'],optional_host_permissions:[DRIVE_ORIGIN]},permissions:{contains:async()=>true},fetcher});
+  const candidate=await account.begin();account.confirm(candidate.id);
+  const outcome=assert.rejects(account.authorizedFetch(listUrl),/expired; reconnect/);
+  await started;await account.disconnect();finishRenewal();
+  await outcome;
+  assert.equal(account.status().account,null);
+  assert.equal(dataCalls,1);
+});
