@@ -129,11 +129,11 @@ test('worker exposes pending discovery without creating an agent or submitting a
 });
 
 test('global automation off persists without modifying profiles or preventing manual monitoring',async()=>{
- const p=profile({...PROFILE_TEMPLATE,id:'global-off-profile',project:'global-off-project',autoRegister:true,autoStart:true,github:{...PROFILE_TEMPLATE.github,repo:'fixture/auto'}});
+ const p=profile({...PROFILE_TEMPLATE,id:'global-off-profile',project:'g-p-globaloff',autoRegister:true,autoStart:true,github:{...PROFILE_TEMPLATE.github,repo:'fixture/auto'}});
  await rpc('profileSave',{profile:p});
  const active=fixtureAgent(900,{status:'ACTIVE',marker:'off-marker'});
  const stopped=fixtureAgent(901,{status:'ACTIVE',mode:'stopped',reason:'GH_STOP'});
- const t={id:902,title:'Prevezmi EX-085',url:'https://chatgpt.com/g/global-off-project/c/global-off-new',status:'complete'};
+ const t={id:902,title:'Prevezmi EX-085',url:'https://chatgpt.com/g/g-p-globaloff/c/global-off-new',status:'complete'};
  tabs.push(t);probes.set(t.id,{kind:'idle'});
  const before=submitted.length;
  await rpc('settings',{automationEnabled:false});
