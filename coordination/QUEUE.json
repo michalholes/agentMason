@@ -208,11 +208,11 @@
       "output": "Independent evidence in Issue #18; explicit live status.",
       "remaining": "Original pending-discovery browser checks passed on combined AM-003 candidate. Supervised real Chrome observation and final combined release acceptance remain outstanding; no repetition of completed tests.",
       "review_assignment": {
-        "package": "AM-003",
-        "pr": 26,
-        "candidate": "f9b1afffa3617a154e858910f2926beefa5d7d74",
-        "status": "completed",
-        "source": "https://github.com/michalholes/agentMason/issues/18#issuecomment-7660805411"
+        "package": "AM-002",
+        "pr": 27,
+        "candidate": "36fafceba2bd1ee36d2a0657dc4cb4d3940df00e",
+        "status": "pending",
+        "source": "https://github.com/michalholes/agentMason/issues/18#issuecomment-7661173854"
       }
     },
     {
@@ -454,20 +454,32 @@
       "issue": 2,
       "role": "A01",
       "role_name": "Dashboard and UX",
-      "status": "READY",
+      "status": "REVIEW",
       "dependencies": [
         "AM-003"
       ],
       "base": "0c951d5b100b604b0a3255d51829d2c905f313de",
       "branch": "am-002",
       "scope": "AM-002: Search, filters and sorting by title, package, role, project, status, activity and cycles. Preserve selection across refreshes.\nAM-006: Attention badge count distinguishing actionable problems from normal waits and reviews; clear on resolution.\nAM-010: Archive completed conversations preserving history/counters; explicit restoration without GitHub status changes or automatic work initiation.\nAM-015: Optional configurable sound alerts for actionable transitions; no repeats for unchanged states.",
-      "pr": null,
-      "head": null,
+      "pr": 27,
+      "head": "36fafceba2bd1ee36d2a0657dc4cb4d3940df00e",
       "evidence": [
         {
           "type": "coordinator_activation",
           "base": "0c951d5b100b604b0a3255d51829d2c905f313de",
           "source": "https://github.com/michalholes/agentMason/issues/2#issuecomment-7660857446"
+        },
+        {
+          "type": "claim",
+          "source": "https://github.com/michalholes/agentMason/issues/2#issuecomment-7660876770"
+        },
+        {
+          "type": "developer_handoff",
+          "head": "36fafceba2bd1ee36d2a0657dc4cb4d3940df00e",
+          "source": "https://github.com/michalholes/agentMason/issues/2#issuecomment-7661154541",
+          "native": "242/242 PASS reported",
+          "browser": "Four synthetic scripts PASS reported",
+          "live": "NOT RUN"
         }
       ],
       "target": "0.4.0",
@@ -504,7 +516,8 @@
           "scope": "Optional configurable sound alerts for actionable transitions; no repeats for unchanged states."
         }
       ],
-      "planning_note": "Owner-approved consolidation 2026-12-12. Existing issue ID is the execution lead; base and exact file ownership are confirmed on activation."
+      "planning_note": "Owner-approved consolidation 2026-12-12. Existing issue ID is the execution lead; base and exact file ownership are confirmed on activation.",
+      "remaining": "Independent A02 exact-head review; live browser and audible playback acceptance outstanding."
     },
     {
       "id": "AM-017",
