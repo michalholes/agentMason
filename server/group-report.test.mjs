@@ -69,3 +69,30 @@ test('report summary and next step remain inert data',()=>{
   const state=applyReport(initialState(),report,'2026-01-01T00:00:00Z').state;
   assert.deepEqual(state.commands,{});
 });
+
+test('group reports reject whitespace-only summaries in both wire formats',()=>{
+  for(const whitespace of ['',' ','  ','\t',' \t ','\u00a0','\u2003']){
+    for(const text of [
+      body.replace('Summary: Synthetic report','Summary: '+whitespace),
+      body.replace('Summary: Synthetic report','Zhrnutie: '+whitespace),
+      body.replace('Summary: Synthetic report',whitespace),
+      versionedBody.replace('Summary: Synthetic report','Summary: '+whitespace)
+    ])assert.equal(parse(fixture({text})),null,JSON.stringify(text));
+  }
+});
+test('nonempty labelled summaries retain original text for event deduplication',()=>{
+  for(const text of [
+    body.replace('Summary: Synthetic report','Summary:  Synthetic report  '),
+    body.replace('Summary: Synthetic report','Zhrnutie:  Synthetic report  '),
+    versionedBody.replace('Summary: Synthetic report','Summary:  Synthetic report  ')
+  ])assert.equal(parse(fixture({text})).summary,' Synthetic report  ');
+});
+test('group reports reject whitespace-only next steps',()=>{
+  for(const whitespace of ['',' ','\t','\u00a0']){
+    for(const text of [
+      body.replace('Next step: Review','Next step: '+whitespace),
+      observedLegacyBody.replace('Next: Review','Next: '+whitespace),
+      versionedBody.replace('Next step: Review','Next step: '+whitespace)
+    ])assert.equal(parse(fixture({text})),null);
+  }
+});
