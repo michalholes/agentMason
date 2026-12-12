@@ -201,12 +201,12 @@
       "output": "Independent evidence in Issue #18; explicit live status.",
       "remaining": "Independent native baseline and repaired dashboard candidate evidence recorded. Full committed dashboard browser regression and supervised manual live observation outstanding; coordinate with AM-017 release evidence without repeating completed checks. A06 assigned incremental independent review of AM-008 PR #25 at 779c7286b08d7033b8f93d13abaa2f4e6928e987; see #18 comment 7659666717. Original AM-018 scope retained.",
       "review_assignment": {
-        "package": "AM-020",
-        "pr": 24,
-        "candidate": "f9bb2a01132b0f2a1628ff6472dbd25c15489c95",
-        "source": "https://github.com/michalholes/agentMason/issues/18#issuecomment-7659905438",
+        "package": "AM-008",
+        "pr": 25,
+        "candidate": "ae8e6e0e0f4d4b55c11c25fbf956a8ea9c355b6a",
+        "source": "https://github.com/michalholes/agentMason/issues/18#issuecomment-7660022121",
         "status": "pending",
-        "subsequent": "Retest AM-008 two findings on repaired candidate"
+        "subsequent": "Retest AM-020 persisted-state repair when available."
       }
     },
     {
@@ -214,7 +214,7 @@
       "issue": 8,
       "role": "A05",
       "role_name": "Portability and configuration",
-      "status": "ACTIVE",
+      "status": "REVIEW",
       "dependencies": [
         "AM-001"
       ],
@@ -222,7 +222,7 @@
       "branch": "am-008",
       "scope": "AM-008: Versioned local configuration export/import with two modes: standard credential-free export and optional password-encrypted backup including the user's own read-only GitHub token. Validate and preview imports; no session data or conversation contents. Reuse the approved authenticated encryption design from D-008.\nAM-011: Validated graphical profile editor with case-insensitive user-defined work-package prefixes, retaining advanced JSON and existing regex/profile compatibility. Locally surface unknown unambiguous work-package prefixes as informational configuration suggestions; user can open a prefilled profile form, enter project name, GitHub repository, coordination path and existing required fields, validate and explicitly save or dismiss. No automatic activation, registration or GitHub request for unknown prefixes. User-defined prefixes must support variable-length letter sequences, including more than two letters, with no arbitrary two-letter limit. Test short and longer prefixes (for example A, AM, ABC, PROJECT), case-insensitive matching and overlapping prefixes without misclassification.\nAM-013: Optional version availability check with public release link; no automatic installation or execution.\nAM-019: Optional encrypted Google Drive configuration sync and restore under D-008; developer-managed OAuth, explicit consent, minimal app-specific storage, user-controlled optional data, local/offline compatibility. Validate technical prerequisites and migration before live release. Manual encrypted backup export to and import from the user's Google Drive app-specific storage must work independently of automatic synchronization; explicit user actions, preview before restore, and no silent replacement of existing configuration.",
       "pr": 25,
-      "head": "779c7286b08d7033b8f93d13abaa2f4e6928e987",
+      "head": "ae8e6e0e0f4d4b55c11c25fbf956a8ea9c355b6a",
       "evidence": [
         {
           "type": "claim",
@@ -283,6 +283,14 @@
           "fixture": "PASS 17/17",
           "acceptance": "FAIL: stale restore preview and duplicate conversation count",
           "live": "NOT RUN"
+        },
+        {
+          "type": "developer_repair",
+          "head": "ae8e6e0e0f4d4b55c11c25fbf956a8ea9c355b6a",
+          "source": "https://github.com/michalholes/agentMason/issues/8#issuecomment-7659997536",
+          "native": "215/215 PASS reported",
+          "targeted": "22/22 PASS reported",
+          "live": "NOT RUN"
         }
       ],
       "target": "0.4.0",
@@ -333,7 +341,7 @@
           "scope": "Optional encrypted Google Drive configuration sync and restore under D-008; developer-managed OAuth, explicit consent, minimal app-specific storage, user-controlled optional data, local/offline compatibility. Validate technical prerequisites and migration before live release. Manual encrypted backup export to and import from the user's Google Drive app-specific storage must work independently of automatic synchronization; explicit user actions, preview before restore, and no silent replacement of existing configuration."
         }
       ],
-      "remaining": "A05 repair two independent findings; A02 retest exact repaired head; live Drive outstanding."
+      "remaining": "Independent A02 retest of both repaired findings; supervised Drive acceptance and distribution outstanding."
     },
     {
       "id": "AM-003",
@@ -529,7 +537,7 @@
       "issue": 23,
       "role": "A08",
       "role_name": "Remote agent management",
-      "status": "PARTIAL",
+      "status": "ACTIVE",
       "dependencies": [],
       "base": "918f1a39d42720fd4a2b19665d81c113e1069dca",
       "branch": "am-020",
@@ -580,6 +588,15 @@
           "type": "coordinator_inspection",
           "head": "f9bb2a01132b0f2a1628ff6472dbd25c15489c95",
           "comparison": "README-only after reported test head"
+        },
+        {
+          "type": "independent_qa",
+          "head": "f9bb2a01132b0f2a1628ff6472dbd25c15489c95",
+          "source": "https://github.com/michalholes/agentMason/pull/24#issuecomment-7659963369",
+          "native": "28/28 server and 104/104 extension PASS",
+          "acceptance": "FAIL nested persisted state validation",
+          "browser": "BLOCKED",
+          "live": "NOT RUN"
         }
       ],
       "target": "0.4.0",
@@ -597,7 +614,7 @@
       "output": "One feature branch and PR, exact head, local test evidence, unverified live criteria and deployment prerequisites.",
       "priority": "High",
       "planning_note": "Owner approved immediate parallel start. No shared extension edits; no deployment or live acceptance claimed. Owner approved container-local VNC desktop for manual access; see issue comment 7652396572. Telegram producer path remains unresolved.",
-      "remaining": "Independent offline review assigned to A02; live Telegram delivery and actual report format unverified, unattended continuation unsupported/unverified; no deployment of current head established."
+      "remaining": "A08 repair persisted-state validation; A02 exact-head retest. Live Telegram and supported browser compatibility remain outstanding."
     }
   ],
   "requirements": [
