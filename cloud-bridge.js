@@ -29,7 +29,7 @@ export function createCloudBridge({account,readState,commitState,createSyncAdapt
           const adapter=createSyncAdapter(accountId,selection);
           syncSession={accountId,selectionKey,runner:createCloudSyncRunner({accountId,...driveSyncJournal(account.authorizedFetch),...adapter})};
         }
-        return syncSession.runner.run({enabled:true,password:m.password,initialChoice:m.initialChoice,choices:m.choices,ticket:m.ticket});
+        return syncSession.runner.run({enabled:true,password:m.password,initialChoice:m.initialChoice,choices:m.choices,forkChoices:m.forkChoices,ticket:m.ticket});
   }
   const automatic=createAutomaticSync({run:runSync,enqueue});
   async function handle(m){
