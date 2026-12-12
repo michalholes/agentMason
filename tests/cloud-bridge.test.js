@@ -1,6 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createCloudBridge} from '../cloud-bridge.js';
+import {createLocalSyncAdapter,applyResolvedSyncState} from '../cloud-local-transaction.js';
+import {projectCloudConfiguration} from '../cloud-configuration.js';
+import {prepareCloudRestore} from '../cloud-restore.js';
 import {createDriveAccount,DRIVE_SCOPE,DRIVE_ORIGIN} from '../drive-account.js';
 
 function setup(){
@@ -22,8 +25,12 @@ function setup(){
       return response({files:own.map(f=>f.metadata)});
     }
   });
-  const bridge=createCloudBridge({account,readState:async()=>state,commitState:async(expected,next)=>{assert.equal(expected,state);state=next;writes++;}});
-  return {call:(type,rest={})=>bridge.dispatch({type,...rest}),get state(){return state;},get writes(){return writes;},change:patch=>{state={...state,...patch};},switchPerson:p=>{person=p;}};
+  const bridge=createCloudBridge({account,readState:async()=>state,commitState:async(expected,next)=>{assert.equal(expected,state);state=next;writes++;},
+    createSyncAdapter:(accountId,selection)=>createLocalSyncAdapter({accountId,
+      project:state=>projectCloudConfiguration(state,selection),
+      applyPayload:(state,payload)=>applyResolvedSyncState({state,payload,prepareRestore:prepareCloudRestore}),
+      transaction:fn=>fn(state,async next=>{state=next;writes++;})})});
+  return {call:(type,rest={})=>bridge.dispatch({type,...rest}),get state(){return state;},get writes(){return writes;},change:patch=>{state={...state,...patch};},switchPerson:p=>{person=p;},settingsChanged:()=>bridge.settingsChanged(),fileCount:()=>[...files.values()].flat().length};
 }
 test('manual cloud worker bridge confirms account and requires preview before commit',async()=>{
   const s=setup();
@@ -54,4 +61,32 @@ test('account switch cancels the earlier restore and does not access the old acc
   await assert.rejects(s.call('cloudApply',{previewId:p.previewId}),/expired/);
   await assert.rejects(s.call('cloudPreview',{backupId:id,password:'password'}),/not found/);
   assert.equal(s.writes,0);
+});
+
+test('automatic configuration sync is opt-in and uses the confirmed account session',async()=>{
+  const s=setup();
+  const a=await s.call('cloudBegin');
+  await s.call('cloudConfirm',{accountId:a.id});
+  s.settingsChanged();
+  await s.call('cloudList');
+  assert.equal(s.fileCount(),0);
+  assert.equal((await s.call('cloudStatus')).automatic.enabled,false);
+  const started=await s.call('cloudSyncEnable',{password:'password',selection:{}});
+  assert.equal(started.status,'synchronized');
+  assert.equal((await s.call('cloudStatus')).automatic.enabled,true);
+  assert.equal(s.fileCount(),1);
+  s.change({theme:'dark'});s.settingsChanged();s.settingsChanged();
+  await s.call('cloudList');
+  assert.equal(s.fileCount(),2);
+  assert.equal(s.state.theme,'dark');
+  const manual=await s.call('cloudSyncRun',{password:'',selection:{}});
+  assert.equal(manual.status,'synchronized');
+  assert.equal((await s.call('cloudStatus')).automatic.enabled,true);
+  assert.doesNotMatch(JSON.stringify(await s.call('cloudStatus')),/password/);
+  await s.call('cloudSyncDisable');
+  s.change({language:'en'});s.settingsChanged();
+  await s.call('cloudList');
+  assert.equal(s.fileCount(),2);
+  await s.call('cloudDisconnect');
+  assert.equal((await s.call('cloudStatus')).automatic.enabled,false);
 });
