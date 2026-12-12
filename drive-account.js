@@ -59,11 +59,50 @@ export function createDriveAccount({identity,manifest,permissions,fetcher=fetch}
     for(const token of tokens)await identity.removeCachedAuthToken({token});
     return true;
   }
+  // Chrome's Identity API supports invalidating an expired cached token and
+  // obtaining a fresh one noninteractively. Never switch confirmed accounts.
+  async function renew(session,failedToken){
+    if(active!==session)throw Error('Confirmed Drive account changed; reconnect');
+    if(session.token!==failedToken)return;
+    if(!session.renewal){
+      session.renewal=(async()=>{
+        try{
+          await identity.removeCachedAuthToken({token:failedToken});
+          if(active!==session)throw Error('Session changed');
+          const grant=await acquire(false);
+          if(active!==session||grant.account.id!==session.account.id)throw Error('Session changed');
+          session.token=grant.token;
+        }catch{
+          if(active===session){active=null;candidate=null;}
+          throw Error('Drive authorization expired; reconnect');
+        }
+      })().finally(()=>{delete session.renewal;});
+    }
+    await session.renewal;
+  }
   async function authorizedFetch(url,options={}){
     if(!active)throw Error('Confirm a Drive account first');
     const session=active;
-    const result=await request(session,url,options);
-    if(result.status===401){active=null;candidate=null;throw Error('Drive authorization expired; reconnect');}
+    if(session.renewal)await session.renewal;
+    if(active!==session)throw Error('Confirmed Drive account changed; reconnect');
+    const token=session.token;
+    let result=await request({token},url,options);
+    if(active!==session)throw Error('Confirmed Drive account changed; reconnect');
+    if(result.status!==401)return result;
+    await renew(session,token);
+    if(active!==session)throw Error('Confirmed Drive account changed; reconnect');
+    // Only replay after an explicit HTTP 401, not after a network failure,
+    // a timeout, a permission denial (403), or an ambiguous write outcome.
+    const renewedToken=session.token;
+    result=await request({token:renewedToken},url,options);
+    if(active!==session)throw Error('Confirmed Drive account changed; reconnect');
+    if(result.status===401){
+      if(session.token===renewedToken){
+        active=null;candidate=null;
+        await identity.removeCachedAuthToken({token:renewedToken}).catch(()=>{});
+      }
+      throw Error('Drive authorization expired; reconnect');
+    }
     return result;
   }
   return {status,begin,confirm,resume,disconnect,authorizedFetch};
