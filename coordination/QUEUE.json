@@ -9,13 +9,13 @@
       "issue": 1,
       "role": "A01",
       "role_name": "Dashboard development",
-      "status": "READY",
+      "status": "REVIEW",
       "dependencies": [],
       "base": "7c126834cae1da9e9a5b4d7e0fd1cb25ee38676b",
       "branch": "am-001",
       "scope": "Group monitored conversations by project, with per-project counts and collapsible sections. Preserve identity, history, settings and both locales/themes.",
       "pr": 20,
-      "head": "b8a9dbaaadc7b26bee9fda603ae4f6bb0e77e62a",
+      "head": "a527bc33217ec1e9cc1d9a9c2a29175d6a76d861",
       "evidence": [
         {
           "source": "https://github.com/michalholes/agentMason/issues/1#issuecomment-7632326678",
@@ -34,6 +34,14 @@
           "source": "https://github.com/michalholes/agentMason/issues/1#issuecomment-7645913265",
           "browser": "FAIL supplied dashboard_display.py; scoped temporary rerun PASS; smoke/probe/signal PASS",
           "live": "NOT RUN"
+        },
+        {
+          "type": "developer_repair",
+          "source": "https://github.com/michalholes/agentMason/issues/1#issuecomment-7646090673",
+          "candidate": "a527bc33217ec1e9cc1d9a9c2a29175d6a76d861",
+          "isolated_chromium": "PASS 7/7",
+          "full_regression": "NOT RUN",
+          "live": "NOT RUN"
         }
       ],
       "target": "0.4.0",
@@ -49,7 +57,7 @@
         "Preserve permissions, continuation protocol, compatibility and both languages/themes; no CI."
       ],
       "output": "Feature branch, PR and issue handoff with exact SHA, changed files, test results and outstanding criteria.",
-      "remaining": "Resume existing A01 claim and PR #20, without duplicate claim. Correct tests/dashboard_display.py selectors, use available ChatGPT tests and record exact new head. Only unresolved environment-specific verification may be delegated locally; independent QA remains required.",
+      "remaining": "Independent A02 review of selector-only change and exact candidate regression where feasible. Preserve prior evidence as predecessor-only; live acceptance outstanding.",
       "planning_note": "Owner instructed ChatGPT-first execution; existing A01 agent resumes the repair, not paid local agent."
     },
     {
@@ -57,7 +65,7 @@
       "issue": 16,
       "role": "A07",
       "role_name": "Local test engineering",
-      "status": "VERIFIED",
+      "status": "INTEGRATED",
       "dependencies": [],
       "base": "7c126834cae1da9e9a5b4d7e0fd1cb25ee38676b",
       "branch": "am-016",
@@ -85,6 +93,12 @@
           "source": "https://github.com/michalholes/agentMason/issues/16#issuecomment-7645913279",
           "browser": "smoke/probe/signal PASS; unrelated existing dashboard locator FAIL; temporary scoped rerun PASS",
           "live": "NOT RUN (out of scope)"
+        },
+        {
+          "type": "integration",
+          "pr": 21,
+          "head": "9966da943c2166c22f9410ed99cd256d8f10b222",
+          "merge_commit": "26e5a2e4b94fab3eab77cae65e05e6f66d830e77"
         }
       ],
       "target": "0.4.0",
@@ -97,14 +111,14 @@
         "Preserve permissions, continuation protocol, compatibility and both languages/themes; no CI."
       ],
       "output": "Feature branch, PR and issue handoff with exact SHA, changed files, test results and outstanding criteria.",
-      "remaining": "Draft PR #21 not integrated. A06 to mark ready and integrate after checking exact head; dashboard regression locator repair tracked under AM-001."
+      "remaining": "Included in main; combined-candidate regression to be verified before release."
     },
     {
       "id": "AM-018",
       "issue": 18,
       "role": "A02",
       "role_name": "Independent QA",
-      "status": "PARTIAL",
+      "status": "READY",
       "dependencies": [],
       "base": "7c126834cae1da9e9a5b4d7e0fd1cb25ee38676b",
       "branch": null,
@@ -156,7 +170,7 @@
         "No product edits in the QA role."
       ],
       "output": "Independent evidence in Issue #18; explicit live status.",
-      "remaining": "Dashboard test locator correction tracked under AM-001; live supervised observation remains outstanding."
+      "remaining": "Resume existing A02 claim. Review AM-001 selector-only repair independently at a527bc33217ec1e9cc1d9a9c2a29175d6a76d861 against predecessor and available test evidence; run feasible exact-candidate synthetic checks. Report in #1 and #18. Do not edit product or tests. Live verification remains outstanding; identify only irreducible local checks."
     },
     {
       "id": "AM-008",
