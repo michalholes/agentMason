@@ -208,12 +208,22 @@
       "output": "Independent evidence in Issue #18; explicit live status.",
       "remaining": "Original pending-discovery browser checks passed on combined AM-003 candidate. Supervised real Chrome observation and final combined release acceptance remain outstanding; no repetition of completed tests.",
       "review_assignment": {
-        "package": "AM-002",
-        "pr": 27,
-        "candidate": "96e7de029a17d612cd5db349d90156a81560e0db",
-        "status": "pending",
-        "source": "https://github.com/michalholes/agentMason/issues/18#issuecomment-7661397127",
-        "subsequent": "AM-020 follow-up PR #28 exact head 34dd8c70eeeb4ba47d1633ed1ed1d4bf9f553e6b"
+        "status": "completed",
+        "source": "https://github.com/michalholes/agentMason/issues/18#issuecomment-7661440471",
+        "candidates": [
+          {
+            "package": "AM-002",
+            "pr": 27,
+            "head": "96e7de029a17d612cd5db349d90156a81560e0db",
+            "disposition": "PASS"
+          },
+          {
+            "package": "AM-020",
+            "pr": 28,
+            "head": "34dd8c70eeeb4ba47d1633ed1ed1d4bf9f553e6b",
+            "disposition": "FAIL minor parser completeness"
+          }
+        ]
       }
     },
     {
@@ -455,7 +465,7 @@
       "issue": 2,
       "role": "A01",
       "role_name": "Dashboard and UX",
-      "status": "REVIEW",
+      "status": "VERIFIED",
       "dependencies": [
         "AM-003"
       ],
@@ -504,6 +514,15 @@
           "source": "https://github.com/michalholes/agentMason/issues/2#issuecomment-7661371857",
           "native": "33/33 targeted reported PASS",
           "full": "NOT RUN on repaired head"
+        },
+        {
+          "type": "independent_retest",
+          "head": "96e7de029a17d612cd5db349d90156a81560e0db",
+          "source": "https://github.com/michalholes/agentMason/issues/18#issuecomment-7661440471",
+          "native": "28/28 PASS",
+          "fixture": "6/6 PASS",
+          "acceptance": "Codex P2 repair offline PASS",
+          "live": "NOT RUN"
         }
       ],
       "target": "0.4.0",
@@ -541,7 +560,7 @@
         }
       ],
       "planning_note": "Owner-approved consolidation 2026-12-12. Existing issue ID is the execution lead; base and exact file ownership are confirmed on activation.",
-      "remaining": "Independent A02 focused review of Codex finding repair; full combined release and live/audible acceptance outstanding."
+      "remaining": "Offline finding resolved independently; reconcile review thread and mergeability before integration. Full combined release and live/audible acceptance outstanding."
     },
     {
       "id": "AM-017",
@@ -640,7 +659,7 @@
       "issue": 23,
       "role": "A08",
       "role_name": "Remote agent management",
-      "status": "REVIEW",
+      "status": "ACTIVE",
       "dependencies": [],
       "base": "918f1a39d42720fd4a2b19665d81c113e1069dca",
       "branch": "am-020",
@@ -746,6 +765,19 @@
           "type": "followup_pr",
           "head": "34dd8c70eeeb4ba47d1633ed1ed1d4bf9f553e6b",
           "source": "https://github.com/michalholes/agentMason/pull/28"
+        },
+        {
+          "type": "independent_qa",
+          "head": "34dd8c70eeeb4ba47d1633ed1ed1d4bf9f553e6b",
+          "source": "https://github.com/michalholes/agentMason/issues/18#issuecomment-7661440471",
+          "native": "34/34 PASS",
+          "acceptance": "FAIL: whitespace-only labelled legacy summaries accepted",
+          "live": "NOT RUN"
+        },
+        {
+          "type": "coordinator_followup",
+          "source": "https://github.com/michalholes/agentMason/issues/23#issuecomment-7661459640",
+          "head": "34dd8c70eeeb4ba47d1633ed1ed1d4bf9f553e6b"
         }
       ],
       "target": "0.4.0",
@@ -763,7 +795,7 @@
       "output": "One feature branch and PR, exact head, local test evidence, unverified live criteria and deployment prerequisites.",
       "priority": "High",
       "planning_note": "Owner approved immediate parallel start. No shared extension edits; no deployment or live acceptance claimed. Owner approved container-local VNC desktop for manual access; see issue comment 7652396572. Telegram producer path remains unresolved.",
-      "remaining": "Follow-up production receiver candidate deployed per operator; independent review and integration pending. Original PR #24 remains integrated. Browser interaction/continuation and combined release acceptance outstanding."
+      "remaining": "Repair parser completeness on PR #28; independent retest. Document supported interface availability and limitations under D-012. D-013 release gate remains BLOCKED until independently accepted; no automatic continuation established."
     }
   ],
   "requirements": [
