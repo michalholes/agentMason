@@ -8,6 +8,10 @@ AgentMason is a local Chrome extension (Manifest V3, Chrome 120+) for monitoring
 
 It provides a dashboard for multiple conversations, project-specific configuration, cycle counters, event history, English and Slovak interfaces, and light, dark and system themes.
 
+## License
+
+AgentMason software is licensed under the GNU General Public License, version 3 only (`GPL-3.0-only`). See [LICENSE](LICENSE) for the full terms and [BRANDING.md](BRANDING.md) for official branding and non-endorsement guidance. Any separately identified third-party material retains its applicable terms.
+
 ## Installation
 
 1. Download the source code and extract it to a dedicated directory.
