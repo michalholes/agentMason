@@ -2,14 +2,15 @@ import {manualDriveBackups,driveSyncJournal} from './drive-backups.js';
 import {manualDriveWorkflow} from './drive-workflow.js';
 
 import {createCloudSyncRunner} from './cloud-sync-runner.js';
+import {OPTIONAL_CATEGORIES} from './cloud-configuration.js';
 
-export const CLOUD_COMMANDS=new Set(['cloudStatus','cloudBegin','cloudConfirm','cloudDisconnect','cloudList','cloudExport','cloudPreview','cloudApply','cloudCancel','cloudSyncRun']);
+export const CLOUD_COMMANDS=new Set(['cloudStatus','cloudBegin','cloudConfirm','cloudDisconnect','cloudList','cloudExport','cloudPreview','cloudApply','cloudCancel','cloudSyncRun','cloudSyncCancel']);
 
 // Cloud network requests are separate from the monitoring queue. The caller
 // serializes local state reads and compare-and-commit with its existing worker.
 export function createCloudBridge({account,readState,commitState,createSyncAdapter}){
-  let queue=Promise.resolve(),workflow=null;
-  function reset(){workflow?.cancel();workflow=null;}
+  let queue=Promise.resolve(),workflow=null,syncSession=null;
+  function reset(){workflow?.cancel();workflow=null;syncSession?.runner.cancelReview();syncSession=null;}
   function active(){
     if(!account.status().account||!workflow)throw Error('Connect and confirm a Drive account first');
     return workflow;
@@ -31,10 +32,16 @@ export function createCloudBridge({account,readState,commitState,createSyncAdapt
         active();
         if(typeof createSyncAdapter!=='function')throw Error('Synchronization storage is unavailable');
         const accountId=account.status().account.id;
-        const adapter=createSyncAdapter(accountId,m.selection||{});
-        const runner=createCloudSyncRunner({accountId,...driveSyncJournal(account.authorizedFetch),...adapter});
-        return runner.run({enabled:true,password:m.password,initialChoice:m.initialChoice,choices:m.choices});
+        const selection=Object.fromEntries(OPTIONAL_CATEGORIES.map(k=>[k,m.selection?.[k]===true]));
+        const selectionKey=JSON.stringify(selection);
+        if(!syncSession||syncSession.accountId!==accountId||syncSession.selectionKey!==selectionKey){
+          syncSession?.runner.cancelReview();
+          const adapter=createSyncAdapter(accountId,selection);
+          syncSession={accountId,selectionKey,runner:createCloudSyncRunner({accountId,...driveSyncJournal(account.authorizedFetch),...adapter})};
+        }
+        return syncSession.runner.run({enabled:true,password:m.password,initialChoice:m.initialChoice,choices:m.choices,ticket:m.ticket});
       }
+      case 'cloudSyncCancel':syncSession?.runner.cancelReview();return true;
       default:throw Error('Unknown cloud command');
     }
   }
