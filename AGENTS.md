@@ -17,3 +17,6 @@ Preserve Manifest V3, existing profiles and local data, English/Slovak, light/da
 
 ## Coordination
 Only A06 updates the authoritative queue and integrates reviewed candidates. Coordinate non-overlapping ownership and prioritize coherent work packages. Do not invent progress or infer live acceptance from synthetic tests. Keep existing roadmap and issues; do not duplicate them. Read only the relevant history. Follow AGENT_PROTOCOL.md for continuation signals.
+
+## Local execution cost
+ChatGPT agents handle all repository reads, implementation, documentation, PR management, reviews and tests they can actually perform. Delegate to the owner-side local agent only the specific remaining work that cannot objectively be performed in the available ChatGPT environment. Document the concrete blocker, exact candidate, minimum local commands or observations and expected evidence. Do not delegate a whole package merely because one test needs a local environment; resume remaining repository work in ChatGPT after local evidence. This does not authorize bypassing restrictions or retrying refused operations.
