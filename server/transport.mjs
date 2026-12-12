@@ -1,14 +1,19 @@
 import {applyReport,parseOwnerCommand,reconcileAgent} from './core.mjs';
 
-export function validateConfig(config){
-  if (!config || !/^[1-9][0-9]*$/.test(String(config.owner?.userId)) ||
-      !/^[1-9][0-9]*$/.test(String(config.owner?.chatId))) throw new Error('Explicit private owner identity required');
-  if(!config.projects || typeof config.projects!=='object' || Array.isArray(config.projects))throw new Error('Project mappings required');
-  for(const [name,project] of Object.entries(config.projects)){
+export function validateProjects(projects){
+  if(!projects || typeof projects!=='object' || Array.isArray(projects))throw new Error('Project mappings required');
+  for(const [name,project] of Object.entries(projects)){
     if(!/^[A-Za-z][A-Za-z0-9_-]{0,63}$/.test(name) ||
        !/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(project?.repository) ||
        !/^[A-Za-z0-9_/-]+\.json$/.test(project?.queuePath))throw new Error('Invalid project mapping');
   }
+  return projects;
+}
+
+export function validateConfig(config){
+  if (!config || !/^[1-9][0-9]*$/.test(String(config.owner?.userId)) ||
+      !/^[1-9][0-9]*$/.test(String(config.owner?.chatId))) throw new Error('Explicit private owner identity required');
+  validateProjects(config.projects);
   if(config.reportBot!==undefined){
     const source=config.reportBot;
     if(!source || !/^[1-9][0-9]*$/.test(String(source.userId)) ||
