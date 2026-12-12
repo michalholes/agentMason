@@ -3,8 +3,10 @@ import assert from 'node:assert/strict';
 
 test('dashboard groups tracked rows without changing agents, history or actions',async()=>{
   const makeNode=(tag='div')=>({
-    tag,children:[],dataset:{},attrs:{},style:{},hidden:false,textContent:'',
-    addEventListener(){},
+    tag,children:[],dataset:{},attrs:{},style:{},hidden:false,textContent:'',value:'',
+    get options(){return this.children;},
+    get selectedOptions(){return this.children.filter(x=>x.value===this.value);},
+    addEventListener(type,fn){this['on'+type]=fn;},
     querySelectorAll(){return [];},
     contains(){return false;},
     append(...children){this.children.push(...children);},
@@ -22,6 +24,7 @@ test('dashboard groups tracked rows without changing agents, history or actions'
   const agents=[agent('one','g-p-abc','fixture/alpha'),agent('two','g-p-def','fixture/beta'),agent('three','','FIXTURE/ALPHA'),agent('four','g-p-other','fixture/alpha'),agent('five','','')];
   let snapshot={language:'en',theme:'system',automationEnabled:false,diagnosticSettings:{inactivityMinutes:7,generationMinutes:19},profiles,agents,tabs:agents.slice(0,2).map(a=>({id:a.tabId,url:a.url,title:a.id})),history:[{at:1,agent:'A01',packageId:'EX-one',event:'fixture'}],pendingDiscovery:[{title:'Pending fixture',packageId:'EX-999',profileName:'Example',reason:'GH_WAIT'}]};
   snapshot.portableInventory=[{key:agents[0].key,url:agents[0].url,config:{name:'Example',packageId:'EX-one'}},{key:'https://chatgpt.com/c/remote',url:'https://chatgpt.com/c/remote',config:{name:'Remote',packageId:'EX-999'}}];
+  byId('dashboardSort').value='activity-desc';
   const before=JSON.stringify(agents),messages=[];let change;
   const chrome={runtime:{sendMessage:async message=>{messages.push(message);return {ok:true,data:message.type==='list'?snapshot:message.type==='cloudStatus'?{configured:false,account:null,candidate:null}:null};}},storage:{local:{get:async()=>({}),set:async()=>{}},onChanged:{addListener:fn=>{change=fn;}}}};
   const original={document:globalThis.document,chrome:globalThis.chrome,setInterval:globalThis.setInterval};
@@ -32,6 +35,15 @@ test('dashboard groups tracked rows without changing agents, history or actions'
   try{
     await import('../dashboard.js');
     await settle();
+    assert.equal(rows().length,8);
+    byId('dashboardProject').value='profile:p1';
+    byId('dashboardProject').onchange();
+    assert.equal(rows().length,3);
+    change({watchdog:{}},'local');
+    await settle();
+    assert.equal(byId('dashboardProject').value,'profile:p1');
+    assert.equal(rows().length,3);
+    byId('dashboardReset').onclick();
     assert.equal(rows().length,8);
     assert.equal(byId('automationEnabled').checked,false);
     assert.equal(byId('automationStatus').textContent,'Disabled');
@@ -63,7 +75,8 @@ test('dashboard groups tracked rows without changing agents, history or actions'
     headers()[0].onclick();
     assert.equal(rows()[1].hidden,false);
     assert.equal(headers()[0].attrs['aria-expanded'],'true');
-    const start=rows()[2].children[6].children[0].children[0];
+    const row=rows().find(r=>r.children[0]?.children[1]?.textContent?.includes('EX-three'));
+    const start=row.children[6].children[0].children[0];
     await start.onclick();
     assert.ok(messages.some(m=>m.type==='action'&&m.id==='three'&&m.action==='start'));
     assert.equal(JSON.stringify(agents),before);
