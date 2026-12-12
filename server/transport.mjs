@@ -9,10 +9,17 @@ export function validateConfig(config){
        !/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(project?.repository) ||
        !/^[A-Za-z0-9_/-]+\.json$/.test(project?.queuePath))throw new Error('Invalid project mapping');
   }
+  if(config.reportBot!==undefined){
+    const source=config.reportBot;
+    if(!source || !/^[1-9][0-9]*$/.test(String(source.userId)) ||
+       !/^[1-9][0-9]*$/.test(String(source.chatId)) ||
+       String(source.userId)===String(config.owner.userId) || String(source.chatId)===String(config.owner.chatId))
+      throw new Error('Distinct private report bot identity required');
+  }
   return config;
 }
 
-// This function is called by an explicitly trusted local report adapter.
+// This function is called by explicitly configured report adapters.
 // Telegram messages from arbitrary senders are never routed here.
 export async function ingestReport(store,report,receivedAt,config){
   if(!Object.hasOwn(config.projects,report?.project))throw new Error('Unknown project');
