@@ -44,8 +44,8 @@ export function createCloudBridge({account,readState,commitState,createSyncAdapt
       case 'cloudList':return active().list();
       case 'cloudExport':return active().exportCloudBackup(m.password,m.selection);
       case 'cloudPreview':return active().preview(m.backupId,m.password,m.selection);
-      case 'cloudApply':return active().apply(m.previewId,m.restoreToken===true);
-      case 'cloudSyncRun':automatic.stop();return runSync(m);
+      case 'cloudApply':{const applied=await active().apply(m.previewId,m.restoreToken===true);automatic.changed();return applied;}
+      case 'cloudSyncRun':return automatic.status().enabled?automatic.runNow():runSync(m);
       case 'cloudSyncEnable':{
         active();
         const accountId=account.status().account.id;
@@ -58,7 +58,12 @@ export function createCloudBridge({account,readState,commitState,createSyncAdapt
     }
   }
   function dispatch(m){
-    if(m.type==='cloudStatus')return Promise.resolve({...account.status(),automatic:automatic.status()});
+    if(m.type==='cloudStatus'){
+      const current=account.status();if(!current.account&&automatic.status().enabled)automatic.stop('disconnected');
+      return Promise.resolve({...current,automatic:automatic.status()});
+    }
+    if(m.type==='cloudSyncDisable'){automatic.stop();return Promise.resolve(true);}
+    if(m.type==='cloudBegin'||m.type==='cloudDisconnect')automatic.stop();
     if(m.type==='cloudCancel'){workflow?.cancel();return Promise.resolve(true);}
     return enqueue(()=>handle(m));
   }
