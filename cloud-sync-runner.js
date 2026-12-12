@@ -16,9 +16,19 @@ const orderedRecords=journal=>[...journal.records].sort((a,b)=>a.id<b.id?-1:a.id
 export function createCloudSyncRunner({accountId,readJournal,appendRevision,readLocal,readBase,prepareLocal,commitLocal}){
   let queue=Promise.resolve();
   const review=createSyncReview();
-  async function journal(password){
-    const envelopes=await readJournal();
-    const records=await Promise.all(envelopes.map(envelope=>readSyncRevision(envelope,password,accountId)));
+  async function journal(password,downloads,decoded){
+    const envelopes=await readJournal({cache:downloads});
+    const records=[];
+    // Limit parallel PBKDF2 work. Reuse only identical encrypted envelopes
+    // within this execution, never across passwords or account sessions.
+    for(let i=0;i<envelopes.length;i+=4){
+      const batch=envelopes.slice(i,i+4).map(envelope=>{
+        const key=JSON.stringify(envelope);
+        if(!decoded.has(key))decoded.set(key,readSyncRevision(envelope,password,accountId));
+        return decoded.get(key);
+      });
+      records.push(...await Promise.all(batch));
+    }
     return {...inspectSyncJournal(records),records};
   }
   async function execute({enabled,password,initialChoice,choices,forkChoices,ticket}){
@@ -26,7 +36,8 @@ export function createCloudSyncRunner({accountId,readJournal,appendRevision,read
     const local=validateCloudConfiguration(await readLocal());
     const previousBase=await readBase();
     const base=previousBase?await openSyncBase(previousBase,password,accountId):null;
-    const before=await journal(password);
+    const downloads=new Map(),decoded=new Map();
+    const before=await journal(password,downloads,decoded);
     const fork=before.status==='fork';
     if(before.status!=='ready'&&!fork){review.cancel();return {status:before.status};}
     if(base&&!before.records.some(x=>x.id===base.revision)){review.cancel();return {status:'base-revision-missing'};}
@@ -59,7 +70,7 @@ export function createCloudSyncRunner({accountId,readJournal,appendRevision,read
     let revision=before.head?.id??null;
     // Re-read before an append. A race after this read can create a fork, but
     // cannot destroy another writer's immutable record.
-    const latest=await journal(password);
+    const latest=await journal(password,downloads,decoded);
     if(fork){
       if(latest.status!=='fork'||!same(orderedRecords(latest),snapshot.records))return {status:'remote-changed'};
     }else{
@@ -71,7 +82,7 @@ export function createCloudSyncRunner({accountId,readJournal,appendRevision,read
       await appendRevision(await makeSyncRevision({accountId,id,...(fork?{parents:before.heads}:{parent:revision}),payload:plan.remotePayload},password));
       revision=id;
     }
-    const after=await journal(password);
+    const after=await journal(password,downloads,decoded);
     if(after.status!=='ready')return {status:after.status,...(after.heads?{heads:after.heads}:{})};
     if(after.head?.id!==revision||!same(after.head?.payload,plan.remotePayload))return {status:'remote-changed'};
     const encryptedBase=await sealSyncBase({accountId,revision,payload:plan.commonBase},password);
