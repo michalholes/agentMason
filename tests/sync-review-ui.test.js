@@ -23,3 +23,11 @@ test('missing categories, absent tickets, forks and expired reviews never submit
     assert.equal(collectSyncChoices(result,{initial:'local'}),null);
   }
 });
+
+test('fork review submits only explicitly selected displayed head IDs',()=>{
+  const result={status:'fork-conflict',ticket:'fork-1',conflicts:[{key:'theme',options:[{head:'a',value:'dark'},{head:'b',value:'light'}]},{key:'language',options:[{head:'b',value:'sk'},{head:'c',value:'en'}]}]};
+  assert.equal(syncReviewFields(result).length,2);
+  assert.equal(collectSyncChoices(result,{theme:'a'}),null);
+  assert.equal(collectSyncChoices(result,{theme:'a',language:'a'}),null);
+  assert.deepEqual(collectSyncChoices(result,{theme:'a',language:'c',extra:'b'}),{ticket:'fork-1',forkChoices:{theme:'a',language:'c'}});
+});
