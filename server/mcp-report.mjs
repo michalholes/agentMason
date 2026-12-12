@@ -1,7 +1,7 @@
 import {readFile} from 'node:fs/promises';
 import {createInterface} from 'node:readline';
 import {openStore} from './store.mjs';
-import {validateConfig,ingestReport} from './transport.mjs';
+import {validateProjects,ingestReport} from './transport.mjs';
 import {parseReport} from './core.mjs';
 
 const versions=['2025-11-25','2025-06-18','2025-03-26','2024-11-05'];
@@ -64,7 +64,8 @@ export function createReportSession(store,config){
 async function main(){
   const [configPath,statePath,...extra]=process.argv.slice(2);
   if(!configPath||!statePath||extra.length)throw new Error('Configuration and state paths required');
-  const config=validateConfig(JSON.parse(await readFile(configPath,'utf8')));
+  const config=JSON.parse(await readFile(configPath,'utf8'));
+  validateProjects(config?.projects);
   const store=await openStore(statePath);
   const dispatch=createReportSession(store,config);
   const input=createInterface({input:process.stdin,crlfDelay:Infinity});
