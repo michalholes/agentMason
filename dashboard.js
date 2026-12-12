@@ -162,7 +162,7 @@ $('configurationFile').onchange=async()=>{
     if(read!==configurationRead||!$('configurationDialog').open)return;
     const c=result.changes;
     const groups=[['configurationAdded',c.added],['configurationUpdated',c.updated],['configurationUnchanged',c.unchanged]];
-    $('configurationPreview').textContent=groups.map(([k,ps])=>tr(k)+': '+ps.length+'\n'+ps.map(p=>p.name+' ('+p.id+')').join('\n')).join('\n\n')+'\n\n'+tr('configurationPreferences')+': '+c.preferences.before.language+' / '+c.preferences.before.theme+' → '+c.preferences.after.language+' / '+c.preferences.after.theme;
+    $('configurationPreview').textContent=groups.map(([k,ps])=>tr(k)+': '+ps.length+'\n'+ps.map(p=>p.name+' ('+p.id+')'+(p.before?'\n'+tr('configurationBefore')+': '+JSON.stringify(p.before,null,2):'')+(p.after?'\n'+tr('configurationAfter')+': '+JSON.stringify(p.after,null,2):'')).join('\n\n')).join('\n\n')+'\n\n'+tr('configurationPreferences')+': '+c.preferences.before.language+' / '+c.preferences.before.theme+' → '+c.preferences.after.language+' / '+c.preferences.after.theme;
     pendingConfiguration=result;$('configurationApply').disabled=false;
   }catch(e){if(read===configurationRead)$('configurationError').textContent=e.message;}
 };
@@ -186,3 +186,6 @@ $('versionCheck').onclick=async()=>{
   }catch(e){$('versionStatus').textContent=tr('versionFailed')+': '+e.message;}
   finally{$('versionCheck').disabled=false;}
 };
+
+Object.assign(sk,{configurationBefore:'Pred importom',configurationAfter:'Po importe'});
+Object.assign(en,{configurationBefore:'Before import',configurationAfter:'After import'});
