@@ -3,7 +3,7 @@
 import {isEncryptedBackup} from './encrypted-backup.js';
 const API='https://www.googleapis.com/drive/v3/files';
 const UPLOAD='https://www.googleapis.com/upload/drive/v3/files';
-const KIND='agentmason-manual-v1';
+const MANUAL_KIND='agentmason-manual-v1',SYNC_KIND='agentmason-sync-v1';
 const fields='id,name,createdTime,appProperties';
 function validateEnvelope(envelope){
   if(!isEncryptedBackup(envelope)||envelope.version!==1||envelope.cipher!=='AES-256-GCM'||typeof envelope.ciphertext!=='string')throw Error('Expected encrypted backup');
@@ -13,7 +13,7 @@ async function json(response){
   if(!response.ok)throw Error('Drive request failed: HTTP '+response.status);
   return response.json();
 }
-export function manualDriveBackups(authorizedFetch){
+function encryptedDriveFiles(authorizedFetch,KIND,namePrefix){
   async function list(){
     const items=[];let pageToken;
     do{
@@ -28,7 +28,7 @@ export function manualDriveBackups(authorizedFetch){
   async function exportBackup(envelope){
     validateEnvelope(envelope);
     const boundary='agentmason-'+crypto.randomUUID();
-    const metadata={name:'AgentMason backup '+new Date().toISOString()+'.json',parents:['appDataFolder'],mimeType:'application/json',appProperties:{kind:KIND}};
+    const metadata={name:namePrefix+' '+new Date().toISOString()+'.json',parents:['appDataFolder'],mimeType:'application/json',appProperties:{kind:KIND}};
     const body=['--'+boundary,'Content-Type: application/json; charset=UTF-8','',JSON.stringify(metadata),'--'+boundary,'Content-Type: application/json','',JSON.stringify(envelope),'--'+boundary+'--',''].join('\r\n');
     return json(await authorizedFetch(UPLOAD+'?uploadType=multipart&fields='+encodeURIComponent(fields),{method:'POST',headers:{'Content-Type':'multipart/related; boundary='+boundary},body}));
   }
@@ -37,4 +37,22 @@ export function manualDriveBackups(authorizedFetch){
     return validateEnvelope(await json(await authorizedFetch(API+'/'+encodeURIComponent(id)+'?alt=media',{method:'GET'})));
   }
   return {list,exportBackup,importBackup};
+}
+
+export function manualDriveBackups(authorizedFetch){
+  return encryptedDriveFiles(authorizedFetch,MANUAL_KIND,'AgentMason backup');
+}
+
+// A separate application-data namespace for immutable sync revisions.
+// Read every listed revision; a failed/partial read cannot be treated as an
+// empty journal. Manual snapshots are never included in the sync graph.
+export function driveSyncJournal(authorizedFetch){
+  const files=encryptedDriveFiles(authorizedFetch,SYNC_KIND,'AgentMason sync revision');
+  return {
+    async readJournal(){
+      const entries=await files.list();
+      return Promise.all(entries.map(entry=>files.importBackup(entry.id)));
+    },
+    appendRevision:envelope=>files.exportBackup(envelope)
+  };
 }
