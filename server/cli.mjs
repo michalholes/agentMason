@@ -1,0 +1,33 @@
+import {readFile} from 'node:fs/promises';
+import {createInterface} from 'node:readline';
+import {pathToFileURL} from 'node:url';
+import {openStore} from './store.mjs';
+import {validateConfig,ingestReport,inventory} from './transport.mjs';
+import {createQueueReader} from './github.mjs';
+
+export async function main(args=process.argv.slice(2),env=process.env,output=console.log){
+  const [configPath,statePath,action,...extra]=args;
+  if(!configPath||!statePath||extra.length||!['status','decisions','ingest'].includes(action))
+    throw new Error('Usage: node server/cli.mjs CONFIG STATE status|decisions|ingest');
+  const config=validateConfig(JSON.parse(await readFile(configPath,'utf8')));
+  const store=await openStore(statePath);
+  if(action==='status'){
+    const agents=await inventory(store,config,createQueueReader({token:env.AM_GITHUB_READ_TOKEN}));
+    output(JSON.stringify(agents));
+  } else if(action==='decisions'){
+    output(JSON.stringify(Object.values(store.snapshot().decisions)));
+  } else {
+    // Trusted local stdin only. Run one inventory writer at a time.
+    const input=createInterface({input:process.stdin,crlfDelay:Infinity});
+    for await(const line of input){
+      if(!line.trim())continue;
+      try{
+        const result=await ingestReport(store,JSON.parse(line),new Date().toISOString(),config);
+        output(JSON.stringify({status:'accepted',...result}));
+      }catch{output(JSON.stringify({status:'rejected'}));}
+    }
+  }
+}
+if(process.argv[1] && import.meta.url===pathToFileURL(process.argv[1]).href){
+  main().catch(()=>{console.error('AgentMason local command failed; check configuration and state.');process.exitCode=1;});
+}
