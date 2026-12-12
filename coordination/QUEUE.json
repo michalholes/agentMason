@@ -199,22 +199,29 @@
         "No product edits in the QA role."
       ],
       "output": "Independent evidence in Issue #18; explicit live status.",
-      "remaining": "Independent native baseline and repaired dashboard candidate evidence recorded. Full committed dashboard browser regression and supervised manual live observation outstanding; coordinate with AM-017 release evidence without repeating completed checks."
+      "remaining": "Independent native baseline and repaired dashboard candidate evidence recorded. Full committed dashboard browser regression and supervised manual live observation outstanding; coordinate with AM-017 release evidence without repeating completed checks. A06 assigned incremental independent review of AM-008 PR #25 at 779c7286b08d7033b8f93d13abaa2f4e6928e987; see #18 comment 7659666717. Original AM-018 scope retained.",
+      "review_assignment": {
+        "package": "AM-008",
+        "pr": 25,
+        "candidate": "779c7286b08d7033b8f93d13abaa2f4e6928e987",
+        "source": "https://github.com/michalholes/agentMason/issues/18#issuecomment-7659666717",
+        "status": "pending"
+      }
     },
     {
       "id": "AM-008",
       "issue": 8,
       "role": "A05",
       "role_name": "Portability and configuration",
-      "status": "ACTIVE",
+      "status": "REVIEW",
       "dependencies": [
         "AM-001"
       ],
       "base": "49fff27fe627c56008b4e92c3edcf15e1644ddb4",
       "branch": "am-008",
       "scope": "AM-008: Versioned local configuration export/import with two modes: standard credential-free export and optional password-encrypted backup including the user's own read-only GitHub token. Validate and preview imports; no session data or conversation contents. Reuse the approved authenticated encryption design from D-008.\nAM-011: Validated graphical profile editor with case-insensitive user-defined work-package prefixes, retaining advanced JSON and existing regex/profile compatibility. Locally surface unknown unambiguous work-package prefixes as informational configuration suggestions; user can open a prefilled profile form, enter project name, GitHub repository, coordination path and existing required fields, validate and explicitly save or dismiss. No automatic activation, registration or GitHub request for unknown prefixes. User-defined prefixes must support variable-length letter sequences, including more than two letters, with no arbitrary two-letter limit. Test short and longer prefixes (for example A, AM, ABC, PROJECT), case-insensitive matching and overlapping prefixes without misclassification.\nAM-013: Optional version availability check with public release link; no automatic installation or execution.\nAM-019: Optional encrypted Google Drive configuration sync and restore under D-008; developer-managed OAuth, explicit consent, minimal app-specific storage, user-controlled optional data, local/offline compatibility. Validate technical prerequisites and migration before live release. Manual encrypted backup export to and import from the user's Google Drive app-specific storage must work independently of automatic synchronization; explicit user actions, preview before restore, and no silent replacement of existing configuration.",
-      "pr": null,
-      "head": "e2392b0ffdd3d5f75ab23e72bf7898446ec9f882",
+      "pr": 25,
+      "head": "779c7286b08d7033b8f93d13abaa2f4e6928e987",
       "evidence": [
         {
           "type": "claim",
@@ -258,6 +265,14 @@
           "type": "owner_side_report",
           "source": "https://github.com/michalholes/agentMason/issues/22#issuecomment-7658316384",
           "status": "Test Chrome Extension OAuth client creation reported; actual identity/project pairing, implementation and live authorization not independently verified."
+        },
+        {
+          "type": "developer_handoff",
+          "source": "https://github.com/michalholes/agentMason/issues/8#issuecomment-7659415370",
+          "head": "779c7286b08d7033b8f93d13abaa2f4e6928e987",
+          "full_regression": "PASS 212/212 reported",
+          "targeted": "PASS 23/23 reported",
+          "live": "NOT RUN"
         }
       ],
       "target": "0.4.0",
@@ -308,7 +323,7 @@
           "scope": "Optional encrypted Google Drive configuration sync and restore under D-008; developer-managed OAuth, explicit consent, minimal app-specific storage, user-controlled optional data, local/offline compatibility. Validate technical prerequisites and migration before live release. Manual encrypted backup export to and import from the user's Google Drive app-specific storage must work independently of automatic synchronization; explicit user actions, preview before restore, and no silent replacement of existing configuration."
         }
       ],
-      "remaining": "Finish integrated feature code, OAuth test configuration, project/extension identity pairing, supervised Drive acceptance and independent QA; official distribution identity and migration pending. Existing A05 claim retained."
+      "remaining": "Independent A02 review of exact draft PR #25; supervised OAuth/Drive, migration/distribution and live performance outstanding. AM-003 remains WAITING until integration."
     },
     {
       "id": "AM-003",
