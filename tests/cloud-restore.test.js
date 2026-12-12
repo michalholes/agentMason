@@ -90,13 +90,13 @@ test('restored auto-start candidates use the existing registration eligibility a
     assert.deepEqual(restored.agents,[existing]);
     assert.deepEqual(projectCloudConfiguration(restored,{inventory:true}),payload);
     let status='WAITING',closed=false;
-    const get=githubClient('fixture',async(url,opt)=>{
+    const fetcher=async(url,opt)=>{
       assert.equal(opt.method,'GET');
       if(url.includes('/contents/'))return {ok:true,json:async()=>({type:'file',encoding:'base64',content:Buffer.from(JSON.stringify({tasks:[{id:'EX-085',role:'A03',issue:1,status,dependencies:[]}]})).toString('base64')})};
       if(url.includes('/issues/'))return {ok:true,json:async()=>({state:closed?'closed':'open'})};
       throw Error('Unexpected request');
-    });
-    const run=(tabs=[tab])=>registerNewAgents(restored,tabs,get,{readTabs:async()=>tabs,log:()=>{},now:1234});
+    };
+    const run=(tabs=[tab])=>registerNewAgents(restored,tabs,githubClient('fixture',fetcher),{readTabs:async()=>tabs,log:()=>{},now:1234});
     assert.equal(await run([]),0);
     assert.equal(await run(),0);
     status='READY';closed=true;
