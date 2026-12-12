@@ -104,7 +104,7 @@ No GitHub Actions workflows are included. CI is intentionally not used for this 
 
 ### Cloud portability implementation status and release prerequisites
 
-The development branch contains a manual encrypted-snapshot transport and a pure three-way merge for profiles and preferences. Manual snapshots are separate newly created files in Drive application data, not replacements of existing snapshots. Independent fields merge; conflicting edits and delete/edit conflicts require a choice. The transport requires an explicitly authorized account and is not connected to production OAuth or the dashboard yet. Synthetic transport/merge tests do not establish live acceptance.
+The development branch contains a manual encrypted-snapshot transport, a manual backup/restore workflow and pure three-way merge/synchronization planning for profiles and preferences. Manual snapshots are separate newly created files in Drive application data, not replacements of existing snapshots. Manual restore has explicit preview/apply and cancellation independent of automatic sync. Independent fields merge; conflicting edits and delete/edit conflicts require a choice. First synchronization with differing configurations requires an explicit initial choice; a missing remote after prior synchronization or an invalid combination of edits is not silently overwritten. A future sync runner must bind the common base to the authorized account and remote revision, and use a verified concurrency-safe transport before writes. The transport and workflow require an explicitly authorized account and are not connected to production OAuth or the dashboard yet. Synthetic workflow/merge/planning tests do not establish live acceptance.
 
 Before enabling Drive in an official distribution:
 
