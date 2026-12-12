@@ -1,4 +1,4 @@
-import {projectLiveStatistics} from './cloud-configuration.js';
+import {projectLiveStatistics,projectLiveInventory} from './cloud-configuration.js';
 // Storage transaction adapter. The caller must serialize transaction callbacks
 // with all other writes to the extension state and provide a single atomic save.
 const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
@@ -36,6 +36,10 @@ export function applyResolvedSyncState({state,payload,prepareRestore}){
   return {...restored,profiles:structuredClone(payload.configuration.profiles),
     language:payload.configuration.preferences.language,theme:payload.configuration.preferences.theme,
     ...(Object.hasOwn(payload.optional,'history')?{history:structuredClone(payload.optional.history)}:{}),
+    ...(Object.hasOwn(payload.optional,'inventory')?{
+      inventoryPortableSnapshot:structuredClone(payload.optional.inventory),
+      inventoryLiveBaseline:projectLiveInventory(restored)
+    }:{}),
     ...(Object.hasOwn(payload.optional,'statistics')?{
       restoredStatistics:structuredClone(payload.optional.statistics),
       statisticsPortableSnapshot:structuredClone(payload.optional.statistics),
