@@ -1,3 +1,4 @@
+import {isEncryptedBackup} from './encrypted-backup.js';
 import {checkRelease} from './version-check.js';
 import {PROFILE_FIELDS,fieldValues,editProfileFields} from './profile-editor.js';
 import {chatKey,config,isGithubStopped} from './core.js';
@@ -143,14 +144,44 @@ $('profileDelete').onclick=async()=>{try{const id=$('profileChoice').value;if(id
 
 Object.assign(sk,{configuration:'Prenos konfigurácie',configurationHint:'Export obsahuje projektové profily, jazyk a tému. Neobsahuje token, relácie ani sledované konverzácie a históriu.',configurationExport:'Exportovať JSON',configurationImport:'Importovať JSON',configurationFile:'Konfiguračný súbor',configurationMerge:'Profily sa zlúčia podľa ID. Existujúce profily, ktoré nie sú v súbore, zostanú zachované. Import môže zmeniť nastavenia automatickej registrácie; skontrolujte náhľad.',configurationApply:'Použiť import',configurationAdded:'Nové profily',configurationUpdated:'Zmenené profily',configurationUnchanged:'Nezmenené profily',configurationPreferences:'Jazyk a téma',configurationDone:'Konfigurácia importovaná'});
 Object.assign(en,{configuration:'Configuration portability',configurationHint:'Export includes project profiles, language and theme. It excludes the token, sessions, tracked conversations and history.',configurationExport:'Export JSON',configurationImport:'Import JSON',configurationFile:'Configuration file',configurationMerge:'Profiles merge by ID. Existing profiles absent from the file are retained. Import may change automatic registration settings; review the preview.',configurationApply:'Apply import',configurationAdded:'New profiles',configurationUpdated:'Changed profiles',configurationUnchanged:'Unchanged profiles',configurationPreferences:'Language and theme',configurationDone:'Configuration imported'});
-let pendingConfiguration=null,configurationRead=0;
-function resetConfiguration(){configurationRead++;pendingConfiguration=null;$('configurationApply').disabled=true;$('configurationPreview').textContent='';$('configurationError').textContent='';}
-$('configurationExport').onclick=()=>run(async()=>{
-  const data=await call('configurationExport');
+Object.assign(sk,{encryptedBackupExport:'Šifrovaný backup',backupExportHint:'Heslo si bezpečne uschovajte. Bez neho zálohu nie je možné obnoviť. Minimálne 8 znakov.',backupPassword:'Heslo zálohy',backupConfirmPassword:'Zopakujte heslo',backupIncludeToken:'Zahrnúť aj môj uložený GitHub token',backupRestoreToken:'Obnoviť aj GitHub token zo zálohy',backupDownload:'Stiahnuť šifrovaný backup',backupDecrypt:'Dešifrovať a zobraziť náhľad',backupPasswordMismatch:'Heslá sa nezhodujú.',backupCredentialExcluded:'Token nie je súčasťou zálohy.',backupCredentialAdd:'Záloha obsahuje token. Obnova ho môže pridať.',backupCredentialReplace:'Záloha obsahuje odlišný token. Obnova ho môže nahradiť.',backupCredentialUnchanged:'Záloha obsahuje rovnaký token.'});
+Object.assign(en,{encryptedBackupExport:'Encrypted backup',backupExportHint:'Keep your password safe. The backup cannot be restored without it. Minimum 8 characters.',backupPassword:'Backup password',backupConfirmPassword:'Repeat password',backupIncludeToken:'Include my stored GitHub token',backupRestoreToken:'Also restore the GitHub token from this backup',backupDownload:'Download encrypted backup',backupDecrypt:'Decrypt and preview',backupPasswordMismatch:'Passwords do not match.',backupCredentialExcluded:'The backup does not include a token.',backupCredentialAdd:'The backup contains a token that can be added.',backupCredentialReplace:'The backup contains a different token that can replace the existing one.',backupCredentialUnchanged:'The backup contains the same token.'});
+let pendingConfiguration=null,configurationRead=0,encryptedEnvelope=null;
+function downloadConfiguration(data,name){
   const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)+'\n'],{type:'application/json'}));
-  const link=document.createElement('a');link.href=url;link.download='agentmason-configuration.json';
+  const link=document.createElement('a');link.href=url;link.download=name;
   document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
-});
+}
+function cancelBackupPreview(id){if(id)call('encryptedBackupCancel',{previewId:id}).catch(()=>{});}
+function resetConfiguration(){
+  configurationRead++;
+  cancelBackupPreview(pendingConfiguration?.id);
+  pendingConfiguration=null;encryptedEnvelope=null;
+  $('configurationApply').disabled=true;$('configurationPreview').textContent='';$('configurationError').textContent='';
+  $('backupUnlock').hidden=true;$('backupImportPassword').value='';$('backupRestoreTokenRow').hidden=true;$('backupRestoreToken').checked=false;
+}
+function renderConfigurationPreview(result){
+  const c=result.changes,groups=[['configurationAdded',c.added],['configurationUpdated',c.updated],['configurationUnchanged',c.unchanged]];
+  const detail=groups.map(([k,ps])=>tr(k)+': '+ps.length+'\n'+ps.map(p=>p.name+' ('+p.id+')'+(p.before?'\n'+tr('configurationBefore')+': '+JSON.stringify(p.before,null,2):'')+(p.after?'\n'+tr('configurationAfter')+': '+JSON.stringify(p.after,null,2):'')).join('\n\n')).join('\n\n')+'\n\n'+tr('configurationPreferences')+': '+c.preferences.before.language+' / '+c.preferences.before.theme+' → '+c.preferences.after.language+' / '+c.preferences.after.theme;
+  const labels={excluded:'backupCredentialExcluded',add:'backupCredentialAdd',replace:'backupCredentialReplace',unchanged:'backupCredentialUnchanged'};
+  $('configurationPreview').textContent=detail+(c.credential?'\n\n'+tr(labels[c.credential]):'');
+  $('backupRestoreTokenRow').hidden=!['add','replace'].includes(c.credential);
+  $('backupRestoreToken').checked=false;
+  pendingConfiguration=result;$('configurationApply').disabled=false;
+}
+$('configurationExport').onclick=()=>run(async()=>downloadConfiguration(await call('configurationExport'),'agentmason-configuration.json'));
+function clearExportPassword(){$('backupExportPassword').value='';$('backupConfirmPassword').value='';$('backupIncludeToken').checked=false;}
+$('encryptedBackupExport').onclick=()=>{clearExportPassword();$('backupIncludeToken').disabled=!snapshot?.hasToken;$('backupExportError').textContent='';$('backupExportDialog').showModal();};
+$('backupExportClose').onclick=()=>$('backupExportDialog').close();
+$('backupExportDialog').addEventListener('close',clearExportPassword);
+$('backupExportForm').onsubmit=async e=>{
+  e.preventDefault();const password=$('backupExportPassword').value;
+  if(password!==$('backupConfirmPassword').value){$('backupExportError').textContent=tr('backupPasswordMismatch');return;}
+  $('backupExportSubmit').disabled=true;$('backupExportClose').disabled=true;
+  try{const data=await call('encryptedBackupExport',{password,includeToken:$('backupIncludeToken').checked});downloadConfiguration(data,'agentmason-encrypted-backup.json');$('backupExportDialog').close();}
+  catch(e){$('backupExportError').textContent=e.message;}
+  finally{$('backupExportSubmit').disabled=false;$('backupExportClose').disabled=false;clearExportPassword();}
+};
 $('configurationImport').onclick=()=>{resetConfiguration();$('configurationFile').value='';$('configurationDialog').showModal();};
 $('configurationClose').onclick=()=>$('configurationDialog').close();
 $('configurationDialog').addEventListener('close',resetConfiguration);
@@ -158,18 +189,32 @@ $('configurationFile').onchange=async()=>{
   resetConfiguration();const read=configurationRead,file=$('configurationFile').files[0];if(!file)return;
   try{
     const configuration=JSON.parse(await file.text());
+    if(read!==configurationRead||!$('configurationDialog').open)return;
+    if(isEncryptedBackup(configuration)){encryptedEnvelope=configuration;$('backupUnlock').hidden=false;return;}
     const result=await call('configurationPreview',{configuration});
     if(read!==configurationRead||!$('configurationDialog').open)return;
-    const c=result.changes;
-    const groups=[['configurationAdded',c.added],['configurationUpdated',c.updated],['configurationUnchanged',c.unchanged]];
-    $('configurationPreview').textContent=groups.map(([k,ps])=>tr(k)+': '+ps.length+'\n'+ps.map(p=>p.name+' ('+p.id+')'+(p.before?'\n'+tr('configurationBefore')+': '+JSON.stringify(p.before,null,2):'')+(p.after?'\n'+tr('configurationAfter')+': '+JSON.stringify(p.after,null,2):'')).join('\n\n')).join('\n\n')+'\n\n'+tr('configurationPreferences')+': '+c.preferences.before.language+' / '+c.preferences.before.theme+' → '+c.preferences.after.language+' / '+c.preferences.after.theme;
-    pendingConfiguration=result;$('configurationApply').disabled=false;
+    renderConfigurationPreview(result);
   }catch(e){if(read===configurationRead)$('configurationError').textContent=e.message;}
+};
+$('backupDecrypt').onclick=async()=>{
+  if(!encryptedEnvelope)return;
+  const read=++configurationRead,password=$('backupImportPassword').value,envelope=encryptedEnvelope;
+  $('backupImportPassword').value='';$('backupDecrypt').disabled=true;$('configurationError').textContent='';$('configurationApply').disabled=true;
+  cancelBackupPreview(pendingConfiguration?.id);pendingConfiguration=null;
+  try{
+    const result=await call('encryptedBackupPreview',{envelope,password});
+    if(read!==configurationRead||!$('configurationDialog').open){cancelBackupPreview(result.id);return;}
+    $('backupUnlock').hidden=true;renderConfigurationPreview(result);
+  }catch(e){if(read===configurationRead)$('configurationError').textContent=e.message;}
+  finally{$('backupDecrypt').disabled=false;}
 };
 $('configurationApply').onclick=async()=>{
   const p=pendingConfiguration;if(!p)return;$('configurationApply').disabled=true;$('configurationFile').disabled=true;$('configurationClose').disabled=true;
-  try{await call('configurationImport',{configuration:p.configuration,revision:p.revision});$('configurationDialog').close();await refresh();notice(tr('configurationDone'));}
-  catch(e){pendingConfiguration=null;$('configurationError').textContent=e.message;$('configurationFile').value='';}
+  try{
+    if(p.id)await call('encryptedBackupImport',{previewId:p.id,restoreToken:$('backupRestoreToken').checked});
+    else await call('configurationImport',{configuration:p.configuration,revision:p.revision});
+    pendingConfiguration=null;$('configurationDialog').close();await refresh();notice(tr('configurationDone'));
+  }catch(e){cancelBackupPreview(p.id);pendingConfiguration=null;$('configurationError').textContent=e.message;$('configurationFile').value='';}
   finally{$('configurationFile').disabled=false;$('configurationClose').disabled=false;}
 };
 
