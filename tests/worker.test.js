@@ -236,3 +236,44 @@ test('worker persists opt-in sound settings and alerts only on a new actionable 
  await rpc('check');
  assert.equal(notifications.find(n=>n.id==='aw-'+b.id)?.silent,true);
 });
+
+test('worker reports a new GitHub polling failure while stopped for review and clears it on recovery',async()=>{
+ const originalStore=copy(store),fetcher=globalThis.fetch;
+ const a=fixtureAgent(954,{status:'REVIEW',mode:'stopped',reason:'GH_STOP'});
+ const manual=fixtureAgent(955,{status:'REVIEW',mode:'stopped',reason:'USER'});
+ const archived=fixtureAgent(956,{status:'REVIEW',mode:'stopped',reason:'ARCHIVED'});
+ try{
+  store.watchdog.agents=[stateOf(a),stateOf(manual),{...stateOf(archived),archivedAt:1}];
+  store.watchdog.profiles=[];
+  store.watchdog.automationEnabled=true;
+  store.watchdog.soundSettings={github:true,tab:false,monitoring:false};
+  delete store.githubHealth;delete store.watchdog.githubHealth;
+  const count=()=>notifications.filter(n=>n.id==='aw-'+a.id&&!n.silent).length;
+  const initial=count(),sent=submitted.length;
+  await rpc('check');
+  assert.equal(stateOf(a).githubState.status,'REVIEW');
+  assert.equal(badgeTexts.at(-1),'');
+  const requests=[];
+  globalThis.fetch=async(url,options)=>{
+   requests.push(url);
+   if(url.endsWith('/issues/954'))throw Error('fixture network unavailable');
+   return fetcher(url,options);
+  };
+  await rpc('check');
+  assert.equal(stateOf(a).mode,'stopped');
+  assert.equal(stateOf(a).reason,'GH_STOP');
+  assert.equal(stateOf(a).githubState.kind,'unknown');
+  assert.equal(badgeTexts.at(-1),'1');
+  assert.equal(count(),initial+1);
+  await rpc('check');
+  assert.equal(count(),initial+1);
+  assert.equal(badgeTexts.at(-1),'1');
+  assert.ok(requests.length>0&&requests.every(url=>url.endsWith('/issues/954')));
+  globalThis.fetch=fetcher;
+  await rpc('check');
+  assert.equal(stateOf(a).githubState.status,'REVIEW');
+  assert.equal(badgeTexts.at(-1),'');
+  assert.equal(count(),initial+1);
+  assert.equal(submitted.length,sent);
+ }finally{globalThis.fetch=fetcher;store=originalStore;}
+});
