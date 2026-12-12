@@ -151,3 +151,26 @@ test('journal validates long reverse-ordered ancestry and disconnected corrupt c
   assert.equal(inspectSyncJournal([...chain,{id:'cycle-a',parent:'cycle-b'},{id:'cycle-b',parent:'cycle-a'}]).status,'invalid-journal');
   assert.equal(inspectSyncJournal([...chain,{id:'orphan',parent:'missing'}]).status,'invalid-journal');
 });
+
+test('journal recognizes merge ancestry and retains all immutable branches',()=>{
+  const root={id:'a',parent:null},left={id:'b',parent:'a'},right={id:'c',parent:'a'};
+  const merge={id:'d',parents:['b','c']},next={id:'e',parent:'d'};
+  assert.deepEqual(inspectSyncJournal([merge,right,root,left]),{status:'ready',head:merge});
+  assert.deepEqual(inspectSyncJournal([next,merge,right,root,left]),{status:'ready',head:next});
+  const concurrent={id:'f',parent:'c'};
+  assert.deepEqual(inspectSyncJournal([merge,right,root,left,concurrent]),{status:'fork',heads:['d','f']});
+  assert.deepEqual(inspectSyncJournal([merge,right,root,left,concurrent,{id:'g',parents:['d','f']}]),{status:'ready',head:{id:'g',parents:['d','f']}});
+  for(const bad of [{id:'d',parents:['b','missing']},{id:'d',parents:['b','b']},{id:'d',parents:['b','d']},{id:'d',parents:['b','c'],parent:null},{id:'d',parents:[]},{id:'d'}])
+    assert.equal(inspectSyncJournal([root,left,right,bad]).status,'invalid-journal');
+  assert.equal(inspectSyncJournal([root,left,right,{id:'d',parents:['b','e']},{id:'e',parent:'d'}]).status,'invalid-journal');
+});
+test('encrypted multi-parent revision round trips alongside v1 revisions',async()=>{
+  const original=payload();
+  const old=await makeSyncRevision({accountId,id:'a',payload:original},password);
+  const merged=await makeSyncRevision({accountId,id:'d',parents:['c','b'],payload:original},password);
+  assert.deepEqual(await readSyncRevision(old,password,accountId),{id:'a',parent:null,payload:original});
+  assert.deepEqual(await readSyncRevision(merged,password,accountId),{id:'d',parents:['b','c'],payload:original});
+  for(const parents of [[],['a'],['a','a'],['a','d']])
+    await assert.rejects(makeSyncRevision({accountId,id:'d',parents,payload:original},password),/Invalid sync revision identity/);
+  await assert.rejects(makeSyncRevision({accountId,id:'d',parent:'a',parents:['b','c'],payload:original},password),/Invalid sync revision identity/);
+});
