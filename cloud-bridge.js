@@ -9,9 +9,10 @@ export const CLOUD_COMMANDS=new Set(['cloudStatus','cloudBegin','cloudConfirm','
 
 // Cloud network requests are separate from the monitoring queue. The caller
 // serializes local state reads and compare-and-commit with its existing worker.
-export function createCloudBridge({account,readState,commitState,createSyncAdapter}){
-  let queue=Promise.resolve(),workflow=null,syncSession=null;
-  function reset(){automatic.stop();workflow?.cancel();workflow=null;syncSession?.runner.cancelReview();syncSession=null;}
+export function createCloudBridge({account,readState,commitState,createSyncAdapter,unlockStore=null}){
+  let queue=Promise.resolve(),workflow=null,syncSession=null,initialized=!unlockStore,generation=0;
+  function connectWorkflow(){workflow=manualDriveWorkflow({drive:manualDriveBackups(account.authorizedFetch),readState,commitState});}
+  async function reset(){const clearing=automatic.stop();workflow?.cancel();workflow=null;syncSession?.runner.cancelReview();syncSession=null;await clearing;}
   function active(){
     if(!account.status().account||!workflow)throw Error('Connect and confirm a Drive account first');
     return workflow;
@@ -31,16 +32,34 @@ export function createCloudBridge({account,readState,commitState,createSyncAdapt
         }
         return syncSession.runner.run({enabled:true,password:m.password,initialChoice:m.initialChoice,choices:m.choices,forkChoices:m.forkChoices,ticket:m.ticket});
   }
-  const automatic=createAutomaticSync({run:runSync,enqueue});
+  const automatic=createAutomaticSync({run:runSync,enqueue,unlockStore});
+  async function initialize(){
+    if(initialized)return;
+    const current=generation;
+    try{
+      const saved=await unlockStore.read();
+      if(saved&&current===generation){
+        await account.resume(saved.accountId);
+        if(current===generation){connectWorkflow();automatic.restore(saved);}
+      }
+    }catch(error){
+      if(current===generation)await automatic.stop('reconnect-required');
+    }finally{initialized=true;}
+  }
+  async function status(){
+    const current=account.status();
+    if(!current.account&&automatic.status().enabled)await automatic.stop('disconnected');
+    return {...current,automatic:automatic.status()};
+  }
   async function handle(m){
     switch(m.type){
-      case 'cloudBegin':reset();return account.begin();
+      case 'cloudBegin':await reset();return account.begin();
       case 'cloudConfirm':{
         const confirmed=account.confirm(m.accountId);
-        workflow=manualDriveWorkflow({drive:manualDriveBackups(account.authorizedFetch),readState,commitState});
+        connectWorkflow();
         return confirmed;
       }
-      case 'cloudDisconnect':reset();return account.disconnect();
+      case 'cloudDisconnect':await reset();return account.disconnect();
       case 'cloudList':return active().list();
       case 'cloudExport':return active().exportCloudBackup(m.password,m.selection);
       case 'cloudPreview':return active().preview(m.backupId,m.password,m.selection);
@@ -52,20 +71,24 @@ export function createCloudBridge({account,readState,commitState,createSyncAdapt
         const selection=Object.fromEntries(OPTIONAL_CATEGORIES.map(k=>[k,m.selection?.[k]===true]));
         return automatic.enable({accountId,password:m.password,selection});
       }
-      case 'cloudSyncDisable':automatic.stop();return true;
+      case 'cloudSyncDisable':await automatic.stop();return true;
       case 'cloudSyncCancel':syncSession?.runner.cancelReview();return true;
       default:throw Error('Unknown cloud command');
     }
   }
   function dispatch(m){
-    if(m.type==='cloudStatus'){
-      const current=account.status();if(!current.account&&automatic.status().enabled)automatic.stop('disconnected');
-      return Promise.resolve({...current,automatic:automatic.status()});
+    if(m.type==='cloudStatus')return initialized?status():enqueue(async()=>{await initialize();return status();});
+    if(m.type==='cloudSyncDisable'){generation++;initialized=true;return automatic.stop().then(()=>true);}
+    if(m.type==='cloudBegin'||m.type==='cloudDisconnect'){
+      generation++;initialized=true;
+      const clearing=automatic.stop();
+      return enqueue(async()=>{await clearing;return handle(m);});
     }
-    if(m.type==='cloudSyncDisable'){automatic.stop();return Promise.resolve(true);}
-    if(m.type==='cloudBegin'||m.type==='cloudDisconnect')automatic.stop();
     if(m.type==='cloudCancel'){workflow?.cancel();return Promise.resolve(true);}
-    return enqueue(()=>handle(m));
+    return enqueue(async()=>{await initialize();return handle(m);});
   }
-  return {dispatch,settingsChanged:()=>automatic.changed()};
+  return {dispatch,settingsChanged:()=>{
+    if(initialized)automatic.changed();
+    else enqueue(async()=>{await initialize();automatic.changed();}).catch(()=>{});
+  }};
 }
