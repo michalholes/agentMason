@@ -12,3 +12,6 @@
 #profileFields[hidden],#profileJson[hidden],#versionLink[hidden]{display:none}
 #configurationError{color:var(--red)}
 #versionLink{color:var(--accent)}
+
+#backupUnlock[hidden],#backupRestoreTokenRow[hidden]{display:none}
+#backupExportError{color:var(--red)}
