@@ -509,8 +509,8 @@
       "base": "918f1a39d42720fd4a2b19665d81c113e1069dca",
       "branch": "am-020",
       "scope": "Standalone optional Raspberry Pi service for Telegram status ingestion, local agent inventory, decision requests, authorized user-directed commands and read-only GitHub status reconciliation. Provide supported user-directed browser interactions (open a selected conversation or project view, supervised Playwright checks), with explicit browser/session availability reporting. Preserve existing extension behavior and continuation rules; no automated interpretation of messages as executable instructions, no arbitrary command execution or safeguard bypass. Document the integration interface without editing shared extension files.\nOwner clarification: the desired Pi behavior is the same neutral continuation as the existing PC protocol for an eligible waiting agent, without a separate owner reply. Validate whether a supported, platform-permitted integration exists before enabling this behavior. A Telegram status report alone is not executable authorization; existing continuation eligibility, user controls, GitHub authority and all restrictions remain unchanged. If supported execution cannot be established, report the limitation and retain the waiting status rather than simulate success or bypass controls.",
-      "pr": null,
-      "head": "f5b917867f2c329ea6ee13c5401f9bbf7dc4d645",
+      "pr": 24,
+      "head": "9176eec520e4ca98b26fcd97958df584ba264052",
       "evidence": [
         {
           "type": "owner_approved_assignment",
@@ -532,6 +532,18 @@
           "source": "https://github.com/michalholes/agentMason/issues/23#issuecomment-7652351702",
           "reported_head": "f5b917867f2c329ea6ee13c5401f9bbf7dc4d645",
           "tests": "Pi container Node 18.20.4: 13/13 reported at 06e172900cd5f904c3e45b52cf23599cd0c1f1e2; live NOT RUN"
+        },
+        {
+          "type": "interim_handoff",
+          "source": "https://github.com/michalholes/agentMason/issues/23#issuecomment-7655212612",
+          "reported_head": "7867f59fc0567f2b71a7120ffa8b2ca695bc07c0",
+          "tests": "Pi serial Node suite PASS 20/20 reported, installed preview reported; live NOT RUN"
+        },
+        {
+          "type": "coordinator_inspection",
+          "source": "https://github.com/michalholes/agentMason/pull/24",
+          "head": "9176eec520e4ca98b26fcd97958df584ba264052",
+          "tests": "No matching test evidence at current PR head; comparison against tested preview includes new MCP report module/tests, transport and README changes. Draft PR open."
         }
       ],
       "target": "0.4.0",
@@ -548,7 +560,8 @@
       ],
       "output": "One feature branch and PR, exact head, local test evidence, unverified live criteria and deployment prerequisites.",
       "priority": "High",
-      "planning_note": "Owner approved immediate parallel start. No shared extension edits; no deployment or live acceptance claimed. Owner approved container-local VNC desktop for manual access; see issue comment 7652396572. Telegram producer path remains unresolved."
+      "planning_note": "Owner approved immediate parallel start. No shared extension edits; no deployment or live acceptance claimed. Owner approved container-local VNC desktop for manual access; see issue comment 7652396572. Telegram producer path remains unresolved.",
+      "remaining": "Reconcile final handoff and exact-head test evidence. Report-only producer/intake live delivery, supported browser compatibility and independent QA outstanding; no continuation execution verified."
     }
   ],
   "requirements": [
