@@ -9,7 +9,9 @@ export async function createLocalBackup(state,password,includeToken=false){
   return encryptBackup(payload,password);
 }
 export async function readLocalBackup(envelope,password){
-  const payload=await decryptBackup(envelope,password);
+  return validateLocalBackupPayload(await decryptBackup(envelope,password));
+}
+export function validateLocalBackupPayload(payload){
   if(!payload||typeof payload!=='object'||Array.isArray(payload))throw Error('Invalid backup payload');
   const configuration=validateConfiguration(payload.configuration);
   if(Object.hasOwn(payload,'githubToken')&&(typeof payload.githubToken!=='string'||!payload.githubToken.trim()))throw Error('Invalid backup credential');
