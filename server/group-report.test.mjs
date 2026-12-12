@@ -6,6 +6,7 @@ import {applyReport,initialState} from './core.mjs';
 const source={userId:'1234',chatId:'-5678'};
 const projects={Example:{repository:'example/repo',queuePath:'coordination/QUEUE.json'}};
 const body='Example | EX-001 | A08\nWaiting for Continue\nSummary: Synthetic report\nNext step: Review';
+const observedLegacyBody='Example | EX-001 | A08 — Remote agent management\nStatus: Waiting for Continue\nSynthetic unlabelled summary\nNext: Review';
 const versionedBody=GROUP_REPORT_PREFIX+'Project: Example\nPackage: EX-001\nRole: A08\nStatus: Waiting for Continue\nSummary: Synthetic report\nNext step: Review';
 const fixture=(extra={})=>({message_id:42,chat:{type:'group',id:-5678},from:{id:1234,is_bot:true},text:body,...extra});
 const parse=(message,config=source)=>parseGroupReport(message,config,projects);
@@ -23,6 +24,11 @@ test('versioned group notification parses all continuation-protocol fields',()=>
   const report=parse(fixture({text:versionedBody.replaceAll('\n','\r\n')}));
   assert.deepEqual(report,{eventId:'tg-group:-5678:42',project:'Example',packageId:'EX-001',role:'A08',status:'Waiting for Continue',summary:'Synthetic report',nextStep:'Review'});
   assert.equal(parse(fixture({text:versionedBody.replace('Summary: Synthetic report','Summary: Synthetic: report')})).summary,'Synthetic: report');
+});
+test('legacy producer layout accepts labelled status and an unlabelled summary',()=>{
+  const report=parse(fixture({text:observedLegacyBody}));
+  assert.deepEqual(report,{eventId:'tg-group:-5678:42',project:'Example',packageId:'EX-001',role:'A08',status:'Waiting for Continue',summary:'Synthetic unlabelled summary',nextStep:'Review'});
+  assert.equal(parse(fixture({text:observedLegacyBody.replace('Status:','Stav:')})).status,'Waiting for Continue');
 });
 test('offline parser rejects mismatched or forwarded group fixture sources',()=>{
   for(const message of [
