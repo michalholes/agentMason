@@ -1,4 +1,5 @@
 import {readFile} from 'node:fs/promises';
+import {realpathSync} from 'node:fs';
 import {createInterface} from 'node:readline';
 import {pathToFileURL} from 'node:url';
 import {openStore} from './store.mjs';
@@ -33,6 +34,6 @@ export async function main(args=process.argv.slice(2),env=process.env,output=con
     }
   }
 }
-if(process.argv[1] && import.meta.url===pathToFileURL(process.argv[1]).href){
+if(process.argv[1] && import.meta.url===pathToFileURL(realpathSync(process.argv[1])).href){
   main().catch(()=>{console.error('AgentMason local command failed; check configuration and state.');process.exitCode=1;});
 }
