@@ -26,6 +26,12 @@ Replace the files in the original extension directory and reload the extension a
 
 A fresh public installation has no predefined project profiles. Create your own via **Project profiles → New profile**. Examples and tests use fictional projects and repositories.
 
+## Reliability and controls
+
+The global automation switch is local to this installation and defaults to enabled for existing installations. Turning it off disables automatic registration, start, reopening, and prompt submission, without changing profile preferences or stopping manual monitoring. Explicit manual start, stop, pause, resume, and checks remain available. This switch is retained across browser restarts and configuration imports; it is not exported or synchronized. The optional Drive backup/sync controls remain separate.
+
+The dashboard shows unavailable, discarded and loading tabs, the last successful tab observation, and informational inactivity and long-generation alerts. The two thresholds are configurable in minutes (defaults: 15 and 30; zero disables that alert). Inactivity is an estimate based on repeated idle observations and the count of visible turns, not message content. Long generation is measured from the first observed busy state, not from an inferred generation start. Missing or failed observations interrupt timing. Neither alert initiates continuation or alters eligibility. Diagnostic preferences and timestamps stay local.
+
 ## Project profiles and GitHub
 
 Profiles can be created or edited as JSON in the dashboard. Each profile specifies a project identifier, a regular expression for work-package identifiers, and the relevant GitHub configuration.
@@ -47,7 +53,7 @@ For this example, configure the collection as `packages`, the ID field as `id`, 
 
 Explicit states mapped to readiness or stopping take precedence over dependency-derived readiness. Dependencies are evaluated for waiting states. The default completed dependency states are DONE and INTEGRATED. Unknown or ambiguous states do not establish readiness. A closed issue takes precedence over a queue state; when only an issue is configured, its labels are mapped to states.
 
-Requests to identical endpoints are consolidated within a check cycle. Choose appropriate intervals for the number of unique endpoints and GitHub API limits. Persistent rate-limit backoff is not implemented.
+Requests to identical endpoints are consolidated within a check cycle. Monitoring and discovery GET requests are serialized and honor GitHub Retry-After and rate-limit reset headers. The observed backoff deadline is persisted locally across worker restarts; manual monitoring and discovery checks respect it. The dashboard shows the last successful request, last successful check per agent, actionable errors, and the next permitted request time. A rate-limited or failed check cannot establish readiness; previously observed readiness does not authorize a new send. Choose appropriate intervals for the number of unique endpoints and GitHub API limits. The separate optional unauthenticated release check is not a work-package readiness check.
 
 ## Conversation monitoring
 
