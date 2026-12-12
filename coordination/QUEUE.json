@@ -45,7 +45,7 @@
       "role_name": "Dashboard development",
       "status": "WAITING",
       "dependencies": [
-        "AM-001"
+        "AM-011"
       ],
       "base": null,
       "branch": null,
@@ -189,7 +189,7 @@
       "role_name": "Configuration development",
       "status": "WAITING",
       "dependencies": [
-        "AM-005"
+        "AM-001"
       ],
       "base": null,
       "branch": null,
@@ -197,14 +197,16 @@
       "pr": null,
       "head": null,
       "evidence": [],
-      "target": "0.6.0",
+      "target": "0.4.0",
       "ownership": [],
       "acceptance": [
         "Meet the existing issue scope and acceptance criteria.",
         "Run targeted and relevant regression tests locally; record exact SHA and actual results.",
         "Preserve permissions, continuation protocol, compatibility and both languages/themes; no CI."
       ],
-      "output": "Feature branch, PR and issue handoff with exact SHA, changed files, test results and outstanding criteria."
+      "output": "Feature branch, PR and issue handoff with exact SHA, changed files, test results and outstanding criteria.",
+      "priority": "High",
+      "planning_note": "Owner emphasized portability on 2026-12-12. Schedule immediately after AM-001 integration; current profiles and selected settings only, no credentials. AM-005 must preserve and test compatibility with the configuration format when later implemented."
     },
     {
       "id": "AM-009",
@@ -269,14 +271,16 @@
       "pr": null,
       "head": null,
       "evidence": [],
-      "target": "0.6.0",
+      "target": "0.4.0",
       "ownership": [],
       "acceptance": [
         "Meet the existing issue scope and acceptance criteria.",
         "Run targeted and relevant regression tests locally; record exact SHA and actual results.",
         "Preserve permissions, continuation protocol, compatibility and both languages/themes; no CI."
       ],
-      "output": "Feature branch, PR and issue handoff with exact SHA, changed files, test results and outstanding criteria."
+      "output": "Feature branch, PR and issue handoff with exact SHA, changed files, test results and outstanding criteria.",
+      "priority": "High",
+      "planning_note": "Schedule after AM-008 and before AM-002 to avoid dashboard ownership conflicts."
     },
     {
       "id": "AM-012",
@@ -423,7 +427,9 @@
         "AM-010",
         "AM-015",
         "AM-016",
-        "AM-018"
+        "AM-018",
+        "AM-008",
+        "AM-011"
       ],
       "base": null,
       "branch": null,
