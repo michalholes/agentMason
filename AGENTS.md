@@ -4,6 +4,7 @@ GitHub is the authoritative project record. A06 owns coordination, the central q
 
 ## Activation and ownership
 - Read this file and `coordination/QUEUE.json` from main. A06 also reads `coordination/A06.md`, ROADMAP.md and DECISIONS.md.
+- Only entries in QUEUE.json `packages` are executable work packages. Entries in `requirements` preserve original issue scopes and are delivered under their `parent` package; never claim or activate them separately. A06 records acceptance per linked requirement before closing its issue.
 - Start only an explicitly assigned READY package. Verify dependencies, base SHA, issue state and existing claims. Post one issue claim with package ID, role and exact base SHA. Only one active work chat per package; preserve ownership and head on replacement.
 - Work on the assigned feature branch within the documented ownership. If dependencies are unsatisfied or the scope conflicts, report the blocker; do not silently change the queue.
 - A06 alone edits the queue/checkpoint and integrates. A06 may implement non-conflicting work but cannot independently accept its own implementation.
