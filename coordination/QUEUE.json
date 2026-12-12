@@ -201,11 +201,12 @@
       "output": "Independent evidence in Issue #18; explicit live status.",
       "remaining": "Independent native baseline and repaired dashboard candidate evidence recorded. Full committed dashboard browser regression and supervised manual live observation outstanding; coordinate with AM-017 release evidence without repeating completed checks. A06 assigned incremental independent review of AM-008 PR #25 at 779c7286b08d7033b8f93d13abaa2f4e6928e987; see #18 comment 7659666717. Original AM-018 scope retained.",
       "review_assignment": {
-        "package": "AM-008",
-        "pr": 25,
-        "candidate": "779c7286b08d7033b8f93d13abaa2f4e6928e987",
-        "source": "https://github.com/michalholes/agentMason/issues/18#issuecomment-7659666717",
-        "status": "pending"
+        "package": "AM-020",
+        "pr": 24,
+        "candidate": "f9bb2a01132b0f2a1628ff6472dbd25c15489c95",
+        "source": "https://github.com/michalholes/agentMason/issues/18#issuecomment-7659905438",
+        "status": "pending",
+        "subsequent": "Retest AM-008 two findings on repaired candidate"
       }
     },
     {
@@ -213,7 +214,7 @@
       "issue": 8,
       "role": "A05",
       "role_name": "Portability and configuration",
-      "status": "REVIEW",
+      "status": "ACTIVE",
       "dependencies": [
         "AM-001"
       ],
@@ -273,6 +274,15 @@
           "full_regression": "PASS 212/212 reported",
           "targeted": "PASS 23/23 reported",
           "live": "NOT RUN"
+        },
+        {
+          "type": "independent_qa",
+          "source": "https://github.com/michalholes/agentMason/pull/25#issuecomment-7659795775",
+          "head": "779c7286b08d7033b8f93d13abaa2f4e6928e987",
+          "native": "PASS 212/212",
+          "fixture": "PASS 17/17",
+          "acceptance": "FAIL: stale restore preview and duplicate conversation count",
+          "live": "NOT RUN"
         }
       ],
       "target": "0.4.0",
@@ -323,7 +333,7 @@
           "scope": "Optional encrypted Google Drive configuration sync and restore under D-008; developer-managed OAuth, explicit consent, minimal app-specific storage, user-controlled optional data, local/offline compatibility. Validate technical prerequisites and migration before live release. Manual encrypted backup export to and import from the user's Google Drive app-specific storage must work independently of automatic synchronization; explicit user actions, preview before restore, and no silent replacement of existing configuration."
         }
       ],
-      "remaining": "Independent A02 review of exact draft PR #25; supervised OAuth/Drive, migration/distribution and live performance outstanding. AM-003 remains WAITING until integration."
+      "remaining": "A05 repair two independent findings; A02 retest exact repaired head; live Drive outstanding."
     },
     {
       "id": "AM-003",
@@ -525,7 +535,7 @@
       "branch": "am-020",
       "scope": "Standalone optional Raspberry Pi service for Telegram status ingestion, local agent inventory, decision requests, authorized user-directed commands and read-only GitHub status reconciliation. Provide supported user-directed browser interactions (open a selected conversation or project view, supervised Playwright checks), with explicit browser/session availability reporting. Preserve existing extension behavior and continuation rules; no automated interpretation of messages as executable instructions, no arbitrary command execution or safeguard bypass. Document the integration interface without editing shared extension files.\nOwner clarification: the desired Pi behavior is the same neutral continuation as the existing PC protocol for an eligible waiting agent, without a separate owner reply. Validate whether a supported, platform-permitted integration exists before enabling this behavior. A Telegram status report alone is not executable authorization; existing continuation eligibility, user controls, GitHub authority and all restrictions remain unchanged. If supported execution cannot be established, report the limitation and retain the waiting status rather than simulate success or bypass controls.",
       "pr": 24,
-      "head": "9176eec520e4ca98b26fcd97958df584ba264052",
+      "head": "f9bb2a01132b0f2a1628ff6472dbd25c15489c95",
       "evidence": [
         {
           "type": "owner_approved_assignment",
@@ -559,6 +569,17 @@
           "source": "https://github.com/michalholes/agentMason/pull/24",
           "head": "9176eec520e4ca98b26fcd97958df584ba264052",
           "tests": "No matching test evidence at current PR head; comparison against tested preview includes new MCP report module/tests, transport and README changes. Draft PR open."
+        },
+        {
+          "type": "developer_handoff",
+          "source": "https://github.com/michalholes/agentMason/issues/23#issuecomment-7659821948",
+          "head": "85b8d6c73d17da3b9ed666f8f0d9ea5fc6df6d29",
+          "tests": "28/28 server, 104/104 extension reported PASS; local synthetic browser fixture headed/headless PASS; live NOT RUN"
+        },
+        {
+          "type": "coordinator_inspection",
+          "head": "f9bb2a01132b0f2a1628ff6472dbd25c15489c95",
+          "comparison": "README-only after reported test head"
         }
       ],
       "target": "0.4.0",
@@ -576,7 +597,7 @@
       "output": "One feature branch and PR, exact head, local test evidence, unverified live criteria and deployment prerequisites.",
       "priority": "High",
       "planning_note": "Owner approved immediate parallel start. No shared extension edits; no deployment or live acceptance claimed. Owner approved container-local VNC desktop for manual access; see issue comment 7652396572. Telegram producer path remains unresolved.",
-      "remaining": "Reconcile final handoff and exact-head test evidence. Report-only producer/intake live delivery, supported browser compatibility and independent QA outstanding; no continuation execution verified."
+      "remaining": "Independent offline review assigned to A02; live Telegram delivery and actual report format unverified, unattended continuation unsupported/unverified; no deployment of current head established."
     }
   ],
   "requirements": [
