@@ -7,7 +7,7 @@ import {spawn} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 
 const script=fileURLToPath(new URL('./mcp-report.mjs',import.meta.url));
-const config={owner:{userId:'12',chatId:'12'},projects:{Example:{repository:'example/repo',queuePath:'coordination/QUEUE.json'}}};
+const config={projects:{Example:{repository:'example/repo',queuePath:'coordination/QUEUE.json'}}};
 const report={eventId:'mcp-fixture-1',project:'Example',packageId:'EX-001',role:'A08',status:'Working',summary:'Synthetic report',nextStep:'Review'};
 const rpc=(id,method,params)=>({jsonrpc:'2.0',id,method,params});
 const init=[rpc(1,'initialize',{protocolVersion:'2025-11-25',capabilities:{},clientInfo:{name:'fixture',version:'1'}}),{jsonrpc:'2.0',method:'notifications/initialized'}];
