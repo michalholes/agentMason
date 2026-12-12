@@ -407,7 +407,8 @@
         "AM-018",
         "AM-008",
         "AM-003",
-        "AM-002"
+        "AM-002",
+        "AM-020"
       ],
       "base": null,
       "branch": null,
@@ -422,7 +423,8 @@
       "acceptance": [
         "Meet every linked original issue scope and acceptance criterion; report evidence per requirement.",
         "Run targeted and relevant local regression tests; preserve existing product boundaries, locales, themes and compatibility; no CI.",
-        "Supervised manual observation with authorized benign work packages; report PASS, FAIL, BLOCKED or NOT RUN separately for local/synthetic/live."
+        "Supervised manual observation with authorized benign work packages; report PASS, FAIL, BLOCKED or NOT RUN separately for local/synthetic/live.",
+        "Independently verify the AM-020 standalone service, integration compatibility, synthetic browser fixture and separately record supervised live Pi/Telegram/browser checks."
       ],
       "output": "Independent release acceptance report at exact candidate SHA; no product PR.",
       "requirements": [
@@ -484,6 +486,39 @@
         }
       ],
       "planning_note": "Owner-approved consolidation 2026-12-12. Existing issue ID is the execution lead; base and exact file ownership are confirmed on activation."
+    },
+    {
+      "id": "AM-020",
+      "issue": 23,
+      "role": "A08",
+      "role_name": "Remote agent management",
+      "status": "READY",
+      "dependencies": [],
+      "base": "918f1a39d42720fd4a2b19665d81c113e1069dca",
+      "branch": "am-020",
+      "scope": "Standalone optional Raspberry Pi service for Telegram status ingestion, local agent inventory, decision requests, authorized user-directed commands and read-only GitHub status reconciliation. Provide supported user-directed browser interactions (open a selected conversation or project view, supervised Playwright checks), with explicit browser/session availability reporting. Preserve existing extension behavior and continuation rules; no automated interpretation of messages as executable instructions, no arbitrary command execution or safeguard bypass. Document the integration interface without editing shared extension files.",
+      "pr": null,
+      "head": null,
+      "evidence": [
+        {
+          "type": "owner_approved_assignment",
+          "source": "https://github.com/michalholes/agentMason/issues/23"
+        }
+      ],
+      "target": "0.4.0",
+      "ownership": [
+        "server/** (new standalone service, tests and documentation only)"
+      ],
+      "acceptance": [
+        "Run local synthetic tests for ingestion, project/package/role identification, duplicate events, durable status recovery and malformed messages; use fictional data.",
+        "Verify commands from the owner's authorized Telegram account, reject unauthorized senders and distinguish status reports from user commands. Record command outcomes and failures accurately; do not expose credentials.",
+        "Read-only GitHub reconciliation must not override authoritative package status with Telegram reports.",
+        "Verify supported browser actions with a supervised synthetic fixture; distinguish unavailable browser/session from successful execution. Respect platform controls and require user interaction where the platform requires it.",
+        "Document setup, configuration, local service operation, supported commands, integration contract and rollback. Preserve standalone extension use; no hosted CI, mandatory paid services or new extension permissions. Record real Pi/Telegram/browser checks separately from synthetic results."
+      ],
+      "output": "One feature branch and PR, exact head, local test evidence, unverified live criteria and deployment prerequisites.",
+      "priority": "High",
+      "planning_note": "Owner approved immediate parallel start. No shared extension edits; no deployment or live acceptance claimed."
     }
   ],
   "requirements": [
