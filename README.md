@@ -95,6 +95,28 @@ Additional Python/Playwright tests are in `tests/`. They use synthetic DOM fixtu
 
 No GitHub Actions workflows are included. CI is intentionally not used for this repository.
 
+## Configuration portability (0.4.0 development candidate, not released)
+
+- Standard JSON export contains project profiles, language and theme. It does not include credentials, monitored conversations, history or login sessions. Import validates the version and fields, previews added/changed profiles, and merges by profile ID; omitted existing profiles are retained.
+- Password-encrypted local backups additionally offer explicit inclusion of the user's own GitHub credential. Encryption uses AES-256-GCM, a fresh 96-bit nonce and 128-bit salt per backup, and PBKDF2-SHA256 with 600,000 iterations. Creation requires at least eight characters; a longer unique password is preferable. Passwords cannot be recovered by AgentMason. The encrypted backup does not restore active monitoring state or ChatGPT sessions. Credential restoration requires a separate selection, and the token value is not shown in the preview.
+- The profile editor supports a simple case-insensitive prefix of variable length and advanced regular expressions. Unknown, unambiguous numeric work-package prefixes in open conversation titles generate local informational suggestions only. Setup requires explicit save; dismissal is reversible. Applying a prefix replaces the draft expression only when explicitly selected.
+- Version checking is manually initiated against the latest public stable GitHub release, using no stored token. Nothing is downloaded or installed automatically.
+
+### Cloud portability implementation status and release prerequisites
+
+The development branch contains a manual encrypted-snapshot transport and a pure three-way merge for profiles and preferences. Manual snapshots are separate newly created files in Drive application data, not replacements of existing snapshots. Independent fields merge; conflicting edits and delete/edit conflicts require a choice. The transport requires an explicitly authorized account and is not connected to production OAuth or the dashboard yet. Synthetic transport/merge tests do not establish live acceptance.
+
+Before enabling Drive in an official distribution:
+
+1. The maintainer must establish the official extension ID and developer-managed Google Cloud OAuth registration, enable Drive API, and configure the consent screen and registered client. End users must not create their own Cloud project. No client secret belongs in distributed extension source.
+2. Restrict authorization to the approved `https://www.googleapis.com/auth/drive.appdata` scope and the necessary Google API origin. The release manifest must match the validated identity flow; no unrelated permissions. The current development manifest intentionally has no invented client ID or new permission.
+3. Validate explicit account selection on stable Chrome. The documented `getAuthToken` default may select the primary or first web account; `getAccounts` is Dev-channel-only. Do not treat this default as explicit user selection. Select and verify a supported official OAuth flow before enabling the cloud UI.
+4. Test extension identity migration before distributing a different ID. Chrome extension storage is scoped to its identity; retain the old installation until configuration and separately approved local data have been verified in the new installation. Do not silently erase the old installation or assume an export of profiles migrates all history.
+5. Establish account-bound authorization, revocation, conflict-safe synchronization, optional data-category selection and a recovery-password lifecycle. Automatic synchronization must stay disabled until explicitly enabled. Manual restore must use the existing preview and explicit apply flow with automatic sync disabled.
+6. Verify real account consent, encrypted app-data upload/download, cancellation, concurrent edits, revocation, offline behavior and upgrade compatibility using supervised synthetic data. Review current OAuth distribution requirements and any quotas or costs before release. No live OAuth or Drive acceptance is claimed.
+
+Official technical references: [Chrome identity](https://developer.chrome.com/docs/extensions/reference/api/identity), [OAuth manifest](https://developer.chrome.com/docs/extensions/reference/manifest/oauth2), [Drive application data](https://developers.google.com/workspace/drive/api/guides/appdata), [Drive scopes](https://developers.google.com/workspace/drive/api/guides/api-specific-auth).
+
 ## Version history
 
 ### 0.3.14 — Pending discovery visibility (AM-018)
