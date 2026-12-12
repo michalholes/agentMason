@@ -199,13 +199,13 @@
         "No product edits in the QA role."
       ],
       "output": "Independent evidence in Issue #18; explicit live status.",
-      "remaining": "Independent native baseline and repaired dashboard candidate evidence recorded. Full committed dashboard browser regression and supervised manual live observation outstanding; coordinate with AM-017 release evidence without repeating completed checks. A06 assigned incremental independent review of AM-008 PR #25 at 779c7286b08d7033b8f93d13abaa2f4e6928e987; see #18 comment 7659666717. Original AM-018 scope retained.",
+      "remaining": "Incremental reviews of AM-008 and AM-020 completed; original AM-018 live criteria and combined release browser regression outstanding. No repeat of completed checks.",
       "review_assignment": {
         "package": "AM-020",
         "pr": 24,
         "candidate": "d2255d9c95a9443ea1902775ac511c20ccc39745",
-        "source": "https://github.com/michalholes/agentMason/issues/18#issuecomment-7660159771",
-        "status": "pending"
+        "status": "completed",
+        "source": "https://github.com/michalholes/agentMason/issues/18#issuecomment-7660198462"
       }
     },
     {
@@ -557,7 +557,7 @@
       "issue": 23,
       "role": "A08",
       "role_name": "Remote agent management",
-      "status": "REVIEW",
+      "status": "INTEGRATED",
       "dependencies": [],
       "base": "918f1a39d42720fd4a2b19665d81c113e1069dca",
       "branch": "am-020",
@@ -624,6 +624,21 @@
           "source": "https://github.com/michalholes/agentMason/issues/23#issuecomment-7660106224",
           "native": "31/31 reported PASS",
           "live": "NOT RUN"
+        },
+        {
+          "type": "independent_qa",
+          "head": "d2255d9c95a9443ea1902775ac511c20ccc39745",
+          "source": "https://github.com/michalholes/agentMason/pull/24#issuecomment-7660197909",
+          "native": "31/31 server; 104/104 extension PASS",
+          "fixture": "12/12 PASS",
+          "acceptance": "Prior offline finding resolved",
+          "live": "NOT RUN"
+        },
+        {
+          "type": "integration",
+          "head": "d2255d9c95a9443ea1902775ac511c20ccc39745",
+          "merge": "de56ec54e34ccfcbc446f312d837dc64828305e9",
+          "source": "https://github.com/michalholes/agentMason/pull/24"
         }
       ],
       "target": "0.4.0",
@@ -641,7 +656,7 @@
       "output": "One feature branch and PR, exact head, local test evidence, unverified live criteria and deployment prerequisites.",
       "priority": "High",
       "planning_note": "Owner approved immediate parallel start. No shared extension edits; no deployment or live acceptance claimed. Owner approved container-local VNC desktop for manual access; see issue comment 7652396572. Telegram producer path remains unresolved.",
-      "remaining": "A02 independent retest of persisted-state repair; live Telegram and supported browser compatibility remain outstanding."
+      "remaining": "Live Telegram/producer compatibility, supported browser interaction, deployment and combined regression outstanding. Offline component integrated only; no unattended continuation capability established."
     }
   ],
   "requirements": [
