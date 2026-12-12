@@ -54,8 +54,11 @@ export function prepareCloudRestore(raw,state,selection={},options={}){
   const changes={configuration:before.changes,optional:{}};
   const items=payload.optional;
   if(chosen.githubToken)changes.optional.githubToken=items.githubToken===state.token?'unchanged':items.githubToken?(state.token?'replace':'add'):'remove';
+  const inventoryPlan=chosen.inventory?planInventory(items.inventory,state.agents,effectiveProfiles,state.registrationExcluded):null;
+  const relevantExclusions=current=>items.inventory.filter(item=>(current.registrationExcluded||[]).includes(item.key)).map(item=>item.key);
+  const exclusions=chosen.inventory?relevantExclusions(state):null;
   if(chosen.inventory){
-    const p=planInventory(items.inventory,state.agents,effectiveProfiles,state.registrationExcluded);
+    const p=inventoryPlan;
     changes.optional.inventory={add:p.add.map(x=>({key:x.key,name:x.config.name})),deferred:p.deferred.map(x=>({key:x.key,name:x.config.name})),skipped:p.skipped};
   }
   if(chosen.history)changes.optional.history={add:planHistory(items.history,state.history).length};
@@ -68,10 +71,14 @@ export function prepareCloudRestore(raw,state,selection={},options={}){
     const relevant=x=>({...x,optional:Object.fromEntries(Object.entries(x.optional).filter(([k])=>k!=='statistics'))});
     if(!same(relevant(projected),relevant(currentProjection))||
        (chosen.statistics&&!same(archived,current.restoredStatistics||[])))throw Error('Configuration changed; preview again');
+    const currentInventoryPlan=chosen.inventory?planInventory(items.inventory,current.agents,effectiveProfiles,current.registrationExcluded):null;
+    // The portable projection may hide differences in local ownership and
+    // exclusions. Reject changes to the confirmed plan before creating agents.
+    if(chosen.inventory&&(!same(inventoryPlan,currentInventoryPlan)||!same(exclusions,relevantExclusions(current))))throw Error('Configuration changed; preview again');
     const next=applyConfiguration(payload.configuration,current,before.revision);
     if(chosen.githubToken)next.token=items.githubToken;
     if(chosen.inventory){
-      const p=planInventory(items.inventory,current.agents,effectiveProfiles,current.registrationExcluded);
+      const p=currentInventoryPlan;
       next.agents=[...current.agents,...p.add.map(x=>newAgent(x.url,null,x.config,now))];
       if(p.deferred.length||Array.isArray(current.inventoryPortableSnapshot)){
         const existing=projectPortableInventory(current);
