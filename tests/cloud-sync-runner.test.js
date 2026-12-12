@@ -23,9 +23,9 @@ test('journal detects forks, missing parents, duplicate IDs and cycles',()=>{
   for(const journal of [[b],[root,root],[{id:'a',parent:'b'},b]])
     assert.equal(inspectSyncJournal(journal).status,'invalid-journal');
 });
-function setup(){
+function setup(prepareLocal){
   let local=payload(),base=null,records=[],commits=0,appends=0,reads=0,afterAppend=null,failCommit=false;
-  const runner=createCloudSyncRunner({accountId,
+  const runner=createCloudSyncRunner({accountId,prepareLocal,
     readJournal:async()=>{reads++;return records.slice();},
     appendRevision:async record=>{records.push(record);appends++;if(afterAppend)await afterAppend();},
     readLocal:async()=>structuredClone(local),readBase:async()=>structuredClone(base),
@@ -116,4 +116,10 @@ test('journal reads all pages and rejects an incomplete Drive search',async()=>{
   assert.match(seen[0].searchParams.get('fields'),/incompleteSearch/);
   const incomplete=driveSyncJournal(async()=>response({files:[],incompleteSearch:true}));
   await assert.rejects(incomplete.readJournal(),/Incomplete Drive backup listing/);
+});
+
+test('unrepresentable local synchronization plan prevents publication',async()=>{
+  const s=setup(async()=>{throw Error('Local synchronization plan cannot be applied exactly');});
+  await assert.rejects(s.runner.run({enabled:true,password}),/cannot be applied exactly/);
+  assert.equal(s.appends,0);assert.equal(s.commits,0);assert.equal(s.base,null);
 });
