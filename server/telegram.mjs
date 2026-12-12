@@ -1,5 +1,6 @@
-import {handleOwnerUpdate} from './transport.mjs';
+import {handleOwnerUpdate,ingestReport} from './transport.mjs';
 import {isReportSource,receiveBotReport} from './telegram-report.mjs';
+import {isGroupReportSource,parseGroupReport} from './group-report.mjs';
 
 export function createTelegramClient(token,{fetchImpl=globalThis.fetch}={}){
   if(typeof token!=='string'||!/^\d+:[A-Za-z0-9_-]+$/.test(token))throw new Error('Telegram bot token required');
@@ -28,7 +29,14 @@ function summarize(outcome){
   return 'AgentMason: completed';
 }
 
-// Owner commands and optional private bot reports are separate paths.
+async function saveBotReportOutcome(store,update,status){
+  await store.transact(state=>({...state,
+    telegramOffset:Math.max(state.telegramOffset??0,update.update_id+1),
+    lastBotReportOutcome:{updateId:update.update_id,status}
+  }));
+}
+
+// Owner commands, private bot reports, and opt-in group reports are separate paths.
 export async function pollOnce(client,store,config,adapters){
   const offset=store.snapshot().telegramOffset??0;
   const updates=await client.getUpdates(offset);
@@ -37,7 +45,22 @@ export async function pollOnce(client,store,config,adapters){
     if(!Number.isSafeInteger(update?.update_id)||update.update_id<(store.snapshot().telegramOffset??0))continue;
     if(isReportSource(update,config)){
       const reportOutcome=await receiveBotReport(store,update,config,new Date().toISOString());
-      await store.transact(state=>({...state,telegramOffset:Math.max(state.telegramOffset??0,update.update_id+1),lastBotReportOutcome:{updateId:update.update_id,status:reportOutcome.status}}));
+      await saveBotReportOutcome(store,update,reportOutcome.status);
+      continue; // Never answer a bot report or dispatch it as an owner command.
+    }
+    if(isGroupReportSource(update?.message,config.reportGroup)){
+      const report=parseGroupReport(update.message,config.reportGroup,config.projects);
+      let status='rejected';
+      if(report){
+        try{
+          const result=await ingestReport(store,report,new Date().toISOString(),config);
+          status=result.duplicate?'duplicate':'recorded';
+        }catch(error){
+          if(error.message==='Conflicting event ID')status='conflict';
+          else throw error; // Do not advance the offset after a storage failure.
+        }
+      }
+      await saveBotReportOutcome(store,update,status);
       continue; // Never answer a bot report or dispatch it as an owner command.
     }
     const outcome=await handleOwnerUpdate(store,update,config,adapters);

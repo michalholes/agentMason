@@ -19,15 +19,31 @@ Example config (fictional): owner.userId and owner.chatId are explicit positive 
 
 ## Telegram compatibility
 
-Telegram Bot API 10.0 (May 8, 2026) introduced supported bot-to-bot communication in specific contexts. See the [API changelog](https://core.telegram.org/bots/api-changelog) and [Bot-to-Bot Communication](https://core.telegram.org/bots/features#bot-to-bot-communication). Both bots must enable the feature for direct private bot-to-bot messages. The existing MCP still sends only to its preconfigured owner chat; it cannot select a recipient. Enabling this feature does not automatically deliver the existing owner notifications to a different bot.
+Telegram Bot API 10.0 (May 8, 2026) introduced bot-to-bot communication in specific contexts. Bot API 10.5 added the `can_communicate_with_bots` setting to `setMySettings`; changing it is an account setting and is not done by this service. Direct private messages require the sender to address the target bot by username and both bots to enable the feature. In groups, the bots must share the group; a bot with Bot-to-Bot Communication enabled can receive messages from other bots there. See the [API changelog](https://core.telegram.org/bots/api-changelog), [setMySettings](https://core.telegram.org/bots/api/methods/setmysettings), [sendMessage](https://core.telegram.org/bots/api/methods/sendmessage) and [Bot-to-Bot Communication](https://core.telegram.org/bots/features#bot-to-bot-communication). `getMe` does not expose this setting, so a read-only Bot API check cannot establish whether it is enabled. Do not call `setMySettings` without owner approval.
 
-The optional incoming private report adapter is disabled by default. To test it with authorized bots, configure `reportBot: {"userId":"34","chatId":"34"}` alongside the existing owner and projects configuration (fictional identifiers only). A separately authorized producer must send a plain-text message with the exact prefix `AM_REPORT_V1` followed by a newline and a JSON object with the existing report fields. The receiving bot ID and credentials are configured separately by the owner; never commit them. The source must be the configured private bot identity, not a forwarded or group message. Existing owner messages and explicit owner commands remain separate.
+The existing MCP producer is send-only and sends to one preconfigured numeric chat ID; it has no recipient parameter and does not read updates. Therefore enabling bot-to-bot communication alone neither redirects those notifications to a bot nor gives this service an update consumer.
 
-Reports are validated, recorded and deduplicated as data. The adapter never replies to a bot report, invokes a command, or initiates continuation. Malformed or conflicting reports are rejected; an inventory storage failure does not acknowledge the update. Polling records the last recognized report outcome and offset. Live delivery has not been tested. Any producer changes or additional Telegram destinations require owner approval and A06 coordination.
+The optional private report adapter is disabled by default. Its `reportBot: {"userId":"34","chatId":"34"}` mapping (fictional identifiers) accepts only the configured bot in that private chat and the `AM_REPORT_V1` JSON envelope. The separate `reportGroup: {"userId":"34","chatId":"-56"}` mapping (fictional identifiers) opts into reports from one configured bot in one group/supergroup. It accepts `AM_GROUP_REPORT_V1` text or the earlier four-line fixture format. Neither path is enabled unless its source mapping is present; group reports are never replies or owner commands. The receiver bot must already be in the group, and Telegram's bot-to-bot settings must permit the intended messages. These settings and group membership are not changed by this service. Never commit actual IDs or credentials.
+
+Reports are validated, recorded and deduplicated as data. The poller advances the update offset only after recording the report outcome; storage failure leaves it retryable. It never replies to a bot report, invokes a command from report text, or initiates continuation. Malformed or conflicting reports are rejected. The versioned group wire format is:
+
+```text
+AM_GROUP_REPORT_V1
+Project: Example
+Package: EX-001
+Role: A08
+Status: Waiting for Continue
+Summary: Synthetic status only
+Next step: Review
+```
+
+The repository's continuation protocol specifies the notification fields but not a wire format. The current external producer sends plain text and does not promise this envelope; parsing synthetic fixtures is not evidence of producer compatibility. Producer changes or enabling live group polling require owner approval and A06 coordination.
 
 ## Browser compatibility
 
-ChatGPT documents built-in search for chats and projects (https://help.openai.com/en/articles/10056348-finding-your-chats-projects-and-files-in-chatgpt). This confirms a user-facing search feature, not a supported unattended continuation API. The local synthetic fixture and Playwright test cover unique selection, stable identity, ambiguous and missing matches. The browser test was attempted in a separate sandbox but navigation to the local fixture was blocked by administrator policy. Browser acceptance remains BLOCKED in that environment; no policy bypass is attempted. Live Pi session checks remain outstanding. Without supported execution, leave waiting agents waiting. Never report candidate status as execution.
+ChatGPT documents [user-facing history search](https://help.openai.com/en/articles/10056348-finding-your-chats-projects-and-files-in-chatgpt), not an API for searching, reopening or submitting to an existing ChatGPT conversation. OpenAI's [Computer Use API](https://platform.openai.com/docs/guides/tools-computer-use) requires an application-supplied browser/desktop driver; [ChatGPT Work cloud browser](https://help.openai.com/en/articles/20001280-using-cloud-browser-in-chatgpt) is a user-delegated product feature. Neither documents a supported third-party API for operating a signed-in ChatGPT account's conversation history or sending a continuation into an existing chat. The [Responses conversation-state API](https://platform.openai.com/docs/guides/conversation-state) manages API-side state, not ChatGPT product history. This is the exact blocker for unattended continuation; keep the default browser adapter unavailable and leave waiting agents waiting.
+
+The synthetic Playwright fixture is served only over an ephemeral `127.0.0.1` HTTP server; all non-loopback page requests are blocked. It can run headless or visibly on the existing desktop using a temporary Playwright context, never the persistent Chromium profile. The earlier `file://` navigation block is not retried or bypassed.
 
 ## Rollback
 
@@ -55,17 +71,17 @@ All example values are fictional. Use the actual owner's authorized private chat
 - `node server/cli.mjs CONFIG STATE ingest`: consume newline-delimited structured JSON reports from an explicitly trusted local producer via stdin.
 - `node server/cli.mjs CONFIG STATE status`: read project queues on main over GitHub HTTPS GET only. Optional `AM_GITHUB_READ_TOKEN` is read from the environment, not persisted.
 - `node server/cli.mjs CONFIG STATE decisions`: list recorded decision requests.
-- `node server/cli.mjs CONFIG STATE poll`: one incoming owner-command and optional bot-report polling cycle. Requires an explicitly configured `AM_TELEGRAM_BOT_TOKEN` for an authorized command bot that supports getUpdates and has no competing consumer. Do not reuse the existing outgoing MCP bot without confirming its ownership and configuration. Polling offset and command outcomes are persisted. An interrupted command is not automatically replayed. Browser commands currently return unavailable.
+- `node server/cli.mjs CONFIG STATE poll`: one incoming owner-command and optional private/group report polling cycle. Requires an explicitly configured `AM_TELEGRAM_BOT_TOKEN` for the authorized receiver bot; it uses `getUpdates`, which cannot be used while a webhook is set or another poller is consuming the same bot. Do not reuse the existing outgoing MCP bot without confirming its ownership and configuration. Polling offset and command outcomes are persisted. An interrupted command is not automatically replayed. Browser commands currently return unavailable.
 
 No long-running service installation or existing Telegram bot reconfiguration is included. Report ingestion through stdin is not a verified connection to outgoing MCP notifications. Do not infer authorization or continuation from notification text.
 
 ## Browser fixture and Pi desktop prerequisites
 
-On an owner-approved test environment with Python Playwright and a supported Chromium installation, run `python server/fixture_test.py` (optionally set `AM_FIXTURE_CHROMIUM` to an installed executable). The fixture uses no real account or external web service. Respect any administrator policy that prevents execution.
+On an owner-approved test environment with Python Playwright and a supported Chromium installation, run `python server/fixture_test.py` (optionally set `AM_FIXTURE_CHROMIUM` to an installed executable). `AM_FIXTURE_HEADLESS=0 DISPLAY=:20` runs the synthetic page visibly on the VNC desktop. The test uses a temporary Playwright context, the existing sandboxed system Chromium and loopback HTTP only; it does not read or reuse the persistent profile, contact a real account, or reach external pages. Respect any administrator policy that prevents execution.
 
-The Pi Docker runner reports Debian 12 aarch64, Node 18.20.4 and npm 9.2.0. The owner subsequently installed and started Chromium, TigerVNC and Openbox in the private desktop container and reported successful manual login. The runtime process check passed. The owner selected a private container-local virtual desktop; coordinate installation and lifecycle with A06, preferably in a separately managed desktop container to avoid changing other agents' runtime. Required components are a compatible Chromium, TigerVNC, Openbox and a persistent private browser profile. Use authenticated private access only; no public VNC port or account credentials in repository files. Verify port bindings and persistence on the owner-managed host before deployment. Login and MFA are performed manually by the owner. This is not a supported unattended continuation integration.
+The Pi Docker runner reports Debian 12 aarch64, Node 18.20.4 and npm 9.2.0. Chromium, TigerVNC and Openbox are running in the existing container; the persistent Chromium profile is separate from the AM-020 release directories. Current compose publishes VNC port 5920 on all host IPv4 interfaces, and TigerVNC listens on non-loopback container interfaces with `VncAuth`. A local RFB greeting is reachable through the host LAN and Tailscale addresses; no VNC authentication was attempted and remote-peer reachability/firewall policy was not assessed. Do not describe this binding as loopback-only or change ports/firewall/access settings without owner approval. Login and MFA remain manual. This is not a supported unattended continuation integration.
 
-A local preview was deployed on Pi, not a production release. Real Telegram command delivery, MCP report ingestion, live browser search and live continuation are NOT RUN; synthetic browser fixture is BLOCKED in the tested sandbox.
+A local preview was deployed on Pi, not a production release. Real Telegram command/report delivery, live browser search and live continuation are NOT RUN. The synthetic browser fixture is intended for local loopback HTTP; the previous administrator-blocked `file://` action is not repeated.
 
 ## Manual conversation identity
 
@@ -90,11 +106,11 @@ The private configuration requires only a `projects` mapping in the format above
 
 Run one persistent MCP process per state file; do not run the CLI writer or Telegram poller concurrently against it. The local adapter does not listen on a network port. Remote gateway registration must be performed through the owner's existing authorized MCP infrastructure, with one writer and private access. Do not expose an unauthenticated endpoint. A synthetic stdio client test exercises the local protocol, not the owner's remote connector. Existing Telegram notifications remain unchanged.
 
-## Offline group-report format experiment
+## Group-report compatibility
 
-The existing Telegram notification producer was configured by the owner to send to a fixed group. Sending to that group was verified separately; receipt by the second bot is not verified. The standalone private-bot intake above does not accept group messages.
+The existing Telegram notification producer is configured to send to a fixed group. Read-only Bot API checks can confirm bot identity, webhook state and group membership, but `getMe` does not reveal `can_communicate_with_bots`; do not use `setMySettings` just to probe it. Do not poll `getUpdates` for diagnosis because that can race the configured consumer or expose unrelated pending messages. No message is sent by the tests.
 
-`group-report.mjs` provides an offline parser for synthetic fixtures only. It requires a matching configured group and bot identity, rejects forwarded messages and malformed text, and derives a stable event identifier from group and message IDs. It does not poll Telegram, read a live account, execute instructions or connect to a browser. Example proposed fixture (not an established producer format):
+`group-report.mjs` parses only a configured group and bot identity, rejects forwarded messages and malformed text, and derives a stable event ID from group and message IDs. When `reportGroup` is explicitly configured, the single-cycle poller invokes it as a report-only path; it does not reply, execute instructions or initiate continuation. The old four-line fixture remains supported, but new producers should emit the versioned contract above. Example legacy fixture:
 
 ```text
 Example | EX-001 | A08
@@ -103,4 +119,4 @@ Summary: Synthetic report
 Next step: Review
 ```
 
-Actual notification formatting is not yet verified. Do not treat successful fixture parsing as production compatibility. The optional stdio report MCP remains unregistered; the owner clarified that an additional outbound adapter is unnecessary. A06 must reconcile its disposition and the outstanding integration requirements. No blocked operation is repeated.
+The external producer's arbitrary plain-text output is not guaranteed to match either parser format. Actual message-body compatibility and end-to-end delivery remain NOT RUN; no group update was consumed. The optional stdio report MCP remains unregistered; the owner clarified that an additional outbound adapter is unnecessary. A06 must reconcile its disposition and the remaining integration requirements.

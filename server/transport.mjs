@@ -21,6 +21,13 @@ export function validateConfig(config){
        String(source.userId)===String(config.owner.userId) || String(source.chatId)===String(config.owner.chatId))
       throw new Error('Distinct private report bot identity required');
   }
+  if(config.reportGroup!==undefined){
+    const source=config.reportGroup;
+    if(!source || !/^[1-9][0-9]*$/.test(String(source.userId)) ||
+       !/^-[1-9][0-9]*$/.test(String(source.chatId)) ||
+       String(source.userId)===String(config.owner.userId))
+      throw new Error('Distinct group report bot identity required');
+  }
   return config;
 }
 
