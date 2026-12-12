@@ -7,7 +7,7 @@ export function attentionReasons(agent){
   if(gh?.status==='BLOCKED')reasons.add('GH_BLOCKED');
   if(agent.mode==='paused'&&!normalPause.has(agent.reason||''))reasons.add(agent.reason);
   if(agent.mode==='running'){
-    if(['MISSING','UNKNOWN'].includes(agent.state))reasons.add(agent.reason||agent.state);
+    if(['MISSING','UNKNOWN'].includes(agent.state)&&agent.diagnostics?.tabHealth!=='loading')reasons.add(agent.reason||agent.state);
     if(agent.config?.github?.enabled&&gh?.kind==='unknown')reasons.add(gh.reason||'GH_UNKNOWN');
     if(agent.reason==='GH_UNKNOWN')reasons.add('GH_UNKNOWN');
     if(['unavailable','discarded'].includes(agent.diagnostics?.tabHealth))reasons.add(agent.diagnostics.tabHealth==='discarded'?'TAB_DISCARDED':'TAB_UNAVAILABLE');
