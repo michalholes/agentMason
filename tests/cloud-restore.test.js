@@ -70,3 +70,49 @@ test('manual statistics restore reexports imported and unrelated local snapshots
   assert.equal(projectCloudConfiguration(advanced,{statistics:true}).optional.statistics.find(x=>x.key===local.agents[0].key).cycles,6);
   assert.equal(result.restoredStatistics.find(x=>x.key===local.agents[0].key).cycles,22);
 });
+
+test('restored auto-start candidates use the existing registration eligibility and start only when READY',async()=>{
+  const {profile}=await import('../profiles.js');
+  const {TEST_PROFILE}=await import('./fixture-profile.js');
+  const {registerNewAgents}=await import('../registration.js');
+  const {githubClient}=await import('../github.js');
+  const {applyResolvedSyncState}=await import('../cloud-local-transaction.js');
+  const p=profile({...TEST_PROFILE,autoRegister:true,autoStart:true});
+  const tab={id:42,title:'Prevezmi EX-085',url:'https://chatgpt.com/g/'+p.project+'/c/new-85',status:'complete'};
+  const item={...makeAgent('new-85','EX-085'),url:tab.url,config:{...makeAgent('new-85','EX-085').config,github:{...p.github,issue:'1'}}};
+  const existing=state().agents[0];
+  const local={...state(),profiles:[],registrationExcluded:[],registrationErrors:{},pendingDiscovery:[]};
+  const payload=projectCloudConfiguration({...local,profiles:[p],agents:[existing,item]},{inventory:true});
+  const preview=prepareCloudRestore(payload,local,{inventory:true});
+  assert.equal(preview.changes.optional.inventory.deferred.length,1);
+  assert.equal(preview.changes.optional.inventory.add.length,0);
+  for(const restored of [preview.apply(local),applyResolvedSyncState({state:local,payload,prepareRestore:prepareCloudRestore})]){
+    assert.deepEqual(restored.agents,[existing]);
+    assert.deepEqual(projectCloudConfiguration(restored,{inventory:true}),payload);
+    let status='WAITING',closed=false;
+    const get=githubClient('fixture',async(url,opt)=>{
+      assert.equal(opt.method,'GET');
+      if(url.includes('/contents/'))return {ok:true,json:async()=>({type:'file',encoding:'base64',content:Buffer.from(JSON.stringify({tasks:[{id:'EX-085',role:'A03',issue:1,status,dependencies:[]}]})).toString('base64')})};
+      if(url.includes('/issues/'))return {ok:true,json:async()=>({state:closed?'closed':'open'})};
+      throw Error('Unexpected request');
+    });
+    const run=(tabs=[tab])=>registerNewAgents(restored,tabs,get,{readTabs:async()=>tabs,log:()=>{},now:1234});
+    assert.equal(await run([]),0);
+    assert.equal(await run(),0);
+    status='READY';closed=true;
+    assert.equal(await run(),0);
+    closed=false;
+    assert.equal(await run([tab,{...tab,id:43,url:tab.url+'-other'}]),0);
+    assert.equal(await run(),1);
+    assert.equal(restored.agents[0],existing);
+    assert.equal(restored.agents[1].mode,'running');
+    assert.equal(restored.agents[1].state,'CHECKING');
+    assert.equal(restored.agents[1].cycles,0);
+    assert.equal(restored.agents[1].dispatch,null);
+    assert.equal(await run(),0);
+    assert.equal(restored.agents.length,2);
+  }
+  const manualProfile={...p,autoStart:false};
+  const manualPayload=projectCloudConfiguration({...local,profiles:[manualProfile],agents:[existing,item]},{inventory:true});
+  assert.equal(prepareCloudRestore(manualPayload,local,{inventory:true}).apply(local).agents[1].mode,'stopped');
+});
