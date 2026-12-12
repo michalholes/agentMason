@@ -3,7 +3,9 @@ import assert from 'node:assert/strict';
 
 test('dashboard groups tracked rows without changing agents, history or actions',async()=>{
   const makeNode=(tag='div')=>({
-    tag,children:[],dataset:{},attrs:{},hidden:false,textContent:'',
+    tag,children:[],dataset:{},attrs:{},style:{},hidden:false,textContent:'',
+    addEventListener(){},
+    querySelectorAll(){return [];},
     append(...children){this.children.push(...children);},
     replaceChildren(...children){this.children=children;},
     setAttribute(key,value){this.attrs[key]=value;}
@@ -19,7 +21,7 @@ test('dashboard groups tracked rows without changing agents, history or actions'
   const agents=[agent('one','g-p-abc','fixture/alpha'),agent('two','g-p-def','fixture/beta'),agent('three','','FIXTURE/ALPHA'),agent('four','g-p-other','fixture/alpha'),agent('five','','')];
   let snapshot={language:'en',theme:'system',profiles,agents,tabs:agents.slice(0,2).map(a=>({id:a.tabId,url:a.url,title:a.id})),history:[{at:1,agent:'A01',packageId:'EX-one',event:'fixture'}],pendingDiscovery:[{title:'Pending fixture',packageId:'EX-999',profileName:'Example',reason:'GH_WAIT'}]};
   const before=JSON.stringify(agents),messages=[];let change;
-  const chrome={runtime:{sendMessage:async message=>{messages.push(message);return {ok:true,data:message.type==='list'?snapshot:null};}},storage:{local:{get:async()=>({}),set:async()=>{}},onChanged:{addListener:fn=>{change=fn;}}}};
+  const chrome={runtime:{sendMessage:async message=>{messages.push(message);return {ok:true,data:message.type==='list'?snapshot:message.type==='cloudStatus'?{configured:false,account:null,candidate:null}:null};}},storage:{local:{get:async()=>({}),set:async()=>{}},onChanged:{addListener:fn=>{change=fn;}}}};
   const original={document:globalThis.document,chrome:globalThis.chrome,setInterval:globalThis.setInterval};
   Object.assign(globalThis,{document,chrome,setInterval:()=>0});
   const settle=()=>new Promise(resolve=>setTimeout(resolve,0));
