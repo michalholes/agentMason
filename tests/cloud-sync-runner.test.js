@@ -123,3 +123,21 @@ test('unrepresentable local synchronization plan prevents publication',async()=>
   await assert.rejects(s.runner.run({enabled:true,password}),/cannot be applied exactly/);
   assert.equal(s.appends,0);assert.equal(s.commits,0);assert.equal(s.base,null);
 });
+
+test('conflict resolution cannot apply a decision from a stale remote revision',async()=>{
+  const s=setup();
+  const first=await s.runner.run({enabled:true,password});
+  s.change(payload('dark'));
+  s.records.push(await makeSyncRevision({accountId,id:'other',parent:first.revision,payload:payload('light')},password));
+  const review=await s.runner.run({enabled:true,password});
+  assert.equal(review.status,'conflict');assert.equal(typeof review.ticket,'string');
+  assert.equal(s.commits,1);
+  s.records.push(await makeSyncRevision({accountId,id:'newer',parent:'other',payload:payload('light','en')},password));
+  const stale=await s.runner.run({enabled:true,password,ticket:review.ticket,choices:{'preference:theme':'local'}});
+  assert.equal(stale.status,'review-expired');assert.equal(s.appends,1);assert.equal(s.commits,1);
+  const updated=await s.runner.run({enabled:true,password});
+  assert.equal(updated.status,'conflict');
+  const resolved=await s.runner.run({enabled:true,password,ticket:updated.ticket,choices:{'preference:theme':'local'}});
+  assert.equal(resolved.status,'synchronized');assert.equal(s.local.configuration.preferences.theme,'dark');
+  assert.equal(s.local.configuration.preferences.language,'en');
+});
