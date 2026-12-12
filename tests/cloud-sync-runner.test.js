@@ -99,3 +99,21 @@ test('Drive journal namespace never overwrites or reads manual backups',async()=
   const failed=driveSyncJournal(async(url)=>new URL(url).searchParams.get('alt')==='media'?{ok:false,status:503}:response({files}));
   await assert.rejects(failed.readJournal(),/503/);
 });
+
+test('journal reads all pages and rejects an incomplete Drive search',async()=>{
+  const {driveSyncJournal}=await import('../drive-backups.js');
+  const envelope=await makeSyncRevision({accountId,id:'r',payload:payload()},password);
+  const seen=[];
+  const file=id=>({id,appProperties:{kind:'agentmason-sync-v1'}});
+  const response=data=>({ok:true,status:200,json:async()=>data});
+  const journal=driveSyncJournal(async(url)=>{
+    const u=new URL(url);seen.push(u);
+    if(u.searchParams.get('alt')==='media')return response(envelope);
+    return response(u.searchParams.has('pageToken')?{files:[file('b')]}:{files:[file('a')],nextPageToken:'next'});
+  });
+  assert.equal((await journal.readJournal()).length,2);
+  assert.equal(seen.length,4);
+  assert.match(seen[0].searchParams.get('fields'),/incompleteSearch/);
+  const incomplete=driveSyncJournal(async()=>response({files:[],incompleteSearch:true}));
+  await assert.rejects(incomplete.readJournal(),/Incomplete Drive backup listing/);
+});
