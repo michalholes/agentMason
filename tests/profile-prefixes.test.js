@@ -45,3 +45,12 @@ test('short, overlapping and long prefixes stay distinct',()=>{
   const tabs=[tab('1','a-1'),tab('2','am-2'),tab('3','abc-3'),tab('4','project-4')];
   assert.deepEqual(unknownPrefixSuggestions(tabs,[{pattern:patternForPrefix('A')},{pattern:patternForPrefix('AM')}]).map(x=>x.prefix),['ABC','PROJECT']);
 });
+
+test('duplicate tabs count once per canonical conversation, including URL variants',()=>{
+  const first=tab('one','PROJECT-123');
+  const second=tab('two','PROJECT-456');
+  assert.deepEqual(unknownPrefixSuggestions([first,{...first},{...first,url:first.url+'/?src=fixture'},second],[]),
+    [{prefix:'PROJECT',count:2,project:'g-p-example'}]);
+  assert.deepEqual(unknownPrefixSuggestions([first,{...first,url:'https://chatgpt.com/c/one'}],[]),
+    [{prefix:'PROJECT',count:1,project:''}]);
+});
