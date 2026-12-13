@@ -8,13 +8,13 @@ const strings={
 function options(select,entries){
   const previous=select.value;
   select.replaceChildren(...entries.map(([value,label])=>{const o=el('option',label);o.value=value;return o;}));
-  if(entries.some(([value])=>value===previous))select.value=previous;
+  select.value=entries.some(([value])=>value===previous)?previous:(entries[0]?.[0]||'');
 }
 function labeled(text,control){const label=el('label');const title=el('span',text);label.append(title,control);return {label,title};}
 function table(headers,rows){
   const t=el('table'),head=el('thead'),body=el('tbody'),hr=el('tr');
   hr.append(...headers.map(h=>el('th',h)));head.append(hr);
-  for(const cells of rows){const row=el('tr');for(const cell of cells){const td=el('td');if(cell instanceof Node)td.append(cell);else td.textContent=String(cell??'—');row.append(td);}body.append(row);}
+  for(const cells of rows){const row=el('tr');for(const cell of cells){const td=el('td');if(cell!==null&&typeof cell==='object')td.append(cell);else td.textContent=String(cell??'—');row.append(td);}body.append(row);}
   t.append(head,body);const scroll=el('div',null,'scroll');scroll.append(t);return scroll;
 }
 function linkCell(link,t){
