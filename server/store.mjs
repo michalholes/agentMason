@@ -65,7 +65,16 @@ export function validateState(value) {
          !['available','opened','sent','not-found','failed','unavailable','refused'].includes(item.status)||
          (Object.hasOwn(item,'reason')&&item.reason!==null&&typeof item.reason!=='string')||
          (Object.hasOwn(item,'evidence')&&item.evidence!==null&&typeof item.evidence!=='string')||
+         (Object.hasOwn(item,'eventId')&&item.eventId!==null&&typeof item.eventId!=='string')||
          seen.has(key))invalid('autoContinue');
+      seen.add(key);
+    }
+  }
+  if(Object.hasOwn(value,'autoContinueQueue')){
+    if(!Array.isArray(value.autoContinueQueue))invalid('autoContinueQueue');
+    const seen=new Set();
+    for(const [index,key] of value.autoContinueQueue.entries()){
+      if(typeof key!=='string'||!Object.hasOwn(value.agents,key)||seen.has(key))invalid('autoContinueQueue');
       seen.add(key);
     }
   }
@@ -107,7 +116,7 @@ export async function openStore(path) {
         const next=await fn(structuredClone(state));
         await persist(next);
         state=structuredClone(next);
-        return structuredClone(state);
+        return state;
       });
       tail=work.catch(()=>{});
       return work;

@@ -1,6 +1,7 @@
 import {applyReport,parseOwnerCommand,reconcileAgent} from './core.mjs';
 import {assessSearch,assessWaiting} from './assessment.mjs';
 import {localIdentity} from './identity.mjs';
+import {enqueueReport} from './unattended.mjs';
 
 export function validateProjects(projects){
   if(!projects || typeof projects!=='object' || Array.isArray(projects))throw new Error('Project mappings required');
@@ -65,14 +66,26 @@ function validateBrowser(browser){
 
 // This function is called by explicitly configured report adapters.
 // Telegram messages from arbitrary senders are never routed here.
+// A recorded (non-duplicate) waiting report puts its agent into the
+// unattended continuation queue; duplicate reports never enqueue work.
 export async function ingestReport(store,report,receivedAt,config){
   if(!Object.hasOwn(config.projects,report?.project))throw new Error('Unknown project');
-  let duplicate;
+  let duplicate,eventId,key;
   await store.transact(state=>{
     const result=applyReport(state,report,receivedAt);
     duplicate=result.duplicate;
     return result.state;
   });
+  if(!duplicate){
+    const snapshot=store.snapshot();
+    eventId=report.eventId;
+    key=Object.keys(snapshot.agents).find(item=>{
+      const record=snapshot.agents[item];
+      return record?.report?.eventId===eventId&&
+             record?.report?.status==='Waiting for Continue';
+    })??null;
+    if(key)await enqueueReport(store,key,eventId);
+  }
   return {duplicate};
 }
 

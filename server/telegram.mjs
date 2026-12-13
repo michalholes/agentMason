@@ -78,11 +78,11 @@ export async function pollOnce(client,store,config,adapters){
     }
     await store.transact(state=>({...state,telegramOffset:Math.max(state.telegramOffset??0,update.update_id+1)}));
   }
-  // An accepted waiting report is what makes an agent continuation-eligible;
-  // run the guarded unattended pass only on cycles that received reports.
+  // A Telegram-triggered report is what puts an agent into the queue; the
+  // guarded pass drains that queue one conversation per pass.
   if(unattendedPass&&config.browser?.autoContinue===true){
-    const pass=await runUnattendedPass(store,config,adapters,Date.now());
-    if(pass.attempted===1){
+    let pass=await runUnattendedPass(store,config,adapters,Date.now());
+    while(pass.attempted===1){
       const line=pass.key+' → '+pass.outcome.status+
         (pass.outcome.reason?' ('+pass.outcome.reason+')':'');
       try{await client.sendReply(config.owner.chatId,
@@ -92,6 +92,7 @@ export async function pollOnce(client,store,config,adapters){
         if(item)item.notifyStatus='failed';
         return state;
       });}
+      pass=await runUnattendedPass(store,config,adapters,Date.now());
     }
   }
 }

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import {runUnattendedPass} from './unattended.mjs';
+import {runUnattendedPass,enqueueReport,queueDepth} from './unattended.mjs';
 
 function makeStore(state){
   return {
@@ -12,8 +12,8 @@ function makeStore(state){
 
 const baseConfig={
   owner:{userId:'123',chatId:'123'},
-  browser:{enabled:true,autoContinue:true,monitoringEnabled:true,profileEnabled:true,
-           prompt:'Pokračuj'},
+  browser:{enabled:true,autoContinue:true,autoContinueCooldownMs:60000,
+           monitoringEnabled:true,profileEnabled:true,prompt:'Pokračuj'},
   projects:{AgentMason:{repository:'michalholes/agentMason',queuePath:'coordination/QUEUE.json'}}
 };
 
@@ -31,11 +31,12 @@ const state={
     verifiedAt:'2026-01-01T00:00:00.000Z',source:'manual-supervisor'}}
 };
 
-
 function adapters(submitOutcome={status:'sent',evidence:'user-message'}){
   const submitCalls=[];
   const handle={
-    readQueue:async()=>({packages:[{id:'AM-007',role:'A04',status:'ACTIVE'}]}),
+    readQueue:async()=>({packages:[
+      {id:'AM-007',role:'A04',status:'ACTIVE'},
+      {id:'AM-020',role:'A08',status:'ACTIVE'}]}),
     browser:{
       check:async()=>({status:'available'}),
       open:async()=>({status:'opened'}),
@@ -49,9 +50,12 @@ function adapters(submitOutcome={status:'sent',evidence:'user-message'}){
   return handle;
 }
 
-test('unattended pass submits the neutral prompt and records the outcome',async()=>{
+test('an enqueued report is processed FIFO and the outcome is recorded',async()=>{
   const a=adapters();
   const store=makeStore({...state});
+  const enqueued=await enqueueReport(store,'AgentMason/AM-007/A04','e1');
+  assert.equal(enqueued.queued,true);
+  assert.equal(queueDepth(store),1);
   const result=await runUnattendedPass(store,baseConfig,a);
   assert.equal(result.attempted,1);
   assert.equal(result.key,'AgentMason/AM-007/A04');
@@ -59,11 +63,21 @@ test('unattended pass submits the neutral prompt and records the outcome',async(
   assert.equal(a.submitCalls.length,1);
   assert.equal(a.submitCalls[0].stableId,'conv-id-1');
   assert.equal(a.submitCalls[0].text,'Pokračuj');
+  assert.equal(queueDepth(store),0);
   const after=store.snapshot();
   assert.equal(after.autoContinue['AgentMason/AM-007/A04'].status,'sent');
+  assert.equal(after.autoContinue['AgentMason/AM-007/A04'].eventId,'e1');
 });
 
-test('unattended pass is disabled without the explicit opt-in flag',async()=>{
+test('an empty queue yields no attempt',async()=>{
+  const a=adapters();
+  const store=makeStore({...state});
+  const result=await runUnattendedPass(store,baseConfig,a);
+  assert.deepEqual(result,{attempted:0,skipped:'queue-empty'});
+  assert.equal(a.submitCalls.length,0);
+});
+
+test('the pass is disabled without the explicit opt-in flag',async()=>{
   const a=adapters();
   const config={...baseConfig,browser:{...baseConfig.browser,autoContinue:false}};
   const store=makeStore({...state});
@@ -72,40 +86,105 @@ test('unattended pass is disabled without the explicit opt-in flag',async()=>{
   assert.equal(a.submitCalls.length,0);
 });
 
-test('unattended pass skips an agent inside the cooldown window',async()=>{
+test('a duplicate enqueue is rejected, not queued twice',async()=>{
   const a=adapters();
-  const now=Date.now();
-  const fresh={...state,autoContinue:{'AgentMason/AM-007/A04':{
-    at:new Date(now-60_000).toISOString(),status:'sent'}}};
-  const store=makeStore(fresh);
-  const result=await runUnattendedPass(store,baseConfig,a,now);
-  assert.deepEqual(result,{attempted:0,skipped:'no-eligible-agent'});
-  assert.equal(a.submitCalls.length,0);
-});
-
-test('unattended pass allows a retry after the cooldown expires',async()=>{
-  const a=adapters();
-  const now=Date.now();
-  const stale={...state,autoContinue:{'AgentMason/AM-007/A04':{
-    at:new Date(now-(31*60*1000)).toISOString(),status:'sent'}}};
-  const store=makeStore(stale);
-  const result=await runUnattendedPass(store,baseConfig,a,now);
+  const store=makeStore({...state});
+  await enqueueReport(store,'AgentMason/AM-007/A04','e1');
+  const again=await enqueueReport(store,'AgentMason/AM-007/A04','e1');
+  assert.equal(again.queued,false);
+  assert.equal(again.reason,'already-queued');
+  assert.equal(queueDepth(store),1);
+  const result=await runUnattendedPass(store,baseConfig,a);
   assert.equal(result.attempted,1);
   assert.equal(a.submitCalls.length,1);
 });
 
-test('unattended pass skips an agent without an attested identity',async()=>{
+test('an agent inside the per-agent cooldown is dropped, not retried',async()=>{
   const a=adapters();
-  const noIdentity={...state,identities:{}};
-  const store=makeStore(noIdentity);
-  const result=await runUnattendedPass(store,baseConfig,a);
-  assert.deepEqual(result,{attempted:0,skipped:'no-eligible-agent'});
+  const now=Date.now();
+  const fresh={...state,autoContinue:{'AgentMason/AM-007/A04':{
+    at:new Date(now-30_000).toISOString(),status:'sent',eventId:'e0'}}};
+  const store=makeStore(fresh);
+  await enqueueReport(store,'AgentMason/AM-007/A04','e1');
+  const result=await runUnattendedPass(store,baseConfig,a,now);
+  assert.deepEqual(result,{attempted:0,skipped:'queue-empty'});
+  assert.equal(a.submitCalls.length,0);
+  assert.equal(queueDepth(store),0);
+});
+
+test('a report already auto-continued never enters the queue',async()=>{
+  const a=adapters();
+  const now=Date.now();
+  const continued={...state,autoContinue:{'AgentMason/AM-007/A04':{
+    at:new Date(now-10*60_000).toISOString(),status:'sent',eventId:'e1'}}};
+  const store=makeStore(continued);
+  const enqueued=await enqueueReport(store,'AgentMason/AM-007/A04','e1',now);
+  assert.equal(enqueued.queued,false);
+  assert.equal(enqueued.reason,'already-continued');
+  const result=await runUnattendedPass(store,baseConfig,a,now);
+  assert.deepEqual(result,{attempted:0,skipped:'queue-empty'});
   assert.equal(a.submitCalls.length,0);
 });
 
-test('unattended pass records an honest failure status',async()=>{
+test('a newer waiting report makes the agent eligible again',async()=>{
+  const a=adapters();
+  const now=Date.now();
+  const newReport={...record,eventId:'e2',receivedAt:'2026-01-02T00:00:00.000Z'};
+  const continued={...state,
+    events:{...state.events,'event:e2':{receivedAt:newReport.receivedAt,report:newReport}},
+    agents:{'AgentMason/AM-007/A04':{receivedAt:newReport.receivedAt,report:newReport}},
+    autoContinue:{'AgentMason/AM-007/A04':{
+      at:new Date(now-10*60_000).toISOString(),status:'sent',eventId:'e1'}}};
+  const store=makeStore(continued);
+  const enqueued=await enqueueReport(store,'AgentMason/AM-007/A04','e2',now);
+  assert.equal(enqueued.queued,true);
+  const result=await runUnattendedPass(store,baseConfig,a,now);
+  assert.equal(result.attempted,1);
+  assert.equal(a.submitCalls.length,1);
+  const after=store.snapshot();
+  assert.equal(after.autoContinue['AgentMason/AM-007/A04'].eventId,'e2');
+});
+
+test('an agent without an attested identity is dropped at dequeue time',async()=>{
+  const a=adapters();
+  const noIdentity={...state,identities:{}};
+  const store=makeStore(noIdentity);
+  await enqueueReport(store,'AgentMason/AM-007/A04','e1');
+  const result=await runUnattendedPass(store,baseConfig,a);
+  assert.deepEqual(result,{attempted:0,skipped:'queue-empty'});
+  assert.equal(a.submitCalls.length,0);
+});
+
+test('the FIFO order is preserved across passes',async()=>{
+  const a=adapters();
+  const other={...record,eventId:'e9',project:'AgentMason',packageId:'AM-020',role:'A08',
+    receivedAt:'2026-01-01T01:00:00.000Z'};
+  const two={...state,
+    events:{...state.events,'event:e9':{receivedAt:other.receivedAt,report:other}},
+    agents:{...state.agents,'AgentMason/AM-020/A08':{
+      receivedAt:other.receivedAt,report:other}},
+    identities:{...state.identities,'AgentMason/AM-020/A08':{
+      stableId:'conv-id-2',verifiedAt:'2026-01-01T00:00:00.000Z',source:'manual-supervisor'}}};
+  const store=makeStore(two);
+  await enqueueReport(store,'AgentMason/AM-020/A08','e9');
+  await enqueueReport(store,'AgentMason/AM-007/A04','e1');
+  assert.deepEqual(store.snapshot().autoContinueQueue,
+    ['AgentMason/AM-020/A08','AgentMason/AM-007/A04']);
+  const first=await runUnattendedPass(store,baseConfig,a);
+  assert.equal(first.key,'AgentMason/AM-020/A08');
+  assert.equal(queueDepth(store),1);
+  const second=await runUnattendedPass(store,baseConfig,a);
+  assert.equal(second.key,'AgentMason/AM-007/A04');
+  assert.equal(queueDepth(store),0);
+  assert.equal(a.submitCalls.length,2);
+  assert.deepEqual(a.submitCalls.map(c=>c.key),
+    ['AgentMason/AM-020/A08','AgentMason/AM-007/A04']);
+});
+
+test('an honest failure status is recorded, not upgraded',async()=>{
   const a=adapters({status:'failed',reason:'not-submitted'});
   const store=makeStore({...state});
+  await enqueueReport(store,'AgentMason/AM-007/A04','e1');
   const result=await runUnattendedPass(store,baseConfig,a);
   assert.equal(result.outcome.status,'failed');
   const after=store.snapshot();
