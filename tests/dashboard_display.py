@@ -45,5 +45,32 @@ with sync_playwright() as p:
     page.evaluate('mockSnapshot.pendingDiscovery=[]; mockRefresh()')
     page.locator('#pendingDiscoveryPanel').wait_for(state='hidden')
     print('PASS: pending discovery display in English and Slovak, separate from tracked rows')
+    page.locator('#dashboardSearch').fill('novy nazov ex-085')
+    assert conversation_rows.count()==1
+    page.evaluate("mockSnapshot.agents[0].cycles=12; mockRefresh()")
+    page.wait_for_function("document.querySelector('#dashboardMatchCount').textContent.includes('1 / 2')")
+    assert page.locator('#dashboardSearch').input_value()=='novy nazov ex-085'
+    page.locator('#dashboardReset').click()
+    page.locator('#dashboardProject').select_option('profile:1')
+    assert conversation_rows.count()==1
+    assert 'QA-004' in conversation_rows.first.inner_text()
+    page.locator('#dashboardReset').click()
+    page.locator('#dashboardStatus').select_option('WAITING')
+    assert conversation_rows.count()==1
+    page.locator('#dashboardReset').click()
+    page.evaluate("mockSnapshot.agents[1].archivedAt=1234; mockSnapshot.agents[1].reason='ARCHIVED'; mockSnapshot.soundSettings={github:true,tab:false,monitoring:true}; mockRefresh()")
+    page.wait_for_function("document.querySelector('#archiveCount').textContent.includes('1')")
+    assert conversation_rows.count()==1
+    assert page.locator('#soundGithub').is_checked()
+    assert not page.locator('#soundTab').is_checked()
+    assert page.locator('#soundMonitoring').is_checked()
+    page.locator('#showArchive').check()
+    assert conversation_rows.count()==1
+    assert 'QA-004' in conversation_rows.first.inner_text()
+    assert 'Obnoviť z archívu' in conversation_rows.first.inner_text()
+    assert not page.locator('#bulkAgentActions').is_visible()
+    page.locator('#showArchive').uncheck()
+    assert 'EX-085' in conversation_rows.first.inner_text()
+    print('PASS: search, project and status filters, refresh retention, archive view and sound preferences')
     assert not errors, errors
     browser.close()

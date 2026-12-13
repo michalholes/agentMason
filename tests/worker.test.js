@@ -8,16 +8,16 @@ const agents=Array.from({length:15},(_,i)=>transition(newAgent(`https://chatgpt.
 let store={watchdog:{agents,history:[],language:'sk',theme:'system',token:'test-token',profiles:[]}};
 const tabs=agents.map(a=>({id:a.tabId,url:a.url,title:a.config.packageId,status:'complete'}));
 const probes=new Map(tabs.map(t=>[t.id,{kind:'idle',signalId:'signal-'+t.id}]));
-const submitted=[];let listener,alarmListener;
+const submitted=[],notifications=[],badgeTexts=[];let listener,alarmListener;
 const issueOverrides=new Map();
 const event=()=>({addListener(){}});
 globalThis.chrome={
  storage:{local:{get:async k=>({[k]:copy(store[k])}),set:async o=>{Object.assign(store,copy(o));},setAccessLevel:async()=>{}}},
  tabs:{query:async()=>copy(tabs),get:async id=>copy(tabs.find(t=>t.id===id))},
  alarms:{get:async()=>({name:'watchdog-tick'}),create:async()=>{},onAlarm:{addListener:fn=>{alarmListener=fn;}}},
- notifications:{create:async()=>{},onClicked:event()},
+ notifications:{create:async(id,options)=>{notifications.push({id,...options});},onClicked:event()},
  runtime:{id:'fixture',getURL:path=>'chrome-extension://fixture/'+path,onMessage:{addListener:fn=>{listener=fn;}},onInstalled:event(),onStartup:event()},
- action:{onClicked:event()},
+ action:{onClicked:event(),setBadgeText:async({text})=>{badgeTexts.push(text);},setBadgeBackgroundColor:async()=>{}},
  scripting:{executeScript:async ({target,args})=>{
    const request=args[0],id=target.tabId;
    if(request.action==='send'){
@@ -178,4 +178,102 @@ test('worker persists GitHub backoff and manual checks cannot bypass the deadlin
   await rpc('check');assert.equal(calls,1);
   assert.ok((await rpc('list')).githubHealth.backoffUntil>Date.now());
  }finally{globalThis.fetch=fetcher;delete store.githubHealth;delete store.watchdog.githubHealth;}
+});
+
+test('archive preserves completed conversation data and explicit restore leaves it stopped',async()=>{
+ const a=fixtureAgent(950,{status:'DONE',mode:'stopped',reason:'GH_STOP'});
+ const before=copy(stateOf(a)),previous=submitted.filter(i=>i===950).length;
+ await rpc('archive',{id:a.id});
+ assert.ok(Number.isFinite(stateOf(a).archivedAt));
+ assert.equal(stateOf(a).cycles,before.cycles);
+ assert.equal(stateOf(a).lastSent,before.lastSent);
+ assert.equal(stateOf(a).key,before.key);
+ assert.deepEqual(stateOf(a).config,before.config);
+ assert.deepEqual(stateOf(a).githubState,before.githubState);
+ await assert.rejects(rpc('action',{id:a.id,action:'start'}),/Restore archived/);
+ mark(a,'ACTIVE');await rpc('check');
+ assert.equal(stateOf(a).mode,'stopped');
+ const previousAgents=copy(store.watchdog.agents);
+ try{
+   store.watchdog.agents=[stateOf(a)];
+   await rpc('all',{action:'start'});
+   assert.equal(stateOf(a).mode,'stopped');
+ }finally{store.watchdog.agents=previousAgents;}
+ await rpc('restore',{id:a.id});
+ assert.equal(stateOf(a).archivedAt,undefined);
+ assert.equal(stateOf(a).reason,'USER');
+ assert.equal(stateOf(a).cycles,before.cycles);
+ await rpc('check');
+ assert.equal(stateOf(a).mode,'stopped');
+ assert.equal(submitted.filter(i=>i===950).length,previous);
+ assert.ok(store.watchdog.history.some(h=>h.packageId===a.config.packageId&&h.event==='ARCHIVED'));
+ assert.ok(store.watchdog.history.some(h=>h.packageId===a.config.packageId&&h.event==='RESTORED'));
+});
+test('archive does not stop or change an active conversation',async()=>{
+ const a=fixtureAgent(951,{status:'WAITING'});
+ const before=copy(stateOf(a));
+ await assert.rejects(rpc('archive',{id:a.id}),/Only stopped/);
+ assert.deepEqual(stateOf(a),before);
+});
+
+test('worker persists opt-in sound settings and alerts only on a new actionable event',async()=>{
+ const a=fixtureAgent(952,{status:'ACTIVE'});
+ probes.set(a.tabId,{kind:'blocked',reason:'UI_ALERT'});
+ await rpc('settings',{soundSettings:{monitoring:true,tab:false,github:false}});
+ assert.deepEqual((await rpc('list')).soundSettings,{monitoring:true,tab:false,github:false});
+ const count=()=>notifications.filter(n=>n.id==='aw-'+a.id&&!n.silent).length;
+ const initial=count();
+ await rpc('check');
+ assert.equal(stateOf(a).mode,'paused');
+ assert.equal(count(),initial+1);
+ await rpc('check');
+ assert.equal(count(),initial+1);
+ assert.ok(Number(badgeTexts.at(-1))>0);
+ await rpc('action',{id:a.id,action:'stop'});
+ await rpc('settings',{soundSettings:{monitoring:false}});
+ const b=fixtureAgent(953,{status:'ACTIVE'});
+ probes.set(b.tabId,{kind:'blocked',reason:'UI_ALERT'});
+ await rpc('check');
+ assert.equal(notifications.find(n=>n.id==='aw-'+b.id)?.silent,true);
+});
+
+test('worker reports a new GitHub polling failure while stopped for review and clears it on recovery',async()=>{
+ const originalStore=copy(store),fetcher=globalThis.fetch;
+ const a=fixtureAgent(954,{status:'REVIEW',mode:'stopped',reason:'GH_STOP'});
+ const manual=fixtureAgent(955,{status:'REVIEW',mode:'stopped',reason:'USER'});
+ const archived=fixtureAgent(956,{status:'REVIEW',mode:'stopped',reason:'ARCHIVED'});
+ try{
+  store.watchdog.agents=[stateOf(a),stateOf(manual),{...stateOf(archived),archivedAt:1}];
+  store.watchdog.profiles=[];
+  store.watchdog.automationEnabled=true;
+  store.watchdog.soundSettings={github:true,tab:false,monitoring:false};
+  delete store.githubHealth;delete store.watchdog.githubHealth;
+  const count=()=>notifications.filter(n=>n.id==='aw-'+a.id&&!n.silent).length;
+  const initial=count(),sent=submitted.length;
+  await rpc('check');
+  assert.equal(stateOf(a).githubState.status,'REVIEW');
+  assert.equal(badgeTexts.at(-1),'');
+  const requests=[];
+  globalThis.fetch=async(url,options)=>{
+   requests.push(url);
+   if(url.endsWith('/issues/954'))throw Error('fixture network unavailable');
+   return fetcher(url,options);
+  };
+  await rpc('check');
+  assert.equal(stateOf(a).mode,'stopped');
+  assert.equal(stateOf(a).reason,'GH_STOP');
+  assert.equal(stateOf(a).githubState.kind,'unknown');
+  assert.equal(badgeTexts.at(-1),'1');
+  assert.equal(count(),initial+1);
+  await rpc('check');
+  assert.equal(count(),initial+1);
+  assert.equal(badgeTexts.at(-1),'1');
+  assert.ok(requests.length>0&&requests.every(url=>url.endsWith('/issues/954')));
+  globalThis.fetch=fetcher;
+  await rpc('check');
+  assert.equal(stateOf(a).githubState.status,'REVIEW');
+  assert.equal(badgeTexts.at(-1),'');
+  assert.equal(count(),initial+1);
+  assert.equal(submitted.length,sent);
+ }finally{globalThis.fetch=fetcher;store=originalStore;}
 });
