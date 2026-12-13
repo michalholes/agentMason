@@ -208,18 +208,22 @@
       "output": "Independent evidence in Issue #18; explicit live status.",
       "remaining": "Original pending-discovery browser checks passed on combined AM-003 candidate. Supervised real Chrome observation and final combined release acceptance remain outstanding; no repetition of completed tests.",
       "review_assignment": {
-        "package": "AM-007",
-        "pr": 29,
-        "candidate": "ebe629ba0c7e704c5bf814aa7633f6ab20a83213",
-        "status": "pending",
-        "source": "https://github.com/michalholes/agentMason/issues/18#issuecomment-7669241818",
-        "subsequent": {
-          "package": "AM-020",
-          "pr": 28,
-          "candidate": "b65df1714bbb1340e1222b97761f4b6cf4a2777a",
-          "status": "pending",
-          "source": "https://github.com/michalholes/agentMason/issues/18#issuecomment-7669258083"
-        }
+        "status": "completed",
+        "source": "https://github.com/michalholes/agentMason/issues/18#issuecomment-7669356510",
+        "candidates": [
+          {
+            "package": "AM-007",
+            "pr": 29,
+            "head": "187ad535b233eaac0420ebc9178b2ccd21e8fbae",
+            "disposition": "offline PASS"
+          },
+          {
+            "package": "AM-020",
+            "pr": 28,
+            "head": "b65df1714bbb1340e1222b97761f4b6cf4a2777a",
+            "disposition": "receiver offline PASS; overall acceptance withheld"
+          }
+        ]
       }
     },
     {
@@ -610,7 +614,7 @@
       "issue": 7,
       "role": "A04",
       "role_name": "Project Intelligence",
-      "status": "REVIEW",
+      "status": "VERIFIED",
       "dependencies": [
         "AM-002"
       ],
@@ -618,7 +622,7 @@
       "branch": "am-007",
       "scope": "AM-007: Read-only validated issue and PR links; explicitly identify missing or ambiguous links.\nAM-009: Confirmed cycle statistics and measured durations; distinguish inferred values; project/time filters.\nAM-012: Read-only project overview showing queue totals, statuses, dependencies and review backlog; distinguish queue from monitored conversation state.\nAM-014: CSV export of selected local event metadata; no credentials or conversation content; escape formula prefixes.",
       "pr": 29,
-      "head": "ebe629ba0c7e704c5bf814aa7633f6ab20a83213",
+      "head": "187ad535b233eaac0420ebc9178b2ccd21e8fbae",
       "evidence": [
         {
           "type": "coordinator_activation",
@@ -646,6 +650,21 @@
           "source": "https://github.com/michalholes/agentMason/issues/7#issuecomment-7669220180",
           "native": "257/257 full and 33/33 targeted reported PASS",
           "browser": "NOT RUN",
+          "live": "NOT RUN"
+        },
+        {
+          "type": "developer_repair",
+          "head": "187ad535b233eaac0420ebc9178b2ccd21e8fbae",
+          "source": "https://github.com/michalholes/agentMason/issues/7#issuecomment-7669343913",
+          "native": "259/259 full reported PASS"
+        },
+        {
+          "type": "independent_retest",
+          "head": "187ad535b233eaac0420ebc9178b2ccd21e8fbae",
+          "source": "https://github.com/michalholes/agentMason/issues/18#issuecomment-7669356510",
+          "native": "39/39 PASS",
+          "browser": "Focused Chromium fixture PASS",
+          "acceptance": "offline PASS",
           "live": "NOT RUN"
         }
       ],
@@ -683,14 +702,14 @@
         }
       ],
       "planning_note": "Owner authorized parallel 0.5.0 development 2026-12-13. AM-002 integrated before activation; AM-020 owns server/** separately. Retain feature branch until A06 coordinates 0.5.0 integration after 0.4.0 acceptance; release gate D-013 unchanged.",
-      "remaining": "Independent A02 exact-head review; remote link existence and live browser not established. Separate 0.5.0 candidate, no integration before 0.4.0 acceptance."
+      "remaining": "Separate verified 0.5.0 candidate, combined regression and live acceptance outstanding; no merge before coordinated 0.4.0 acceptance."
     },
     {
       "id": "AM-020",
       "issue": 23,
       "role": "A08",
       "role_name": "Remote agent management",
-      "status": "REVIEW",
+      "status": "ACTIVE",
       "dependencies": [],
       "base": "918f1a39d42720fd4a2b19665d81c113e1069dca",
       "branch": "am-020",
@@ -827,6 +846,20 @@
           "type": "coordinator_review_assignment",
           "head": "b65df1714bbb1340e1222b97761f4b6cf4a2777a",
           "source": "https://github.com/michalholes/agentMason/issues/18#issuecomment-7669258083"
+        },
+        {
+          "type": "independent_qa",
+          "head": "b65df1714bbb1340e1222b97761f4b6cf4a2777a",
+          "source": "https://github.com/michalholes/agentMason/issues/18#issuecomment-7669356510",
+          "native": "45/45 PASS",
+          "fixture": "14/14 parser PASS",
+          "acceptance": "receiver offline PASS; overall acceptance withheld",
+          "live": "NOT RUN"
+        },
+        {
+          "type": "coordinator_followup",
+          "source": "https://github.com/michalholes/agentMason/issues/23#issuecomment-7669416906",
+          "head": "b65df1714bbb1340e1222b97761f4b6cf4a2777a"
         }
       ],
       "target": "0.4.0",
@@ -844,7 +877,7 @@
       "output": "One feature branch and PR, exact head, local test evidence, unverified live criteria and deployment prerequisites.",
       "priority": "High",
       "planning_note": "Owner approved immediate parallel start. No shared extension edits; no deployment or live acceptance claimed. Owner approved container-local VNC desktop for manual access; see issue comment 7652396572. Telegram producer path remains unresolved.",
-      "remaining": "Independent review of latest exact head, parser repair, receiver compatibility and scope/privacy; operator-reported supervised owner-commanded continuation does not meet D-013 automatic continuation gate. No release."
+      "remaining": "Resolve Codex P2 bounded receiver shutdown; prepare receiver-only candidate and independent retest. Browser scope/compatibility not accepted. Public identifier redacted from comment; historical exposure not verified removed. D-013 BLOCKED."
     }
   ],
   "requirements": [
