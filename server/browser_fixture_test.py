@@ -23,21 +23,26 @@ PAGE = """<!doctype html>
   <a id="home" href="/">Home</a>
   <a class="conversation" href="/c/fixture-one">Fixture conversation</a>
   <div id="thread"></div>
-  <div id="prompt-textarea" contenteditable="true" role="textbox" aria-label="Ask ChatGPT"></div>
+  <div id="prompt-textarea" contenteditable="true" role="textbox"
+       class="ProseMirror" aria-label="Ask ChatGPT"></div>
 </main>
 <script>
 const path = location.pathname;
 const match = /^\\/c\\/(.+)$/.exec(path);
+// The real service only shows the conversation composer after the thread
+// has finished loading; the fixture reproduces that staged appearance.
 if (match && match[1] !== "fixture-one") { location.replace("/"); }
 if (match) { document.body.setAttribute("data-conversation-id", match[1]); }
 const composer = document.getElementById("prompt-textarea");
+composer.style.display = "none";
+setTimeout(() => { composer.style.display = "block"; }, 400);
 composer.addEventListener("keydown", event => {
   if (event.key !== "Enter" || event.shiftKey) return;
   event.preventDefault();
   const text = composer.innerText.trim();
   if (!text) return;
   const message = document.createElement("div");
-  message.setAttribute("data-testid", "user-message");
+  message.setAttribute("data-user-message-bubble", "true");
   message.textContent = text;
   document.getElementById("thread").appendChild(message);
   composer.innerText = "";

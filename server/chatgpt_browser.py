@@ -32,7 +32,11 @@ from urllib.parse import urlsplit
 CHATGPT_ORIGIN = "https://chatgpt.com/"
 ID_PATTERN = re.compile(r"[A-Za-z0-9_-]{1,128}")
 COMPOSER = "#prompt-textarea, #pending-home-input, textarea[placeholder*='Ask ChatGPT']"
-USER_MESSAGE = '[data-testid="user-message"]'
+# The conversation composer only exists once the thread has loaded; while the
+# thread is still loading ChatGPT shows a plain textarea placeholder instead.
+# Matching only the loaded composer keeps continuation off a half-built page.
+LOADED_COMPOSER = "#prompt-textarea, .ProseMirror[role='textbox']"
+USER_MESSAGE = "[data-user-message-bubble]"
 MAX_TEXT = 4000
 LOOPBACK_HOSTS = ("127.0.0.1", "localhost", "::1")
 DEFAULT_TIMEOUT_MS = 120000
@@ -120,9 +124,31 @@ def state_outcome(state):
 
 def conversation_loaded(page, stable_id):
     try:
-        return ("/c/" + stable_id) in (page.url or "") and page_state(page) == "ready"
+        if ("/c/" + stable_id) not in (page.url or ""):
+            return False
+        if page_state(page) != "ready":
+            return False
+        # The composer above also appears while the thread is still being
+        # fetched; require the loaded conversation composer for a real open.
+        composer = page.locator(LOADED_COMPOSER).first
+        return bool(composer.count()) and composer.is_visible()
     except Exception:
         return False
+
+
+def wait_loaded(page, seconds, deadline):
+    """Wait until the thread has loaded, without ever touching page text."""
+    end = min(time.time() + seconds, deadline)
+    while True:
+        try:
+            composer = page.locator(LOADED_COMPOSER).first
+            if composer.count() and composer.is_visible():
+                return True
+        except Exception:
+            pass
+        if time.time() >= end:
+            return False
+        page.wait_for_timeout(500)
 
 
 def goto(page, url, deadline):
@@ -141,6 +167,9 @@ def do_open(page, base, stable_id, deadline, challenge_seconds):
         return blocked
     if conversation_loaded(page, stable_id):
         return {"status": "opened", "stableId": stable_id}
+    # Give the thread a moment to finish loading beyond the composer check.
+    if wait_loaded(page, 40, deadline) and conversation_loaded(page, stable_id):
+        return {"status": "opened", "stableId": stable_id}
     # Fallback for project or renamed views: an explicit link to the same id.
     try:
         link = page.locator('a[href$="/' + stable_id + '"], a[href*="/c/' + stable_id + '"]')
@@ -156,7 +185,7 @@ def do_open(page, base, stable_id, deadline, challenge_seconds):
 
 def composer_empty(page):
     try:
-        node = page.locator(COMPOSER).first
+        node = page.locator(LOADED_COMPOSER).first
         return bool(node.count()) and not (node.inner_text() or "").strip()
     except Exception:
         return False
@@ -167,10 +196,14 @@ def do_continue(page, base, stable_id, text, deadline, challenge_seconds):
     if opened.get("status") != "opened":
         return opened
     try:
-        composer = page.locator(COMPOSER).first
+        composer = page.locator(LOADED_COMPOSER).first
         composer.click()
+        page.wait_for_timeout(400)
         before = page.locator(USER_MESSAGE).count()
-        composer.fill(text)
+        # Real keystrokes: the conversation composer is a rich-text editor
+        # whose state only follows actual input events.
+        page.keyboard.type(text, delay=15)
+        page.wait_for_timeout(600)
         page.keyboard.press("Enter")
     except Exception:
         return {"status": "failed", "reason": "composer-unavailable"}
