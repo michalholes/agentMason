@@ -90,9 +90,7 @@ export async function pollOnce(client,store,config,adapters){
   // when no new update arrives and no retry is due, otherwise a requeued or
   // manually restored entry strands until the agent sends another report.
   if((unattendedPass||due.length||queueDepth(store)>0)&&config.browser?.autoContinue===true){
-    console.error('TRACE drain: pass',unattendedPass,'due',due.length,'depth',queueDepth(store));
     let pass=await runUnattendedPass(store,config,adapters,Date.now());
-    console.error('TRACE pass-result',JSON.stringify(pass));
     while(pass.processed===1){
       let text;
       if(pass.attempted===1){
