@@ -160,6 +160,18 @@ test('an owner-action failure is never retried',async()=>{
   assert.deepEqual(await dueRetries(store,now+600_000),[]);
 });
 
+test('a locked profile is transient and retries on schedule',async()=>{
+  const a=adapters({status:'unavailable',reason:'profile-in-use'});
+  const now=Date.now();
+  const store=makeStore({...state});
+  await enqueueReport(store,'AgentMason/AM-007/A04','e1',now);
+  const result=await runUnattendedPass(store,baseConfig,a,now);
+  assert.equal(result.attempts,1);
+  assert.equal(result.retryable,true);
+  assert.equal(result.retryAt,new Date(now+120000).toISOString());
+  assert.deepEqual(await dueRetries(store,now+120_000),['AgentMason/AM-007/A04']);
+});
+
 test('a new waiting report resets the attempt counter',async()=>{
   const a=adapters({status:'failed',reason:'not-submitted'});
   const now=Date.now();

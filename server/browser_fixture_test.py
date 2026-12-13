@@ -99,8 +99,27 @@ thread = Thread(target=server.serve_forever, daemon=True)
 thread.start()
 base_url = f"http://127.0.0.1:{server.server_port}/"
 
+profile_dir = os.path.join(tempfile.gettempdir(), "am-020-fixture-profile")
+
 try:
+    # A live lock owner means the profile is in use; the helper must not race it.
+    os.makedirs(profile_dir, exist_ok=True)
+    lock = os.path.join(profile_dir, "SingletonLock")
+    os.symlink(f"fixture-host-{os.getpid()}", lock)
+    locked = run_helper(base_url, {"action": "check"})
+    assert locked == {"status": "unavailable", "reason": "profile-in-use"}, locked
+
+    # A lock whose owner is gone is stale and must not block the next action.
+    expired = subprocess.Popen(["true"])
+    expired.wait()
+    os.remove(lock)
+    os.symlink(f"fixture-host-{expired.pid}", lock)
     available = run_helper(base_url, {"action": "check"})
+    assert available["status"] == "available", available
+    assert not os.path.lexists(lock), "stale lock survived"
+
+    reopened = run_helper(base_url, {"action": "open", "stableId": KNOWN})
+    assert reopened == {"status": "opened", "stableId": KNOWN}, reopened
     assert available["status"] == "available", available
     assert available["signedIn"] is True, available
 

@@ -11,8 +11,7 @@ const STATUS_PATTERN=/^(available|opened|sent|discovered|ambiguous|unavailable|n
 const SAFE_FIELDS=['reason','detail','evidence','signedIn','url','stableId'];
 const PASSTHROUGH_ENV=['PATH','HOME','LANG','LC_ALL','TMPDIR','DISPLAY','XAUTHORITY'];
 
-function childEnv(config){
-  const env={};
+function childEnv(config){  const env={};
   for(const name of PASSTHROUGH_ENV){
     const value=process.env[name];
     if(typeof value==='string'&&value)env[name]=value;
@@ -30,13 +29,17 @@ function callHelper(payload,spawnOptions){
     let child;
     try{
       child=spawn(spawnOptions.python,[spawnOptions.helperPath],
-        {stdio:['pipe','pipe','pipe'],env:spawnOptions.env});
+        {stdio:['pipe','pipe','pipe'],env:spawnOptions.env,detached:true});
     }catch{
       finish({status:'unavailable',reason:'browser-helper-unavailable'});
       return;
     }
     const timer=setTimeout(()=>{
-      try{child.kill('SIGKILL');}catch{}
+      // Kill the whole process group: a lone SIGKILL on the helper can leave
+      // the browser it launched holding the profile lock as an orphan.
+      try{process.kill(-child.pid,'SIGKILL');}catch{
+        try{child.kill('SIGKILL');}catch{}
+      }
       finish({status:'failed',reason:'timeout'});
     },spawnOptions.timeoutMs);
     let stdout='';

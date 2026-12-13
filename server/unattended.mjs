@@ -31,7 +31,8 @@ export const MAX_ATTEMPTS=3;
 const RETRY_DELAYS_MS=[2*60_000,5*60_000];
 const FAILURE_STATUSES=new Set(['not-found','failed','unavailable']);
 // Failures whose fix is a human action; retrying them only delays the notice.
-const OWNER_ACTION_PATTERN=/human-verification|session-not-signed-in|profile-in-use/;
+// A locked profile is transient (the holder goes away), so it retries.
+const OWNER_ACTION_PATTERN=/human-verification|session-not-signed-in/;
 
 // One Telegram report makes its agent a queue candidate. The evidence chain is
 // checked at dequeue time, so a stale report can never reach the browser.

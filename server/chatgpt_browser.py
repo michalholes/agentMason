@@ -31,6 +31,7 @@ the check in the visible window.
 from __future__ import annotations
 
 import json
+import os
 import re
 import sys
 import time
@@ -447,6 +448,39 @@ def do_discover(page, base, query, deadline, challenge_seconds):
             "evidence": "unique-conversation-match", "detail": source}
 
 
+def profile_lock_pid(profile):
+    """PID recorded in the profile's SingletonLock, or None when absent."""
+    try:
+        target = os.readlink(os.path.join(profile, "SingletonLock"))
+    except OSError:
+        return None
+    match = re.search(r"-(\d+)$", target)
+    if not match:
+        return -1  # malformed lock; treat it as stale
+    try:
+        return int(match.group(1))
+    except ValueError:
+        return -1
+
+
+def pid_alive(pid):
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return False
+    except PermissionError:
+        return True
+    return True
+
+
+def clear_stale_profile_lock(profile):
+    """A lock whose owner is gone must not block the next action."""
+    try:
+        os.remove(os.path.join(profile, "SingletonLock"))
+    except OSError:
+        pass
+
+
 def run(request):
     base = normalise_base(request.get("baseUrl"))
     if not allowed_base(request.get("baseUrl") or CHATGPT_ORIGIN):
@@ -454,6 +488,13 @@ def run(request):
     profile = request.get("profile")
     if not isinstance(profile, str) or not profile.startswith("/"):
         return {"status": "unavailable", "reason": "profile-unavailable"}
+    # A live browser already owns this profile; racing it produced honest-looking
+    # navigations with a page that never rendered. Report it instead.
+    lock_pid = profile_lock_pid(profile)
+    if lock_pid is not None and lock_pid > 0 and pid_alive(lock_pid):
+        return {"status": "unavailable", "reason": "profile-in-use"}
+    if lock_pid is not None:
+        clear_stale_profile_lock(profile)
     action = request.get("action")
     stable_id = request.get("stableId")
     if action in ("open", "continue") and (
