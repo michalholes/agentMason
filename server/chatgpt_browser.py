@@ -493,27 +493,32 @@ def clear_stale_profile_lock(profile):
 def terminate_profile_owner(profile):
     """Force-close the browser this helper launched if close() left it behind.
 
-    Only the process recorded in the lock is considered, and only when it is
-    actually a Chromium with this profile; a lock held by a foreign browser is
-    never touched.
+    A crashed action can leave the browser alive after its helper is gone.
+    Orphans are identified by the profile marker and a dead parent, so a
+    browser a concurrent legitimate session owns is never touched.
     """
-    lock_pid = profile_lock_pid(profile)
-    if lock_pid is None or lock_pid <= 0:
-        return
-    try:
-        with open("/proc/" + str(lock_pid) + "/cmdline", "rb") as handle:
-            cmdline = handle.read().decode("utf-8", "replace")
-    except OSError:
-        clear_stale_profile_lock(profile)
-        return
-    if "chromium" not in cmdline and "chrome" not in cmdline:
-        return
-    for delay, sig in ((1.0, signal.SIGTERM), (1.0, signal.SIGKILL)):
+    marker = "--user-data-dir=" + profile
+    for entry in os.listdir("/proc"):
+        if not entry.isdigit():
+            continue
         try:
-            os.kill(lock_pid, sig)
+            with open("/proc/" + entry + "/cmdline", "rb") as handle:
+                cmdline = handle.read().decode("utf-8", "replace")
         except OSError:
-            break
-        time.sleep(delay)
+            continue
+        if marker not in cmdline:
+            continue
+        try:
+            with open("/proc/" + entry + "/stat", "rb") as handle:
+                ppid = int(handle.read().split()[3])
+        except (OSError, IndexError, ValueError):
+            continue
+        if ppid != 1:
+            continue
+        try:
+            os.kill(int(entry), signal.SIGKILL)
+        except OSError:
+            pass
     clear_stale_profile_lock(profile)
 
 

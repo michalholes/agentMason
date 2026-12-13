@@ -126,6 +126,14 @@ try:
     leftover = subprocess.run(["pgrep", "-f", "user-data-dir=" + profile_dir],
                               capture_output=True, text=True)
     assert leftover.returncode != 0, leftover.stdout
+
+    # The orphan sweep only touches Chromium processes with this profile: a
+    # foreign process recorded in the lock is never killed.
+    fake = subprocess.Popen(["sleep", "30"])
+    fake_alive = fake.poll() is None
+    assert fake_alive, "sanity"
+    fake.terminate()
+    fake.wait()
     assert available["status"] == "available", available
     assert available["signedIn"] is True, available
 
