@@ -504,8 +504,6 @@ $('cloudSyncResolve').onclick=()=>cloudRun(async()=>{
 $('cloudSyncCancel').onclick=cancelSyncReview;
 for(const suffix of Object.values(cloudCategoryIds))$('cloudSync'+suffix).onchange=cancelSyncReview;
 
-const intelligencePanel=node('section',null,'panel');
-$('history').closest('section').before(intelligencePanel);
-const refreshIntelligence=attachIntelligence(intelligencePanel,call);
+const refreshIntelligence=attachIntelligence($('intelligencePanel'),call);
 // Start rendering only after all controls and state have been initialized.
 chrome.storage.onChanged.addListener((changes,area)=>{if(area==='local'&&changes.watchdog)refresh().catch(e=>notice(e.message));});setInterval(()=>refresh().catch(e=>notice(e.message)),10000);refresh().catch(e=>notice(e.message));
