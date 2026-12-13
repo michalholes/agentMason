@@ -222,7 +222,11 @@ def do_continue(page, base, stable_id, text, deadline, challenge_seconds):
     if opened.get("status") != "opened":
         return opened
     try:
+        # The thread can still finish rendering after do_open returns; give
+        # the conversation composer a moment before treating it as missing.
         composer = visible_composer(page)
+        if composer is None and wait_loaded(page, 30, deadline):
+            composer = visible_composer(page)
         if composer is None:
             return {"status": "failed", "reason": "composer-unavailable"}
         composer.click()
@@ -248,6 +252,8 @@ def do_continue(page, base, stable_id, text, deadline, challenge_seconds):
         if page.locator(USER_MESSAGE).count() > before:
             return {"status": "sent", "stableId": stable_id, "evidence": "user-message"}
         page.wait_for_timeout(400)
+    if page.locator(USER_MESSAGE).count() > before:
+        return {"status": "sent", "stableId": stable_id, "evidence": "user-message"}
     if composer_empty(page):
         return {"status": "sent", "stableId": stable_id, "evidence": "composer-cleared"}
     return {"status": "failed", "reason": "not-submitted"}
