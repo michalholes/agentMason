@@ -713,7 +713,7 @@
       "dependencies": [],
       "base": "918f1a39d42720fd4a2b19665d81c113e1069dca",
       "branch": "am-020",
-      "scope": "Standalone optional Raspberry Pi service for Telegram status ingestion, local agent inventory, decision requests, authorized user-directed commands and read-only GitHub status reconciliation. Provide supported user-directed browser interactions (open a selected conversation or project view, supervised Playwright checks), with explicit browser/session availability reporting. Preserve existing extension behavior and continuation rules; no automated interpretation of messages as executable instructions, no arbitrary command execution or safeguard bypass. Document the integration interface without editing shared extension files.\nOwner clarification: the desired Pi behavior is the same neutral continuation as the existing PC protocol for an eligible waiting agent, without a separate owner reply. Validate whether a supported, platform-permitted integration exists before enabling this behavior. A Telegram status report alone is not executable authorization; existing continuation eligibility, user controls, GitHub authority and all restrictions remain unchanged. If supported execution cannot be established, report the limitation and retain the waiting status rather than simulate success or bypass controls.",
+      "scope": "Standalone optional Raspberry Pi service for Telegram status ingestion, local agent inventory, decision requests, authorized user-directed commands and read-only GitHub status reconciliation. Provide supported user-directed browser interactions (open a selected conversation or project view, supervised Playwright checks), with explicit browser/session availability reporting. Preserve existing extension behavior and continuation rules; no automated interpretation of messages as executable instructions, no arbitrary command execution or safeguard bypass. Document the integration interface without editing shared extension files.\nOwner clarification: the desired Pi behavior is the same neutral continuation as the existing PC protocol for an eligible waiting agent, without a separate owner reply. Validate whether a supported, platform-permitted integration exists before enabling this behavior. A Telegram status report alone is not executable authorization; existing continuation eligibility, user controls, GitHub authority and all restrictions remain unchanged. If supported execution cannot be established, report the limitation and retain the waiting status rather than simulate success or bypass controls.\nOwner requirement — unattended mode (2026-12-13): on receipt of an eligible agent's Telegram waiting notification, Raspberry Pi is expected to identify the corresponding existing ChatGPT conversation and cause the neutral continuation message `Pokračuj` to be submitted without a separate owner command, reply or manual intervention. Owner-commanded `/continue` is not acceptance of this requirement. This is the required product outcome, not a claim that a supported execution interface exists. D-012 compatibility and D-013 independent live acceptance remain prerequisites. Current status: BLOCKED for unattended execution; the documented supported interface has not been established. The receiver-only lifecycle repair remains an independently deliverable task and does not satisfy this requirement.",
       "pr": 28,
       "head": "b65df1714bbb1340e1222b97761f4b6cf4a2777a",
       "evidence": [
@@ -860,6 +860,11 @@
           "type": "coordinator_followup",
           "source": "https://github.com/michalholes/agentMason/issues/23#issuecomment-7669416906",
           "head": "b65df1714bbb1340e1222b97761f4b6cf4a2777a"
+        },
+        {
+          "type": "owner_requirement_clarification",
+          "source": "https://github.com/michalholes/agentMason/issues/23#issuecomment-7669740392",
+          "status": "Unattended product outcome required; implementation/acceptance BLOCKED"
         }
       ],
       "target": "0.4.0",
@@ -877,7 +882,7 @@
       "output": "One feature branch and PR, exact head, local test evidence, unverified live criteria and deployment prerequisites.",
       "priority": "High",
       "planning_note": "Owner approved immediate parallel start. No shared extension edits; no deployment or live acceptance claimed. Owner approved container-local VNC desktop for manual access; see issue comment 7652396572. Telegram producer path remains unresolved.",
-      "remaining": "Resolve Codex P2 bounded receiver shutdown; prepare receiver-only candidate and independent retest. Browser scope/compatibility not accepted. Public identifier redacted from comment; historical exposure not verified removed. D-013 BLOCKED."
+      "remaining": "Receiver-only shutdown repair and independent retest remain active. Mandatory unattended continuation outcome is BLOCKED; owner-commanded continuation does not qualify. Supported execution interface and independent live acceptance outstanding. D-013 release gate unchanged."
     }
   ],
   "requirements": [
