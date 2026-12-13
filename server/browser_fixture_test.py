@@ -120,6 +120,12 @@ try:
 
     reopened = run_helper(base_url, {"action": "open", "stableId": KNOWN})
     assert reopened == {"status": "opened", "stableId": KNOWN}, reopened
+
+    # A successful action must not leave its browser or the lock behind.
+    assert not os.path.lexists(lock), "lock survived a completed action"
+    leftover = subprocess.run(["pgrep", "-f", "user-data-dir=" + profile_dir],
+                              capture_output=True, text=True)
+    assert leftover.returncode != 0, leftover.stdout
     assert available["status"] == "available", available
     assert available["signedIn"] is True, available
 

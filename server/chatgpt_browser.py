@@ -33,6 +33,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import signal
 import sys
 import time
 from urllib.parse import urlsplit
@@ -483,6 +484,33 @@ def clear_stale_profile_lock(profile):
         pass
 
 
+def terminate_profile_owner(profile):
+    """Force-close the browser this helper launched if close() left it behind.
+
+    Only the process recorded in the lock is considered, and only when it is
+    actually a Chromium with this profile; a lock held by a foreign browser is
+    never touched.
+    """
+    lock_pid = profile_lock_pid(profile)
+    if lock_pid is None or lock_pid <= 0:
+        return
+    try:
+        with open("/proc/" + str(lock_pid) + "/cmdline", "rb") as handle:
+            cmdline = handle.read().decode("utf-8", "replace")
+    except OSError:
+        clear_stale_profile_lock(profile)
+        return
+    if "chromium" not in cmdline and "chrome" not in cmdline:
+        return
+    for delay, sig in ((1.0, signal.SIGTERM), (1.0, signal.SIGKILL)):
+        try:
+            os.kill(lock_pid, sig)
+        except OSError:
+            break
+        time.sleep(delay)
+    clear_stale_profile_lock(profile)
+
+
 def run(request):
     base = normalise_base(request.get("baseUrl"))
     if not allowed_base(request.get("baseUrl") or CHATGPT_ORIGIN):
@@ -524,6 +552,7 @@ def run(request):
     except Exception:
         return {"status": "unavailable", "reason": "playwright-missing"}
 
+    launched = False
     executable = request.get("executable") or "/usr/lib/chromium/chromium"
     headless = request.get("headless") is True
     context = None
@@ -542,6 +571,7 @@ def run(request):
                 name = type(error).__name__
                 reason = "profile-in-use" if "Singleton" in str(error) or "singleton" in str(error) else "launch-failed"
                 return {"status": "unavailable", "reason": reason, "detail": name}
+            launched = True
             try:
                 page = context.pages[0] if context.pages else context.new_page()
                 deadline = time.time() + timeout_s
@@ -563,6 +593,10 @@ def run(request):
                     context.close()
                 except Exception:
                     pass
+                # An interrupted close must not leave the browser holding the
+                # profile lock for every following action.
+                if launched:
+                    terminate_profile_owner(profile)
     except Exception as error:
         return {"status": "failed", "reason": "browser-error", "detail": type(error).__name__}
 
