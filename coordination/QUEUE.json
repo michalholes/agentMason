@@ -208,22 +208,11 @@
       "output": "Independent evidence in Issue #18; explicit live status.",
       "remaining": "Original pending-discovery browser checks passed on combined AM-003 candidate. Supervised real Chrome observation and final combined release acceptance remain outstanding; no repetition of completed tests.",
       "review_assignment": {
-        "status": "completed",
-        "source": "https://github.com/michalholes/agentMason/issues/18#issuecomment-7661440471",
-        "candidates": [
-          {
-            "package": "AM-002",
-            "pr": 27,
-            "head": "96e7de029a17d612cd5db349d90156a81560e0db",
-            "disposition": "PASS"
-          },
-          {
-            "package": "AM-020",
-            "pr": 28,
-            "head": "34dd8c70eeeb4ba47d1633ed1ed1d4bf9f553e6b",
-            "disposition": "FAIL minor parser completeness"
-          }
-        ]
+        "package": "AM-007",
+        "pr": 29,
+        "candidate": "ebe629ba0c7e704c5bf814aa7633f6ab20a83213",
+        "status": "pending",
+        "source": "https://github.com/michalholes/agentMason/issues/18#issuecomment-7669241818"
       }
     },
     {
@@ -614,15 +603,15 @@
       "issue": 7,
       "role": "A04",
       "role_name": "Project Intelligence",
-      "status": "ACTIVE",
+      "status": "REVIEW",
       "dependencies": [
         "AM-002"
       ],
       "base": "2999c0fe4bfe537b9230871733b7ba8b5b8d9472",
       "branch": "am-007",
       "scope": "AM-007: Read-only validated issue and PR links; explicitly identify missing or ambiguous links.\nAM-009: Confirmed cycle statistics and measured durations; distinguish inferred values; project/time filters.\nAM-012: Read-only project overview showing queue totals, statuses, dependencies and review backlog; distinguish queue from monitored conversation state.\nAM-014: CSV export of selected local event metadata; no credentials or conversation content; escape formula prefixes.",
-      "pr": null,
-      "head": "947c758a4138a19227849e74d2c1e70d6dbf1a9a",
+      "pr": 29,
+      "head": "ebe629ba0c7e704c5bf814aa7633f6ab20a83213",
       "evidence": [
         {
           "type": "coordinator_activation",
@@ -643,6 +632,14 @@
         {
           "type": "coordinator_claim_reconciliation",
           "source": "https://github.com/michalholes/agentMason/issues/7#issuecomment-7668296428"
+        },
+        {
+          "type": "developer_handoff",
+          "head": "ebe629ba0c7e704c5bf814aa7633f6ab20a83213",
+          "source": "https://github.com/michalholes/agentMason/issues/7#issuecomment-7669220180",
+          "native": "257/257 full and 33/33 targeted reported PASS",
+          "browser": "NOT RUN",
+          "live": "NOT RUN"
         }
       ],
       "target": "0.5.0",
@@ -679,7 +676,7 @@
         }
       ],
       "planning_note": "Owner authorized parallel 0.5.0 development 2026-12-13. AM-002 integrated before activation; AM-020 owns server/** separately. Retain feature branch until A06 coordinates 0.5.0 integration after 0.4.0 acceptance; release gate D-013 unchanged.",
-      "remaining": "Ongoing A04 development: read-only overview retrieval and dashboard UI, historical statistics, metadata CSV, regression tests and PR. Initial metadata validation does not establish remote issue/PR existence."
+      "remaining": "Independent A02 exact-head review; remote link existence and live browser not established. Separate 0.5.0 candidate, no integration before 0.4.0 acceptance."
     },
     {
       "id": "AM-020",
