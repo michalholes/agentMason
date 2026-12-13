@@ -57,6 +57,18 @@ export function validateState(value) {
     }
   }
   if(Object.hasOwn(value,'telegramOffset')&&!nonnegative(value.telegramOffset))invalid('telegramOffset');
+  if(Object.hasOwn(value,'autoContinue')){
+    if(!object(value.autoContinue))invalid('autoContinue');
+    const seen=new Set();
+    for(const [key,item] of Object.entries(value.autoContinue)){
+      if(!Object.hasOwn(value.agents,key)||!object(item)||!timestamp(item.at)||
+         !['available','opened','sent','not-found','failed','unavailable','refused'].includes(item.status)||
+         (Object.hasOwn(item,'reason')&&item.reason!==null&&typeof item.reason!=='string')||
+         (Object.hasOwn(item,'evidence')&&item.evidence!==null&&typeof item.evidence!=='string')||
+         seen.has(key))invalid('autoContinue');
+      seen.add(key);
+    }
+  }
   if(Object.hasOwn(value,'lastBotReportOutcome')){
     const item=value.lastBotReportOutcome;
     if(!object(item)||!nonnegative(item.updateId)||

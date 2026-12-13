@@ -1,6 +1,7 @@
 import {handleOwnerUpdate,ingestReport} from './transport.mjs';
 import {isReportSource,receiveBotReport} from './telegram-report.mjs';
 import {isGroupReportSource,parseGroupReport} from './group-report.mjs';
+import {runUnattendedPass} from './unattended.mjs';
 
 export function createTelegramClient(token,{fetchImpl=globalThis.fetch}={}){
   if(typeof token!=='string'||!/^\d+:[A-Za-z0-9_-]+$/.test(token))throw new Error('Telegram bot token required');
@@ -41,11 +42,13 @@ export async function pollOnce(client,store,config,adapters){
   const offset=store.snapshot().telegramOffset??0;
   const updates=await client.getUpdates(offset);
   if(!Array.isArray(updates))throw new Error('Invalid Telegram update list');
+  let unattendedPass=false;
   for(const update of [...updates].sort((a,b)=>a.update_id-b.update_id)){
     if(!Number.isSafeInteger(update?.update_id)||update.update_id<(store.snapshot().telegramOffset??0))continue;
     if(isReportSource(update,config)){
       const reportOutcome=await receiveBotReport(store,update,config,new Date().toISOString());
       await saveBotReportOutcome(store,update,reportOutcome.status);
+      unattendedPass=true;
       continue; // Never answer a bot report or dispatch it as an owner command.
     }
     if(isGroupReportSource(update?.message,config.reportGroup)){
@@ -61,6 +64,7 @@ export async function pollOnce(client,store,config,adapters){
         }
       }
       await saveBotReportOutcome(store,update,status);
+      unattendedPass=true;
       continue; // Never answer a bot report or dispatch it as an owner command.
     }
     const outcome=await handleOwnerUpdate(store,update,config,adapters);
@@ -73,5 +77,21 @@ export async function pollOnce(client,store,config,adapters){
       });}
     }
     await store.transact(state=>({...state,telegramOffset:Math.max(state.telegramOffset??0,update.update_id+1)}));
+  }
+  // An accepted waiting report is what makes an agent continuation-eligible;
+  // run the guarded unattended pass only on cycles that received reports.
+  if(unattendedPass&&config.browser?.autoContinue===true){
+    const pass=await runUnattendedPass(store,config,adapters,Date.now());
+    if(pass.attempted===1){
+      const line=pass.key+' → '+pass.outcome.status+
+        (pass.outcome.reason?' ('+pass.outcome.reason+')':'');
+      try{await client.sendReply(config.owner.chatId,
+        'Unattended continuation for '+line);}
+      catch{await store.transact(state=>{
+        const item=state.autoContinue?.[pass.key];
+        if(item)item.notifyStatus='failed';
+        return state;
+      });}
+    }
   }
 }
