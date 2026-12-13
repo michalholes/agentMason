@@ -7,7 +7,7 @@ import {fileURLToPath} from 'node:url';
 import {unavailableBrowser} from './assessment.mjs';
 
 const DEFAULT_HELPER=fileURLToPath(new URL('./chatgpt_browser.py',import.meta.url));
-const STATUS_PATTERN=/^(available|opened|sent|unavailable|not-found|failed|refused)$/;
+const STATUS_PATTERN=/^(available|opened|sent|discovered|ambiguous|unavailable|not-found|failed|refused)$/;
 const SAFE_FIELDS=['reason','detail','evidence','signedIn','url','stableId'];
 const PASSTHROUGH_ENV=['PATH','HOME','LANG','LC_ALL','TMPDIR','DISPLAY','XAUTHORITY'];
 
@@ -91,6 +91,11 @@ export function createBrowserAdapter(config){
   return {
     check:()=>call('check'),
     open:(key,stableId)=>stableId?call('open',{stableId}):Promise.resolve({...missing}),
+    // Discovery resolves the conversation from the agent key only; it returns
+    // an identifier solely for a unique match and never a candidate list.
+    discover:(query)=>typeof query==='string'&&query.trim()
+      ?call('discover',{query:query.trim()})
+      :Promise.resolve({status:'failed',reason:'invalid-query'}),
     submit:(key,stableId,text)=>
       stableId&&typeof text==='string'&&text.trim()?call('continue',{stableId,text}):Promise.resolve({...missing})
   };

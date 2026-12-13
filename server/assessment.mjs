@@ -23,5 +23,6 @@ export function assessSearch(matches,expectedId){
 export const unavailableBrowser={
   async check(){return {status:'unavailable',reason:'No supported supervised browser session connected'};},
   async open(){return {status:'unavailable',reason:'No supported supervised browser session connected'};},
+  async discover(){return {status:'unavailable',reason:'No supported supervised browser session connected'};},
   async submit(){return {status:'unavailable',reason:'No supported supervised browser session connected'};}
 };

@@ -52,7 +52,8 @@ export function validateState(value) {
     for(const [key,item] of Object.entries(value.identities)){
       if(!Object.hasOwn(value.agents,key)||!object(item)||
          typeof item.stableId!=='string'||!/^[A-Za-z0-9_-]{1,128}$/.test(item.stableId)||
-         !timestamp(item.verifiedAt)||item.source!=='manual-supervisor'||seen.has(item.stableId))invalid('identities');
+         !timestamp(item.verifiedAt)||!['manual-supervisor','auto-discovery'].includes(item.source)||
+         seen.has(item.stableId))invalid('identities');
       seen.add(item.stableId);
     }
   }
@@ -66,6 +67,8 @@ export function validateState(value) {
          (Object.hasOwn(item,'reason')&&item.reason!==null&&typeof item.reason!=='string')||
          (Object.hasOwn(item,'evidence')&&item.evidence!==null&&typeof item.evidence!=='string')||
          (Object.hasOwn(item,'eventId')&&item.eventId!==null&&typeof item.eventId!=='string')||
+         (Object.hasOwn(item,'identitySource')&&item.identitySource!==null&&typeof item.identitySource!=='string')||
+         (Object.hasOwn(item,'githubStatus')&&item.githubStatus!==null&&typeof item.githubStatus!=='string')||
          seen.has(key))invalid('autoContinue');
       seen.add(key);
     }

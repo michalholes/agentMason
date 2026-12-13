@@ -1,5 +1,5 @@
 import {applyReport,parseOwnerCommand,reconcileAgent} from './core.mjs';
-import {assessSearch,assessWaiting} from './assessment.mjs';
+import {assessWaiting} from './assessment.mjs';
 import {localIdentity} from './identity.mjs';
 import {enqueueReport} from './unattended.mjs';
 
@@ -128,16 +128,13 @@ export async function handleOwnerUpdate(store,update,config,adapters){
   return outcome;
 }
 
-// Opening a conversation requires an owner-attested stable identity. Page text
-// is never used as an identity, so only an attestation can produce a verified
-// match for assessSearch.
+// Opening a conversation requires a resolved identity: an owner attestation or
+// a unique discovery. Page text is never used as an identity.
 async function openConversation(store,config,adapters,key){
   const snapshot=store.snapshot();
   if(!Object.hasOwn(snapshot.agents,key))return {status:'unavailable',reason:'Unknown local agent'};
   const identity=localIdentity(snapshot,key);
-  const matches=identity.status==='owner-attested'
-    ?[{stableId:identity.stableId,supervisorVerified:true}]:[];
-  if(assessSearch(matches,identity.stableId).status!=='verified')
+  if(!['owner-attested','discovered'].includes(identity.status))
     return {status:'unavailable',reason:'Conversation identity unverified'};
   return adapters.browser.open(key,identity.stableId);
 }
@@ -159,7 +156,7 @@ async function continueConversation(store,config,adapters,key){
     monitoringEnabled:config.browser?.monitoringEnabled===true,
     profileEnabled:config.browser?.profileEnabled===true,
     githubFresh:row?.githubAvailability==='matched',
-    identityVerified:identity.status==='owner-attested'
+    identityVerified:['owner-attested','discovered'].includes(identity.status)
   });
   if(assessment.assessment!=='candidate-for-existing-protocol-check')
     return {status:'refused',reason:assessment.reasons.join('; ')||'Not eligible for continuation'};

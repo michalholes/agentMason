@@ -79,14 +79,18 @@ export async function pollOnce(client,store,config,adapters){
     await store.transact(state=>({...state,telegramOffset:Math.max(state.telegramOffset??0,update.update_id+1)}));
   }
   // A Telegram-triggered report is what puts an agent into the queue; the
-  // guarded pass drains that queue one conversation per pass.
+  // guarded pass drains that queue one conversation at a time. A skipped
+  // agent is reported, never silently dropped, and the drain continues.
   if(unattendedPass&&config.browser?.autoContinue===true){
     let pass=await runUnattendedPass(store,config,adapters,Date.now());
-    while(pass.attempted===1){
-      const line=pass.key+' → '+pass.outcome.status+
-        (pass.outcome.reason?' ('+pass.outcome.reason+')':'');
-      try{await client.sendReply(config.owner.chatId,
-        'Unattended continuation for '+line);}
+    while(pass.processed===1){
+      let text;
+      if(pass.attempted===1)
+        text='Unattended continuation for '+pass.key+' → '+pass.outcome.status+
+          (pass.outcome.reason?' ('+pass.outcome.reason+')':'');
+      else
+        text='Unattended continuation for '+pass.key+' not sent: '+(pass.skipped??'skipped');
+      try{await client.sendReply(config.owner.chatId,text);}
       catch{await store.transact(state=>{
         const item=state.autoContinue?.[pass.key];
         if(item)item.notifyStatus='failed';

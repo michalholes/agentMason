@@ -9,10 +9,17 @@ attested conversation, or submit one configured neutral prompt) and never
 interprets page text as an instruction.
 
 Supported request:
-  {"action":"check"|"open"|"continue","profile":"/abs/path","stableId":"...",
-   "text":"...","baseUrl":"https://chatgpt.com/","executable":"/usr/bin/chromium",
+  {"action":"check"|"open"|"continue"|"discover","profile":"/abs/path",
+   "stableId":"...","text":"...","query":"AM-021 A09",
+   "baseUrl":"https://chatgpt.com/","executable":"/usr/bin/chromium",
    "headless":false,"timeoutMs":120000,"challengeWaitMs":120000,
    "display":":20","xauthority":"/abs/path"}
+
+`discover` resolves which signed-in conversation belongs to an agent by reading
+the conversation list of the signed-in session and accepting only a single
+match for every token of the query. Titles are compared, never interpreted, and
+nothing but the matched identifier, the candidate count and the list source
+leaves this process.
 
 baseUrl accepts the ChatGPT origin or a loopback origin only, so the synthetic
 fixture stays on 127.0.0.1 and no arbitrary third-party origin can be targeted.
@@ -259,6 +266,82 @@ def do_continue(page, base, stable_id, text, deadline, challenge_seconds):
     return {"status": "failed", "reason": "not-submitted"}
 
 
+CONVERSATION_LIST_JS = """
+async () => {
+  try {
+    const response = await fetch('/backend-api/conversations?offset=0&limit=100',
+      {headers: {accept: 'application/json'}});
+    if (!response.ok) return {ok: false};
+    const body = await response.json();
+    const items = Array.isArray(body.items) ? body.items : [];
+    return {ok: true, items: items.map(item => ({id: item.id, title: item.title || ''}))};
+  } catch (error) { return {ok: false}; }
+}
+"""
+
+CONVERSATION_LINKS_JS = """
+() => Array.from(document.querySelectorAll('a[href*="/c/"]')).map(link => {
+  const match = /\\/c\\/([A-Za-z0-9_-]+)/.exec(link.getAttribute('href') || '');
+  const title = (link.textContent || '').trim().split('\\n')[0];
+  return {id: match ? match[1] : '', title};
+}).filter(item => item.id)
+"""
+
+
+def conversation_candidates(page):
+    """Return (items, source) for the signed-in session; titles stay in-process."""
+    try:
+        data = page.evaluate(CONVERSATION_LIST_JS)
+    except Exception:
+        data = None
+    if isinstance(data, dict) and data.get("ok") is True:
+        items = data.get("items")
+        if isinstance(items, list) and items:
+            return items, "conversation-list"
+    try:
+        items = page.evaluate(CONVERSATION_LINKS_JS)
+    except Exception:
+        return [], "unavailable"
+    return (items if isinstance(items, list) else []), "conversation-links"
+
+
+def match_conversations(items, query):
+    """Every query token must appear in the title; no title is ever guessed."""
+    tokens = [token for token in str(query or "").upper().split() if token]
+    if not tokens:
+        return []
+    seen, ids = set(), []
+    for item in items:
+        if not isinstance(item, dict):
+            continue
+        stable_id = item.get("id")
+        if not isinstance(stable_id, str) or not ID_PATTERN.fullmatch(stable_id):
+            continue
+        title = str(item.get("title") or "").upper()
+        if all(token in title for token in tokens) and stable_id not in seen:
+            seen.add(stable_id)
+            ids.append(stable_id)
+    return ids
+
+
+def do_discover(page, base, query, deadline, challenge_seconds):
+    goto(page, base, deadline)
+    state = wait_state(page, 30, challenge_seconds, deadline)
+    blocked = state_outcome(state)
+    if blocked:
+        return blocked
+    items, source = conversation_candidates(page)
+    ids = match_conversations(items, query)
+    if not ids:
+        return {"status": "not-found", "reason": "no-matching-conversation",
+                "detail": source}
+    if len(ids) > 1:
+        return {"status": "ambiguous", "reason": "multiple-matching-conversations",
+                "detail": str(len(ids)) + " candidates"}
+    return {"status": "discovered", "stableId": ids[0],
+            "evidence": "unique-conversation-match", "detail": source}
+
+
 def run(request):
     base = normalise_base(request.get("baseUrl"))
     if not allowed_base(request.get("baseUrl") or CHATGPT_ORIGIN):
@@ -275,6 +358,10 @@ def run(request):
     if action == "continue" and (not isinstance(text, str) or not text.strip()
                                  or len(text) > MAX_TEXT or "\x00" in text):
         return {"status": "failed", "reason": "invalid-text"}
+    query = request.get("query")
+    if action == "discover" and (not isinstance(query, str) or not query.strip()
+                                 or len(query) > 200 or "\x00" in query):
+        return {"status": "failed", "reason": "invalid-query"}
     timeout_ms = request.get("timeoutMs", DEFAULT_TIMEOUT_MS)
     if not isinstance(timeout_ms, int) or not 5000 <= timeout_ms <= 600000:
         timeout_ms = DEFAULT_TIMEOUT_MS
@@ -320,6 +407,8 @@ def run(request):
                             "url": (page.url or "").split("?")[0]}
                 if action == "open":
                     return do_open(page, base, stable_id, deadline, challenge_s)
+                if action == "discover":
+                    return do_discover(page, base, query, deadline, challenge_s)
                 return do_continue(page, base, stable_id, text, deadline, challenge_s)
             finally:
                 try:
@@ -340,7 +429,7 @@ def main():
         emit({"status": "failed", "reason": "invalid-request"})
         return 0
     action = request.get("action")
-    if action not in ("check", "open", "continue"):
+    if action not in ("check", "open", "continue", "discover"):
         emit({"status": "failed", "reason": "unsupported-action"})
         return 0
     try:

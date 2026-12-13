@@ -31,15 +31,21 @@ const state={
     verifiedAt:'2026-01-01T00:00:00.000Z',source:'manual-supervisor'}}
 };
 
-function adapters(submitOutcome={status:'sent',evidence:'user-message'}){
+function adapters(submitOutcome={status:'sent',evidence:'user-message'},
+  {discoverOutcome=null,packages=null}={}){
   const submitCalls=[];
+  const discoverCalls=[];
   const handle={
-    readQueue:async()=>({packages:[
+    readQueue:async()=>({packages:packages??[
       {id:'AM-007',role:'A04',status:'ACTIVE'},
       {id:'AM-020',role:'A08',status:'ACTIVE'}]}),
     browser:{
       check:async()=>({status:'available'}),
       open:async()=>({status:'opened'}),
+      discover:async(query,key)=>{
+        discoverCalls.push({query,key});
+        return discoverOutcome??{status:'not-found'};
+      },
       submit:async(key,stableId,text)=>{
         submitCalls.push({key,stableId,text});
         return submitOutcome;
@@ -47,6 +53,7 @@ function adapters(submitOutcome={status:'sent',evidence:'user-message'}){
     }
   };
   handle.submitCalls=submitCalls;
+  handle.discoverCalls=discoverCalls;
   return handle;
 }
 
@@ -73,7 +80,7 @@ test('an empty queue yields no attempt',async()=>{
   const a=adapters();
   const store=makeStore({...state});
   const result=await runUnattendedPass(store,baseConfig,a);
-  assert.deepEqual(result,{attempted:0,skipped:'queue-empty'});
+  assert.deepEqual(result,{attempted:0,processed:0,skipped:'queue-empty'});
   assert.equal(a.submitCalls.length,0);
 });
 
@@ -82,7 +89,7 @@ test('the pass is disabled without the explicit opt-in flag',async()=>{
   const config={...baseConfig,browser:{...baseConfig.browser,autoContinue:false}};
   const store=makeStore({...state});
   const result=await runUnattendedPass(store,config,a);
-  assert.deepEqual(result,{attempted:0,skipped:'disabled'});
+  assert.deepEqual(result,{attempted:0,processed:0,skipped:'disabled'});
   assert.equal(a.submitCalls.length,0);
 });
 
@@ -107,7 +114,7 @@ test('an agent inside the per-agent cooldown is dropped, not retried',async()=>{
   const store=makeStore(fresh);
   await enqueueReport(store,'AgentMason/AM-007/A04','e1');
   const result=await runUnattendedPass(store,baseConfig,a,now);
-  assert.deepEqual(result,{attempted:0,skipped:'queue-empty'});
+  assert.deepEqual(result,{attempted:0,processed:1,key:'AgentMason/AM-007/A04',skipped:'cooldown'});
   assert.equal(a.submitCalls.length,0);
   assert.equal(queueDepth(store),0);
 });
@@ -122,7 +129,7 @@ test('a report already auto-continued never enters the queue',async()=>{
   assert.equal(enqueued.queued,false);
   assert.equal(enqueued.reason,'already-continued');
   const result=await runUnattendedPass(store,baseConfig,a,now);
-  assert.deepEqual(result,{attempted:0,skipped:'queue-empty'});
+  assert.deepEqual(result,{attempted:0,processed:0,skipped:'queue-empty'});
   assert.equal(a.submitCalls.length,0);
 });
 
@@ -145,14 +152,63 @@ test('a newer waiting report makes the agent eligible again',async()=>{
   assert.equal(after.autoContinue['AgentMason/AM-007/A04'].eventId,'e2');
 });
 
-test('an agent without an attested identity is dropped at dequeue time',async()=>{
-  const a=adapters();
+test('an agent without an attested identity is resolved by discovery and continued',async()=>{
+  const a=adapters(undefined,{discoverOutcome:{status:'discovered',stableId:'conv-discovered'}});
   const noIdentity={...state,identities:{}};
   const store=makeStore(noIdentity);
   await enqueueReport(store,'AgentMason/AM-007/A04','e1');
   const result=await runUnattendedPass(store,baseConfig,a);
-  assert.deepEqual(result,{attempted:0,skipped:'queue-empty'});
+  assert.equal(result.attempted,1);
+  assert.equal(result.identitySource,'discovered');
+  assert.equal(a.submitCalls.length,1);
+  assert.equal(a.submitCalls[0].stableId,'conv-discovered');
+  assert.deepEqual(a.discoverCalls,[{query:'AM-007 A04',key:'AgentMason/AM-007/A04'}]);
+  const after=store.snapshot();
+  assert.equal(after.identities['AgentMason/AM-007/A04'].source,'auto-discovery');
+  assert.equal(after.autoContinue['AgentMason/AM-007/A04'].identitySource,'discovered');
+});
+
+test('an ambiguous discovery is reported and never sent',async()=>{
+  const a=adapters(undefined,{discoverOutcome:{status:'ambiguous',detail:'2 candidates'}});
+  const store=makeStore({...state,identities:{}});
+  await enqueueReport(store,'AgentMason/AM-007/A04','e1');
+  const result=await runUnattendedPass(store,baseConfig,a);
+  assert.deepEqual(result,{attempted:0,processed:1,key:'AgentMason/AM-007/A04',
+    skipped:'ambiguous-conversation-match'});
   assert.equal(a.submitCalls.length,0);
+  const after=store.snapshot();
+  assert.equal(after.identities['AgentMason/AM-007/A04'],undefined);
+  assert.equal(after.autoContinue,undefined);
+});
+
+test('a missing conversation is reported and never sent',async()=>{
+  const a=adapters();
+  const store=makeStore({...state,identities:{}});
+  await enqueueReport(store,'AgentMason/AM-007/A04','e1');
+  const result=await runUnattendedPass(store,baseConfig,a);
+  assert.equal(result.skipped,'no-conversation-found');
+  assert.equal(a.submitCalls.length,0);
+});
+
+test('any package status is accepted, including an integrated package',async()=>{
+  const a=adapters(undefined,{packages:[{id:'AM-007',role:'A04',status:'INTEGRATED'}]});
+  const store=makeStore({...state});
+  await enqueueReport(store,'AgentMason/AM-007/A04','e1');
+  const result=await runUnattendedPass(store,baseConfig,a);
+  assert.equal(result.attempted,1);
+  assert.equal(result.githubStatus,'INTEGRATED');
+  assert.equal(a.submitCalls.length,1);
+});
+
+test('a failing GitHub read never blocks a continuation',async()=>{
+  const a=adapters();
+  a.readQueue=async()=>{throw new Error('GitHub queue unavailable: HTTP 503');};
+  const store=makeStore({...state});
+  await enqueueReport(store,'AgentMason/AM-007/A04','e1');
+  const result=await runUnattendedPass(store,baseConfig,a);
+  assert.equal(result.attempted,1);
+  assert.equal(result.githubStatus,null);
+  assert.equal(a.submitCalls.length,1);
 });
 
 test('the FIFO order is preserved across passes',async()=>{

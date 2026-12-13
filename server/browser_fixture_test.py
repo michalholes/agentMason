@@ -2,7 +2,8 @@
 
 Runs the AM-020 Playwright helper against a synthetic ChatGPT-shaped page and
 checks availability reporting, unique conversation opening, honest not-found
-handling, prompt submission evidence and the origin/identifier guards.
+handling, prompt submission evidence, conversation discovery and the
+origin/identifier guards.
 """
 import json
 import os
@@ -112,6 +113,17 @@ try:
     assert sent["status"] == "sent", sent
     assert sent["evidence"] == "user-message", sent
 
+    discovered = run_helper(base_url, {"action": "discover", "query": "Fixture"})
+    assert discovered["status"] == "discovered", discovered
+    assert discovered["stableId"] == KNOWN, discovered
+
+    unknown = run_helper(base_url, {"action": "discover", "query": "AM-021 A09"})
+    assert unknown["status"] == "not-found", unknown
+    assert unknown["reason"] == "no-matching-conversation", unknown
+
+    blank = run_helper(base_url, {"action": "discover", "query": "   "})
+    assert blank == {"status": "failed", "reason": "invalid-query"}, blank
+
     foreign = run_helper("https://example.invalid/", {"action": "check"})
     assert foreign == {"status": "unavailable", "reason": "base-url-not-allowed"}, foreign
 
@@ -122,7 +134,7 @@ try:
     assert unprofiled == {"status": "unavailable", "reason": "profile-unavailable"}, unprofiled
 
     print("PASS: loopback availability, unique open, honest not-found, prompt submission "
-          "evidence, origin and identifier guards")
+          "evidence, conversation discovery, origin and identifier guards")
 finally:
     server.shutdown()
     server.server_close()
