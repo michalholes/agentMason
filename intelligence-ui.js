@@ -27,6 +27,14 @@ function range(from,to,project){
   if(!Number.isFinite(start)||!Number.isFinite(end)||start>end)return null;
   return {project,from:start,to:end};
 }
+// Bind a snapshot to the effective queue source and field interpretation, not
+// merely the profile ID (which persists across profile edits).
+function queueBinding(profile){
+  const g=profile?.github;
+  if(!profile?.id||!g?.enabled||!g.path)return '';
+  return JSON.stringify([profile.id,g.repo,g.branch,g.path,g.collection,g.idField,
+    g.statusField,g.dependencyField,profile.issueField||'issue']);
+}
 export function attachIntelligence(panel,call){
   const heading=el('h2'),overviewTitle=el('h3'),historyTitle=el('h3'),project=el('select'),historyProject=el('select'),from=el('input'),to=el('input');
   from.type=to.type='date';
@@ -36,15 +44,20 @@ export function attachIntelligence(panel,call){
   const controls=el('div',null,'bulk');controls.append(projectLabel.label,load);
   const historyControls=el('div',null,'bulk');historyControls.append(historyLabel.label,fromLabel.label,toLabel.label,download);
   panel.append(heading,overviewTitle,controls,linkHint,overview,historyTitle,historyControls,historyHint,history);
-  let snapshot=null,result=null,resultProfile='',request=0,busy=false,error=false;
+  let snapshot=null,result=null,resultBinding='',binding='',request=0,busy=false,error=false;
+  function syncBinding(){
+    const next=queueBinding((snapshot?.profiles||[]).find(p=>p.id===project.value));
+    if(next===binding)return;
+    binding=next;request++;busy=false;error=false;result=null;resultBinding='';
+  }
   const tr=()=>strings[snapshot?.language==='sk'?'sk':'en'];
   function drawOverview(){
-    const t=tr();load.disabled=busy||!project.value;
+    const t=tr();load.disabled=busy||!binding;
     overview.replaceChildren();
-    if(!project.value){overview.textContent=t.noProfile;return;}
+    if(!binding){overview.textContent=t.noProfile;return;}
     if(busy){overview.textContent=t.loading;return;}
     if(error){overview.textContent=t.error;return;}
-    if(!result||resultProfile!==project.value){overview.textContent=t.empty;return;}
+    if(!result||resultBinding!==binding){overview.textContent=t.empty;return;}
     const summary=el('p',[t.snapshot+': '+new Date(result.at).toLocaleString(snapshot.language),
       t.total+': '+result.total,t.review+': '+result.reviewBacklog,t.unmonitored+': '+result.withoutMonitoredConversation,
       t.ambiguous+': '+result.ambiguousPackages].join(' · '));
@@ -64,12 +77,14 @@ export function attachIntelligence(panel,call){
     if(s.daily.length)history.append(table([t.day,t.count],s.daily.map(d=>[d.day,d.count])));
     else history.append(el('p',t.none,'hint'));
   }
-  project.onchange=()=>{request++;busy=false;error=false;result=null;drawOverview();};
+  project.onchange=()=>{syncBinding();drawOverview();};
   load.onclick=async()=>{
-    const current=++request,id=project.value;busy=true;error=false;result=null;drawOverview();
-    try{const response=await call('projectOverview',{profileId:id});if(current===request){result=response;resultProfile=id;}}
-    catch{if(current===request)error=true;}
-    finally{if(current===request){busy=false;drawOverview();}}
+    syncBinding();if(!binding||busy)return;
+    const current=++request,id=project.value,source=binding;busy=true;error=false;result=null;resultBinding='';drawOverview();
+    const isCurrent=()=>current===request&&source===binding;
+    try{const response=await call('projectOverview',{profileId:id});if(isCurrent()){result=response;resultBinding=source;}}
+    catch{if(isCurrent())error=true;}
+    finally{if(isCurrent()){busy=false;drawOverview();}}
   };
   for(const control of [historyProject,from,to])control.onchange=drawHistory;
   download.onclick=()=>{
@@ -82,9 +97,9 @@ export function attachIntelligence(panel,call){
     snapshot=value;const t=tr();heading.textContent=t.heading;overviewTitle.textContent=t.overview;historyTitle.textContent=t.history;
     projectLabel.title.textContent=historyLabel.title.textContent=t.profile;fromLabel.title.textContent=t.from;toLabel.title.textContent=t.to;
     load.textContent=t.load;download.textContent=t.export;linkHint.textContent=t.linksHint;historyHint.textContent=t.historyHint;
-    const profiles=snapshot.profiles||[],previous=project.value;
+    const profiles=snapshot.profiles||[];
     options(project,profiles.filter(p=>p.github?.enabled&&p.github?.path).map(p=>[p.id,p.name]));
-    if(previous!==project.value){request++;busy=false;error=false;result=null;}
+    syncBinding();
     options(historyProject,[['',t.all],['__unknown__',t.unassigned],...profiles.map(p=>[p.id,p.name])]);
     drawOverview();drawHistory();
   };
