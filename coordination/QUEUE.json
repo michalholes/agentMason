@@ -212,7 +212,14 @@
         "pr": 29,
         "candidate": "ebe629ba0c7e704c5bf814aa7633f6ab20a83213",
         "status": "pending",
-        "source": "https://github.com/michalholes/agentMason/issues/18#issuecomment-7669241818"
+        "source": "https://github.com/michalholes/agentMason/issues/18#issuecomment-7669241818",
+        "subsequent": {
+          "package": "AM-020",
+          "pr": 28,
+          "candidate": "b65df1714bbb1340e1222b97761f4b6cf4a2777a",
+          "status": "pending",
+          "source": "https://github.com/michalholes/agentMason/issues/18#issuecomment-7669258083"
+        }
       }
     },
     {
@@ -683,13 +690,13 @@
       "issue": 23,
       "role": "A08",
       "role_name": "Remote agent management",
-      "status": "ACTIVE",
+      "status": "REVIEW",
       "dependencies": [],
       "base": "918f1a39d42720fd4a2b19665d81c113e1069dca",
       "branch": "am-020",
       "scope": "Standalone optional Raspberry Pi service for Telegram status ingestion, local agent inventory, decision requests, authorized user-directed commands and read-only GitHub status reconciliation. Provide supported user-directed browser interactions (open a selected conversation or project view, supervised Playwright checks), with explicit browser/session availability reporting. Preserve existing extension behavior and continuation rules; no automated interpretation of messages as executable instructions, no arbitrary command execution or safeguard bypass. Document the integration interface without editing shared extension files.\nOwner clarification: the desired Pi behavior is the same neutral continuation as the existing PC protocol for an eligible waiting agent, without a separate owner reply. Validate whether a supported, platform-permitted integration exists before enabling this behavior. A Telegram status report alone is not executable authorization; existing continuation eligibility, user controls, GitHub authority and all restrictions remain unchanged. If supported execution cannot be established, report the limitation and retain the waiting status rather than simulate success or bypass controls.",
       "pr": 28,
-      "head": "34dd8c70eeeb4ba47d1633ed1ed1d4bf9f553e6b",
+      "head": "b65df1714bbb1340e1222b97761f4b6cf4a2777a",
       "evidence": [
         {
           "type": "owner_approved_assignment",
@@ -802,6 +809,24 @@
           "type": "coordinator_followup",
           "source": "https://github.com/michalholes/agentMason/issues/23#issuecomment-7661459640",
           "head": "34dd8c70eeeb4ba47d1633ed1ed1d4bf9f553e6b"
+        },
+        {
+          "type": "developer_repair",
+          "head": "794d456eb9c23ce981239a3e75ce7f5cf38f9d66",
+          "source": "https://github.com/michalholes/agentMason/issues/23#issuecomment-7661488370",
+          "native": "37/37 reported PASS"
+        },
+        {
+          "type": "operator_handoff",
+          "head": "b65df1714bbb1340e1222b97761f4b6cf4a2777a",
+          "source": "https://github.com/michalholes/agentMason/issues/23#issuecomment-7669201976",
+          "native": "45/45 server reported PASS",
+          "live": "Operator reports supervised owner-commanded continuation PASS; unattended continuation not established; independent acceptance pending"
+        },
+        {
+          "type": "coordinator_review_assignment",
+          "head": "b65df1714bbb1340e1222b97761f4b6cf4a2777a",
+          "source": "https://github.com/michalholes/agentMason/issues/18#issuecomment-7669258083"
         }
       ],
       "target": "0.4.0",
@@ -819,7 +844,7 @@
       "output": "One feature branch and PR, exact head, local test evidence, unverified live criteria and deployment prerequisites.",
       "priority": "High",
       "planning_note": "Owner approved immediate parallel start. No shared extension edits; no deployment or live acceptance claimed. Owner approved container-local VNC desktop for manual access; see issue comment 7652396572. Telegram producer path remains unresolved.",
-      "remaining": "Repair parser completeness on PR #28; independent retest. Document supported interface availability and limitations under D-012. D-013 release gate remains BLOCKED until independently accepted; no automatic continuation established."
+      "remaining": "Independent review of latest exact head, parser repair, receiver compatibility and scope/privacy; operator-reported supervised owner-commanded continuation does not meet D-013 automatic continuation gate. No release."
     }
   ],
   "requirements": [
