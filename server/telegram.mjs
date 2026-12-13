@@ -90,14 +90,17 @@ export async function pollOnce(client,store,config,adapters){
   // when no new update arrives and no retry is due, otherwise a requeued or
   // manually restored entry strands until the agent sends another report.
   if((unattendedPass||due.length||queueDepth(store)>0)&&config.browser?.autoContinue===true){
+    console.error('TRACE drain: pass',unattendedPass,'due',due.length,'depth',queueDepth(store));
     let pass=await runUnattendedPass(store,config,adapters,Date.now());
+    console.error('TRACE pass-result',JSON.stringify(pass));
     while(pass.processed===1){
       let text;
       if(pass.attempted===1){
         text='Unattended continuation for '+pass.key+' → '+pass.outcome.status+
           (pass.outcome.reason?' ('+pass.outcome.reason+')':'')+
           ' [attempt '+pass.attempts+'/'+MAX_ATTEMPTS+']';
-        if(pass.retryable===false&&pass.attempts>=MAX_ATTEMPTS)text+=' gave up';
+        if(pass.outcome.status!=='sent'&&pass.retryable===false&&
+           pass.attempts>=MAX_ATTEMPTS)text+=' gave up';
       }else if(pass.submitted===false){
         text='Unattended continuation for '+pass.key+' not sent: '+
           (pass.skipped??'skipped')+' [attempt '+pass.attempts+'/'+MAX_ATTEMPTS+']';

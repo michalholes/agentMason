@@ -40,7 +40,32 @@ test('a report drains into an attempt and the owner is told the outcome',async t
   await pollOnce(client,store,baseConfig,{readQueue:async()=>({packages:[]}),browser:browser()});
   assert.equal(replies.length,1);
   assert.match(replies[0],/Unattended continuation for Example\/EX-001\/A08 → sent \[attempt 1\/3\]/);
+  assert.doesNotMatch(replies[0],/gave up/);
   assert.equal((store.snapshot().autoContinueQueue??[]).length,0);
+});
+
+test('a sent attempt on the final try is never announced as gave up',async t=>{
+  const dir=await mkdtemp(join(tmpdir(),'am-drain-final-'));
+  t.after(()=>rm(dir,{recursive:true,force:true}));
+  const store=await openStore(join(dir,'state.json'));
+  const replies=[];
+  const client={getUpdates:async()=>[groupMessage(1,11)],sendReply:async(_chat,text)=>{replies.push(text);}};
+  await store.transact(state=>{
+    const key='Example/EX-001/A08';
+    const report={eventId:'final-1',project:'Example',packageId:'EX-001',role:'A08',
+      status:'Waiting for Continue',summary:'Synthetic',nextStep:'Review'};
+    state.events={'event:final-1':{receivedAt:'2026-01-01T00:00:00.000Z',report}};
+    state.agents={[key]:{receivedAt:'2026-01-01T00:00:00.000Z',report}};
+    state.autoContinue={[key]:{at:new Date(Date.now()-300000).toISOString(),status:'not-found',
+      reason:'conversation-not-found',eventId:'tg-group:-56:11',attempts:2,retryable:true,
+      retryAt:new Date(Date.now()-1000).toISOString()}};
+    state.autoContinueQueue=[key];
+    return state;
+  });
+  await pollOnce(client,store,baseConfig,{readQueue:async()=>({packages:[]}),
+    browser:browser({status:'sent',evidence:'user-message'})});
+  assert.match(replies[0],/→ sent \[attempt 3\/3\]/);
+  assert.doesNotMatch(replies[0],/gave up/);
 });
 
 test('a failed attempt is retried on schedule and each attempt is announced',async t=>{
