@@ -581,7 +581,8 @@
         "AM-008",
         "AM-003",
         "AM-002",
-        "AM-020"
+        "AM-020",
+        "AM-007"
       ],
       "base": null,
       "branch": null,
@@ -597,7 +598,8 @@
         "Meet every linked original issue scope and acceptance criterion; report evidence per requirement.",
         "Run targeted and relevant local regression tests; preserve existing product boundaries, locales, themes and compatibility; no CI.",
         "Supervised manual observation with authorized benign work packages; report PASS, FAIL, BLOCKED or NOT RUN separately for local/synthetic/live.",
-        "Independently verify the AM-020 standalone service, integration compatibility, synthetic browser fixture and separately record supervised live Pi/Telegram/browser checks."
+        "Independently verify the AM-020 standalone service, integration compatibility, synthetic browser fixture and separately record supervised live Pi/Telegram/browser checks.",
+        "Include AM-007/009/012/014 in combined 0.4.0 regression and applicable supervised acceptance; distinguish metadata validation, inferred statistics and actual live results."
       ],
       "output": "Independent release acceptance report at exact candidate SHA; no product PR.",
       "requirements": [
@@ -614,7 +616,7 @@
       "issue": 7,
       "role": "A04",
       "role_name": "Project Intelligence",
-      "status": "VERIFIED",
+      "status": "INTEGRATED",
       "dependencies": [
         "AM-002"
       ],
@@ -666,9 +668,19 @@
           "browser": "Focused Chromium fixture PASS",
           "acceptance": "offline PASS",
           "live": "NOT RUN"
+        },
+        {
+          "type": "integration",
+          "head": "187ad535b233eaac0420ebc9178b2ccd21e8fbae",
+          "merge": "76be3e9c0610f95cdd74919c932ced1710706f52",
+          "source": "https://github.com/michalholes/agentMason/pull/29"
+        },
+        {
+          "type": "owner_approved_target_change",
+          "source": "https://github.com/michalholes/agentMason/issues/7#issuecomment-7670660250"
         }
       ],
-      "target": "0.5.0",
+      "target": "0.4.0",
       "ownership": [
         "dashboard project intelligence presentation",
         "dedicated read-only project overview, statistics, validated links and local metadata CSV modules",
@@ -701,8 +713,8 @@
           "scope": "CSV export of selected local event metadata; no credentials or conversation content; escape formula prefixes."
         }
       ],
-      "planning_note": "Owner authorized parallel 0.5.0 development 2026-12-13. AM-002 integrated before activation; AM-020 owns server/** separately. Retain feature branch until A06 coordinates 0.5.0 integration after 0.4.0 acceptance; release gate D-013 unchanged.",
-      "remaining": "Separate verified 0.5.0 candidate, combined regression and live acceptance outstanding; no merge before coordinated 0.4.0 acceptance."
+      "planning_note": "Owner approved inclusion in 0.4.0 and immediate integration after independent offline review; supersedes prior separate 0.5.0 sequencing. D-013 unchanged.",
+      "remaining": "Combined full regression and live acceptance outstanding; remote issue/PR existence not established by metadata validation."
     },
     {
       "id": "AM-020",
@@ -1107,7 +1119,7 @@
       "pr": null,
       "head": null,
       "evidence": [],
-      "target": "0.5.0",
+      "target": "0.4.0",
       "ownership": [],
       "acceptance": [
         "Meet the existing issue scope and acceptance criteria.",
@@ -1132,7 +1144,7 @@
       "pr": null,
       "head": null,
       "evidence": [],
-      "target": "0.5.0",
+      "target": "0.4.0",
       "ownership": [],
       "acceptance": [
         "Meet the existing issue scope and acceptance criteria.",
@@ -1157,7 +1169,7 @@
       "pr": null,
       "head": null,
       "evidence": [],
-      "target": "0.5.0",
+      "target": "0.4.0",
       "ownership": [],
       "acceptance": [
         "Meet the existing issue scope and acceptance criteria.",
