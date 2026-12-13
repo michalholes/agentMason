@@ -1,7 +1,7 @@
 import {handleOwnerUpdate,ingestReport} from './transport.mjs';
 import {isReportSource,receiveBotReport} from './telegram-report.mjs';
 import {isGroupReportSource,parseGroupReport} from './group-report.mjs';
-import {runUnattendedPass,dueRetries,enqueueRetry,MAX_ATTEMPTS} from './unattended.mjs';
+import {runUnattendedPass,dueRetries,enqueueRetry,queueDepth,MAX_ATTEMPTS} from './unattended.mjs';
 
 export function createTelegramClient(token,{fetchImpl=globalThis.fetch}={}){
   if(typeof token!=='string'||!/^\d+:[A-Za-z0-9_-]+$/.test(token))throw new Error('Telegram bot token required');
@@ -86,7 +86,10 @@ export async function pollOnce(client,store,config,adapters){
   // agent that is merely not due yet stays in place without a notification.
   const due=await dueRetries(store);
   for(const key of due)await enqueueRetry(store,key);
-  if((unattendedPass||due.length)&&config.browser?.autoContinue===true){
+  // The queue itself is a work signal: a queued agent must be processed even
+  // when no new update arrives and no retry is due, otherwise a requeued or
+  // manually restored entry strands until the agent sends another report.
+  if((unattendedPass||due.length||queueDepth(store)>0)&&config.browser?.autoContinue===true){
     let pass=await runUnattendedPass(store,config,adapters,Date.now());
     while(pass.processed===1){
       let text;

@@ -93,6 +93,31 @@ test('a not-due agent stays queued silently and a resolution failure is announce
   assert.equal(log[0].notified,true);
 });
 
+test('a queued agent is processed on a later cycle without new updates',async t=>{
+  const dir=await mkdtemp(join(tmpdir(),'am-drain-strand-'));
+  t.after(()=>rm(dir,{recursive:true,force:true}));
+  const store=await openStore(join(dir,'state.json'));
+  const now=Date.now();
+  const report={eventId:'strand-1',project:'Example',packageId:'EX-001',role:'A08',
+    status:'Waiting for Continue',summary:'Synthetic',nextStep:'Review'};
+  await store.transact(state=>{
+    state.events={'event:strand-1':{receivedAt:'2026-01-01T00:00:00.000Z',report}};
+    state.agents={'Example/EX-001/A08':{receivedAt:'2026-01-01T00:00:00.000Z',report}};
+    state.autoContinue={'Example/EX-001/A08':{at:new Date(now-600000).toISOString(),
+      status:'failed',reason:'conversation-not-found',eventId:'strand-1',
+      attempts:1,retryable:true,retryAt:null}};
+    state.autoContinueQueue=['Example/EX-001/A08'];
+    return state;
+  });
+  const replies=[];
+  const client={getUpdates:async()=>[],sendReply:async(_chat,text)=>{replies.push(text);}};
+  await pollOnce(client,store,baseConfig,{readQueue:async()=>({packages:[]}),browser:browser()});
+  assert.equal(replies.length,1);
+  assert.match(replies[0],/→ sent \[attempt 2\/3\]/);
+  assert.equal((store.snapshot().autoContinueQueue??[]).length,0);
+  assert.equal(store.snapshot().autoContinue['Example/EX-001/A08'].eventId,'strand-1');
+});
+
 test('an agent inside its cooldown is requeued without a notification',async t=>{
   const dir=await mkdtemp(join(tmpdir(),'am-drain-cooldown-'));
   t.after(()=>rm(dir,{recursive:true,force:true}));
