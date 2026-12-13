@@ -287,6 +287,26 @@ CONVERSATION_LINKS_JS = """
 }).filter(item => item.id)
 """
 
+# The history-search result row nests the conversation title as its first text
+# leaf, followed by a matched-snippet leaf and a relative-time leaf. Only the
+# title leaf is used, so a conversation that merely mentions the package in its
+# content can never be mistaken for the package's own conversation.
+SEARCH_RESULTS_JS = """
+() => Array.from(document.querySelectorAll('[role="dialog"] a'))
+  .filter(link => (link.getAttribute('href') || '').includes('/c/'))
+  .map(link => {
+    const match = /\\/c\\/([A-Za-z0-9_-]+)/.exec(link.getAttribute('href') || '');
+    const leaves = Array.from(link.querySelectorAll('span'))
+      .filter(node => !node.children.length && (node.textContent || '').trim());
+    const title = leaves.length ? (leaves[0].textContent || '').trim() : '';
+    return {id: match ? match[1] : '', title};
+  })
+  .filter(item => item.id)
+"""
+
+SEARCH_DIALOG_FIELD = ('[role="dialog"] input, [role="dialog"] textarea, '
+                       '[role="dialog"] [contenteditable="true"]')
+
 
 def conversation_candidates(page):
     """Return (items, source) for the signed-in session; titles stay in-process."""
@@ -306,10 +326,17 @@ def conversation_candidates(page):
 
 
 def match_conversations(items, query):
-    """Every query token must appear in the title; no title is ever guessed."""
+    """Require the package token in the title; a mention in the content is not a match.
+
+    The first query token is the package identifier and is the only hard
+    requirement: the signed-in conversation for a package is titled after it,
+    while a shared coordination conversation can quote the same identifier in
+    its content without being that package's conversation.
+    """
     tokens = [token for token in str(query or "").upper().split() if token]
     if not tokens:
         return []
+    pattern = re.compile(r"(?<![A-Z0-9])" + re.escape(tokens[0]) + r"(?![0-9])")
     seen, ids = set(), []
     for item in items:
         if not isinstance(item, dict):
@@ -318,10 +345,52 @@ def match_conversations(items, query):
         if not isinstance(stable_id, str) or not ID_PATTERN.fullmatch(stable_id):
             continue
         title = str(item.get("title") or "").upper()
-        if all(token in title for token in tokens) and stable_id not in seen:
+        if pattern.search(title) and stable_id not in seen:
             seen.add(stable_id)
             ids.append(stable_id)
     return ids
+
+
+def search_conversations(page, query, deadline):
+    """Ask the product's own history search; a missing dialog is not an error."""
+    # The dialog opens asynchronously after the app has hydrated its handlers,
+    # and the shell can hold more than one dialog node, so only a visible field
+    # counts as the search input. A click before hydration is a no-op, so the
+    # click is retried instead of being treated as a missing feature.
+    field = None
+    for _ in range(3):
+        try:
+            page.get_by_role("button", name="Search").first.click(timeout=10000)
+        except Exception:
+            items, source = conversation_candidates(page)
+            return items, source
+        end = min(time.time() + 6, deadline)
+        while field is None and time.time() < end:
+            field = first_visible(page, SEARCH_DIALOG_FIELD, limit=8)
+            if field is None:
+                page.wait_for_timeout(500)
+        if field is not None:
+            break
+        try:
+            page.keyboard.press("Escape")
+        except Exception:
+            pass
+        page.wait_for_timeout(1500)
+    if field is None:
+        return [], "search-unavailable"
+    try:
+        field.click(timeout=5000)
+        field.fill(query)
+    except Exception:
+        return [], "search-unavailable"
+    end = min(time.time() + 12, deadline)
+    items = []
+    while True:
+        items = page.evaluate(SEARCH_RESULTS_JS) or []
+        if items or time.time() >= end:
+            break
+        page.wait_for_timeout(500)
+    return items, "history-search"
 
 
 def do_discover(page, base, query, deadline, challenge_seconds):
@@ -330,7 +399,7 @@ def do_discover(page, base, query, deadline, challenge_seconds):
     blocked = state_outcome(state)
     if blocked:
         return blocked
-    items, source = conversation_candidates(page)
+    items, source = search_conversations(page, query, deadline)
     ids = match_conversations(items, query)
     if not ids:
         return {"status": "not-found", "reason": "no-matching-conversation",
