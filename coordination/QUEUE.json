@@ -465,7 +465,7 @@
       "issue": 2,
       "role": "A01",
       "role_name": "Dashboard and UX",
-      "status": "VERIFIED",
+      "status": "INTEGRATED",
       "dependencies": [
         "AM-003"
       ],
@@ -523,6 +523,12 @@
           "fixture": "6/6 PASS",
           "acceptance": "Codex P2 repair offline PASS",
           "live": "NOT RUN"
+        },
+        {
+          "type": "integration",
+          "head": "96e7de029a17d612cd5db349d90156a81560e0db",
+          "merge": "2999c0fe4bfe537b9230871733b7ba8b5b8d9472",
+          "source": "https://github.com/michalholes/agentMason/pull/27"
         }
       ],
       "target": "0.4.0",
@@ -560,7 +566,7 @@
         }
       ],
       "planning_note": "Owner-approved consolidation 2026-12-12. Existing issue ID is the execution lead; base and exact file ownership are confirmed on activation.",
-      "remaining": "Offline finding resolved independently; reconcile review thread and mergeability before integration. Full combined release and live/audible acceptance outstanding."
+      "remaining": "Combined full regression and live/audible acceptance outstanding."
     },
     {
       "id": "AM-017",
@@ -608,22 +614,27 @@
       "issue": 7,
       "role": "A04",
       "role_name": "Project Intelligence",
-      "status": "WAITING",
+      "status": "READY",
       "dependencies": [
-        "AM-017"
+        "AM-002"
       ],
-      "base": null,
-      "branch": null,
+      "base": "2999c0fe4bfe537b9230871733b7ba8b5b8d9472",
+      "branch": "am-007",
       "scope": "AM-007: Read-only validated issue and PR links; explicitly identify missing or ambiguous links.\nAM-009: Confirmed cycle statistics and measured durations; distinguish inferred values; project/time filters.\nAM-012: Read-only project overview showing queue totals, statuses, dependencies and review backlog; distinguish queue from monitored conversation state.\nAM-014: CSV export of selected local event metadata; no credentials or conversation content; escape formula prefixes.",
       "pr": null,
       "head": null,
-      "evidence": [],
+      "evidence": [
+        {
+          "type": "coordinator_activation",
+          "base": "2999c0fe4bfe537b9230871733b7ba8b5b8d9472",
+          "source": "https://github.com/michalholes/agentMason/issues/7#issuecomment-7667942936"
+        }
+      ],
       "target": "0.5.0",
       "ownership": [
-        "read-only project overview",
-        "dashboard statistics and links",
-        "local CSV export",
-        "related tests"
+        "dashboard project intelligence presentation",
+        "dedicated read-only project overview, statistics, validated links and local metadata CSV modules",
+        "related UI and tests; coordinate any overlapping 0.4.0 fixes with A06; no server/** ownership"
       ],
       "acceptance": [
         "Meet every linked original issue scope and acceptance criterion; report evidence per requirement.",
@@ -652,7 +663,8 @@
           "scope": "CSV export of selected local event metadata; no credentials or conversation content; escape formula prefixes."
         }
       ],
-      "planning_note": "Owner-approved consolidation 2026-12-12. Existing issue ID is the execution lead; base and exact file ownership are confirmed on activation."
+      "planning_note": "Owner authorized parallel 0.5.0 development 2026-12-13. AM-002 integrated before activation; AM-020 owns server/** separately. Retain feature branch until A06 coordinates 0.5.0 integration after 0.4.0 acceptance; release gate D-013 unchanged.",
+      "remaining": "Await A04 claim and implementation on assigned branch."
     },
     {
       "id": "AM-020",
