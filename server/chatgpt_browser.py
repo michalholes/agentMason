@@ -31,10 +31,11 @@ from urllib.parse import urlsplit
 
 CHATGPT_ORIGIN = "https://chatgpt.com/"
 ID_PATTERN = re.compile(r"[A-Za-z0-9_-]{1,128}")
-COMPOSER = "#prompt-textarea, #pending-home-input, textarea[placeholder*='Ask ChatGPT']"
-# The conversation composer only exists once the thread has loaded; while the
-# thread is still loading ChatGPT shows a plain textarea placeholder instead.
-# Matching only the loaded composer keeps continuation off a half-built page.
+# The conversation composer switches from a plain textarea placeholder to a
+# ProseMirror textbox once the thread is loaded; both count as a composer, but
+# only the ProseMirror/textarea-form composer proves the thread has loaded.
+COMPOSER = ("#prompt-textarea, .ProseMirror[role='textbox'], #pending-home-input, "
+            "textarea[placeholder*='Ask ChatGPT']")
 LOADED_COMPOSER = "#prompt-textarea, .ProseMirror[role='textbox']"
 USER_MESSAGE = "[data-user-message-bubble]"
 MAX_TEXT = 4000
@@ -73,11 +74,8 @@ def page_state(page):
     url = page.url or ""
     if "/login" in url or "/auth/" in url:
         return "signed-out"
-    try:
-        if page.locator(COMPOSER).count() > 0 and page.locator(COMPOSER).first.is_visible():
-            return "ready"
-    except Exception:
-        pass
+    if visible_composer(page, COMPOSER) is not None:
+        return "ready"
     try:
         if page.get_by_role("button", name="Log in").count() > 0:
             return "signed-out"
@@ -122,6 +120,23 @@ def state_outcome(state):
     return {"status": "unavailable", "reason": "page-not-ready"}
 
 
+def first_visible(page, selector, limit=6):
+    """Playwright locator first-match may be hidden; return a visible match."""
+    try:
+        locator = page.locator(selector)
+        for index in range(min(locator.count(), limit)):
+            node = locator.nth(index)
+            if node.is_visible():
+                return node
+    except Exception:
+        return None
+    return None
+
+
+def visible_composer(page, selector=LOADED_COMPOSER):
+    return first_visible(page, selector)
+
+
 def conversation_loaded(page, stable_id):
     try:
         if ("/c/" + stable_id) not in (page.url or ""):
@@ -130,8 +145,7 @@ def conversation_loaded(page, stable_id):
             return False
         # The composer above also appears while the thread is still being
         # fetched; require the loaded conversation composer for a real open.
-        composer = page.locator(LOADED_COMPOSER).first
-        return bool(composer.count()) and composer.is_visible()
+        return visible_composer(page) is not None
     except Exception:
         return False
 
@@ -140,12 +154,8 @@ def wait_loaded(page, seconds, deadline):
     """Wait until the thread has loaded, without ever touching page text."""
     end = min(time.time() + seconds, deadline)
     while True:
-        try:
-            composer = page.locator(LOADED_COMPOSER).first
-            if composer.count() and composer.is_visible():
-                return True
-        except Exception:
-            pass
+        if visible_composer(page) is not None:
+            return True
         if time.time() >= end:
             return False
         page.wait_for_timeout(500)
@@ -185,8 +195,8 @@ def do_open(page, base, stable_id, deadline, challenge_seconds):
 
 def composer_empty(page):
     try:
-        node = page.locator(LOADED_COMPOSER).first
-        return bool(node.count()) and not (node.inner_text() or "").strip()
+        node = visible_composer(page)
+        return bool(node) and not (node.inner_text() or "").strip()
     except Exception:
         return False
 
@@ -196,7 +206,9 @@ def do_continue(page, base, stable_id, text, deadline, challenge_seconds):
     if opened.get("status") != "opened":
         return opened
     try:
-        composer = page.locator(LOADED_COMPOSER).first
+        composer = visible_composer(page)
+        if composer is None:
+            return {"status": "failed", "reason": "composer-unavailable"}
         composer.click()
         page.wait_for_timeout(400)
         before = page.locator(USER_MESSAGE).count()
