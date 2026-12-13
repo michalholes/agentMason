@@ -10,10 +10,46 @@ From the repository root run `node --test server/*.test.mjs`. Tests use fictiona
 
 - `openStore(path)`: one process per private inventory file; atomic snapshot replacement, reject invalid persisted schema. Back up the state file while the service is stopped.
 - `ingestReport(store, report, receivedAt, config)`: explicitly configured report adapters only; deduplicates event IDs. Report fields: eventId, project, packageId, role, status, summary, nextStep. No report text is executed.
-- `handleOwnerUpdate(store, update, config, adapters)`: accepts explicit private owner commands /status, /decisions, /check, /open PROJECT/PACKAGE/ROLE. These commands are exposed by the optional single-cycle Telegram polling adapter; no bot credentials are bundled.
+- `handleOwnerUpdate(store, update, config, adapters)`: accepts explicit private owner commands /status, /decisions, /check, /open PROJECT/PACKAGE/ROLE and /continue PROJECT/PACKAGE/ROLE. These commands are exposed by the optional single-cycle Telegram polling adapter; no bot credentials are bundled.
 - `inventory`: fetches configured project queues through an injected read-only adapter; reported and authoritative statuses remain distinct.
-- `assessWaiting`: informational candidate assessment only; not the existing extension's full eligibility gate. Never submits a message.
-- `assessSearch`: requires supervisor-verified stable identity, not merely a title or a search hit. The default browser adapter reports unavailable.
+- `assessWaiting`: informational candidate assessment only; not the existing extension's full eligibility gate. Never submits a message; `/continue` runs it before any adapter call and reports a refusal with its reasons instead of submitting.
+- `assessSearch`: requires supervisor-verified stable identity, not merely a title or a search hit. `/open` builds the match list from the local owner attestation only, so page text can never become an identity.
+
+## Supervised browser session
+
+`browser.mjs` spawns `chatgpt_browser.py` for exactly one requested action per call over JSON on stdin/stdout. The child environment is an allowlist (`PATH`, `HOME`, `LANG`, `LC_ALL`, `TMPDIR`, `DISPLAY`, `XAUTHORITY`, plus `PYTHONPATH` from config): the Telegram token and GitHub token never reach the helper, and the helper never reads them. The helper opens the owner-provided persistent Chromium profile read/write for the duration of one action and closes it again; it reports `available`, `opened`, `sent`, `not-found`, `unavailable` or `failed` and never upgrades a failure.
+
+Configuration lives in the private config file under `browser` and is validated before any action:
+
+```json
+"browser": {
+  "enabled": true,
+  "profilePath": "/workspace/agentmason-am020/private/browser-profile",
+  "executable": "/usr/lib/chromium/chromium",
+  "python": "/usr/bin/python3",
+  "pythonPath": "/workspace/agentmason-am020/private/pydeps",
+  "headless": false,
+  "display": ":20",
+  "xauthority": "/workspace/agentmason-desktop/.Xauthority",
+  "monitoringEnabled": true,
+  "profileEnabled": true,
+  "prompt": "Pokračuj",
+  "timeoutMs": 180000,
+  "challengeWaitMs": 120000
+}
+```
+
+All values are local and non-secret; `enabled: true` additionally requires an absolute `profilePath`. Without an explicit enabled session every browser call returns `unavailable`.
+
+Rules the helper enforces:
+
+- `baseUrl` accepts only the ChatGPT origin or a loopback origin, so the synthetic fixture stays on `127.0.0.1` and no arbitrary third-party origin can be targeted.
+- `stableId` must match `[A-Za-z0-9_-]{1,128}`; the continuation text must be non-empty and at most 4000 characters.
+- A human-verification challenge is never solved or bypassed. The helper waits at most `challengeWaitMs` for the owner to finish it in the visible window, then reports `unavailable` with `human-verification-required`.
+- The `file://` navigation blocked by the administrator is not retried.
+- The helper launches Chromium headed on the existing VNC desktop; a headless session is stopped by the Cloudflare challenge and is not treated as a signed-out or available session.
+
+`/continue` requires the whole evidence chain before the adapter is even called: an enabled browser session, owner attestations for the monitoring and profile flags (`monitoringEnabled`, `profileEnabled`), a fresh `matched` GitHub row in an `ACTIVE` or `PARTIAL` package, a `Waiting for Continue` report and an owner-attested conversation identity. The report alone never implies continuation, and eligibility is not execution: the adapter still reports `unavailable`, `not-found` or `failed` honestly.
 
 Example config (fictional): owner.userId and owner.chatId are explicit positive Telegram identifiers. projects.Example contains repository `example/repo` and queuePath `coordination/QUEUE.json`. Store actual config and state outside the public repository. Do not put credentials in config examples or logs.
 
@@ -41,7 +77,7 @@ The repository's continuation protocol specifies notification fields but not a v
 
 ## Browser compatibility
 
-ChatGPT documents [user-facing history search](https://help.openai.com/en/articles/10056348-finding-your-chats-projects-and-files-in-chatgpt), not an API for searching, reopening or submitting to an existing ChatGPT conversation. OpenAI's [Computer Use API](https://platform.openai.com/docs/guides/tools-computer-use) requires an application-supplied browser/desktop driver; [ChatGPT Work cloud browser](https://help.openai.com/en/articles/20001280-using-cloud-browser-in-chatgpt) is a user-delegated product feature. Neither documents a supported third-party API for operating a signed-in ChatGPT account's conversation history or sending a continuation into an existing chat. The [Responses conversation-state API](https://platform.openai.com/docs/guides/conversation-state) manages API-side state, not ChatGPT product history. This is the exact blocker for unattended continuation; keep the default browser adapter unavailable and leave waiting agents waiting.
+ChatGPT documents [user-facing history search](https://help.openai.com/en/articles/10056348-finding-your-chats-projects-and-files-in-chatgpt), not an API for searching, reopening or submitting to an existing ChatGPT conversation. OpenAI's [Computer Use API](https://platform.openai.com/docs/guides/tools-computer-use) requires an application-supplied browser/desktop driver; [ChatGPT Work cloud browser](https://help.openai.com/en/articles/20001280-using-cloud-browser-in-chatgpt) is a user-delegated product feature. Neither documents a supported third-party API for operating a signed-in ChatGPT account's conversation history or sending a continuation into an existing chat. The [Responses conversation-state API](https://platform.openai.com/docs/guides/conversation-state) manages API-side state, not ChatGPT product history. This is the exact blocker for unattended continuation: there is still no supported programmatic interface, so this service only drives the owner-visible desktop browser on an explicit owner command, and an unavailable session leaves waiting agents waiting.
 
 The synthetic Playwright fixture is served only over an ephemeral `127.0.0.1` HTTP server; all non-loopback page requests are blocked. It can run headless or visibly on the existing desktop using a temporary Playwright context, never the persistent Chromium profile. The earlier `file://` navigation block is not retried or bypassed.
 
@@ -51,7 +87,7 @@ No extension changes. Local preview deployment is not release acceptance. Stop a
 
 ## Remaining work
 
-The current producer remains the existing send-only MCP bot and fixed group; the receiver uses an explicit private `reportGroup` config. The versioned format remains a receiver contract, not a change to the sender. Independent QA and owner review of VNC exposure remain outstanding. The supported unattended ChatGPT continuation interface remains unresolved; synthetic Chromium tests do not establish it.
+The current producer remains the existing send-only MCP bot and fixed group; the receiver uses an explicit private `reportGroup` config. The versioned format remains a receiver contract, not a change to the sender. Independent QA and owner review of VNC exposure remain outstanding. Unattended ChatGPT continuation remains unsupported: the supervised browser session runs only on an explicit owner command, a human-verification challenge is never solved by the helper, and live results still depend on the owner-visible desktop session being signed in.
 
 ## Running local commands
 
@@ -72,7 +108,7 @@ All example values are fictional. Use the actual owner's authorized private chat
 - `node server/cli.mjs CONFIG STATE ingest`: consume newline-delimited structured JSON reports from an explicitly trusted local producer via stdin.
 - `node server/cli.mjs CONFIG STATE status`: read project queues on main over GitHub HTTPS GET only. Optional `AM_GITHUB_READ_TOKEN` is read from the environment, not persisted.
 - `node server/cli.mjs CONFIG STATE decisions`: list recorded decision requests.
-- `node server/cli.mjs CONFIG STATE poll`: one incoming owner-command and optional private/group report polling cycle. Requires an explicitly configured `AM_TELEGRAM_BOT_TOKEN`; it uses `getUpdates`, which cannot run with a webhook or a competing poller. Do not poll the sender bot or start a second consumer. Polling offset and command outcomes are persisted. Browser commands currently return unavailable.
+- `node server/cli.mjs CONFIG STATE poll`: one incoming owner-command and optional private/group report polling cycle. Requires an explicitly configured `AM_TELEGRAM_BOT_TOKEN`; it uses `getUpdates`, which cannot run with a webhook or a competing poller. Do not poll the sender bot or start a second consumer. Polling offset and command outcomes are persisted. `/check`, `/open` and `/continue` run only when a `browser` section enables a supervised session; otherwise they return unavailable.
 
 ## Persistent Pi receiver
 

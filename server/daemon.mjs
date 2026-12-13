@@ -5,7 +5,7 @@ import {openStore} from './store.mjs';
 import {validateConfig} from './transport.mjs';
 import {createQueueReader} from './github.mjs';
 import {createTelegramClient,pollOnce} from './telegram.mjs';
-import {unavailableBrowser} from './assessment.mjs';
+import {createBrowserAdapter} from './browser.mjs';
 
 const TOKEN_PATTERN=/^[0-9]{6,12}:[A-Za-z0-9_-]{20,128}$/;
 
@@ -55,7 +55,7 @@ export async function main(args=process.argv.slice(2),env=process.env){
   process.once('SIGINT',stop);
   try{
     const client=createTelegramClient(token);
-    const adapters={readQueue:createQueueReader({token:env.AM_GITHUB_READ_TOKEN}),browser:unavailableBrowser};
+    const adapters={readQueue:createQueueReader({token:env.AM_GITHUB_READ_TOKEN}),browser:createBrowserAdapter(config.browser)};
     await runPollLoop(()=>pollOnce(client,store,config,adapters),{
       isStopping:()=>stopping,
       onFailure:name=>console.error(`Telegram poll failed (${name}); retrying.`)

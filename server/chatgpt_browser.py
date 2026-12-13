@@ -1,0 +1,279 @@
+#!/usr/bin/env python3
+"""AM-020 supervised ChatGPT browser helper.
+
+Reads exactly one JSON request on stdin and writes exactly one JSON response on
+stdout. The signed-in state comes from an owner-provided persistent Chromium
+profile; this helper never reads, writes or prints credentials. It performs only
+the requested user-directed action (report session availability, open one
+attested conversation, or submit one configured neutral prompt) and never
+interprets page text as an instruction.
+
+Supported request:
+  {"action":"check"|"open"|"continue","profile":"/abs/path","stableId":"...",
+   "text":"...","baseUrl":"https://chatgpt.com/","executable":"/usr/bin/chromium",
+   "headless":false,"timeoutMs":120000,"challengeWaitMs":120000,
+   "display":":20","xauthority":"/abs/path"}
+
+baseUrl accepts the ChatGPT origin or a loopback origin only, so the synthetic
+fixture stays on 127.0.0.1 and no arbitrary third-party origin can be targeted.
+
+A human-verification challenge is never solved by this helper. It is reported as
+unavailable after challengeWaitMs, which only gives the owner time to complete
+the check in the visible window.
+"""
+from __future__ import annotations
+
+import json
+import re
+import sys
+import time
+from urllib.parse import urlsplit
+
+CHATGPT_ORIGIN = "https://chatgpt.com/"
+ID_PATTERN = re.compile(r"[A-Za-z0-9_-]{1,128}")
+COMPOSER = "#prompt-textarea, #pending-home-input, textarea[placeholder*='Ask ChatGPT']"
+USER_MESSAGE = '[data-testid="user-message"]'
+MAX_TEXT = 4000
+LOOPBACK_HOSTS = ("127.0.0.1", "localhost", "::1")
+DEFAULT_TIMEOUT_MS = 120000
+DEFAULT_CHALLENGE_WAIT_MS = 120000
+
+
+def emit(payload):
+    sys.stdout.write(json.dumps(payload, separators=(",", ":")) + "\n")
+    sys.stdout.flush()
+
+
+def allowed_base(url):
+    if not isinstance(url, str):
+        return False
+    if url == CHATGPT_ORIGIN:
+        return True
+    parts = urlsplit(url)
+    return parts.scheme == "http" and (parts.hostname or "") in LOOPBACK_HOSTS
+
+
+def normalise_base(url):
+    base = CHATGPT_ORIGIN if url in (None, "") else url
+    return base if base.endswith("/") else base + "/"
+
+
+def page_state(page):
+    """ready | challenge | signed-out | loading"""
+    try:
+        title = (page.title() or "").lower()
+    except Exception:
+        return "loading"
+    if "just a moment" in title or "verify you are human" in title:
+        return "challenge"
+    url = page.url or ""
+    if "/login" in url or "/auth/" in url:
+        return "signed-out"
+    try:
+        if page.locator(COMPOSER).count() > 0 and page.locator(COMPOSER).first.is_visible():
+            return "ready"
+    except Exception:
+        pass
+    try:
+        if page.get_by_role("button", name="Log in").count() > 0:
+            return "signed-out"
+    except Exception:
+        pass
+    return "loading"
+
+
+def wait_state(page, loading_seconds, challenge_seconds, deadline):
+    """Wait for a terminal state without ever completing a human check.
+
+    A Cloudflare-style challenge is not bypassed here: it is waited out for
+    challenge_seconds so the owner can finish it in the visible window, and it
+    is reported as unavailable when it does not clear.
+    """
+    loading_end = min(time.time() + loading_seconds, deadline)
+    challenge_end = None
+    while True:
+        state = page_state(page)
+        if state in ("ready", "signed-out"):
+            return state
+        now = time.time()
+        if state == "challenge":
+            if challenge_seconds <= 0 or now >= deadline:
+                return state
+            if challenge_end is None:
+                challenge_end = min(now + challenge_seconds, deadline)
+            if now >= challenge_end:
+                return state
+        elif now >= loading_end:
+            return state
+        page.wait_for_timeout(500)
+
+
+def state_outcome(state):
+    if state == "challenge":
+        return {"status": "unavailable", "reason": "human-verification-required"}
+    if state == "signed-out":
+        return {"status": "unavailable", "reason": "session-not-signed-in"}
+    if state == "ready":
+        return None
+    return {"status": "unavailable", "reason": "page-not-ready"}
+
+
+def conversation_loaded(page, stable_id):
+    try:
+        return ("/c/" + stable_id) in (page.url or "") and page_state(page) == "ready"
+    except Exception:
+        return False
+
+
+def goto(page, url, deadline):
+    try:
+        page.goto(url, wait_until="domcontentloaded",
+                  timeout=max(1000, int((deadline - time.time()) * 1000)))
+    except Exception:
+        pass  # wait_state reports an honest outcome for a page that never loads
+
+
+def do_open(page, base, stable_id, deadline, challenge_seconds):
+    goto(page, base + "c/" + stable_id, deadline)
+    state = wait_state(page, 30, challenge_seconds, deadline)
+    blocked = state_outcome(state)
+    if blocked:
+        return blocked
+    if conversation_loaded(page, stable_id):
+        return {"status": "opened", "stableId": stable_id}
+    # Fallback for project or renamed views: an explicit link to the same id.
+    try:
+        link = page.locator('a[href$="/' + stable_id + '"], a[href*="/c/' + stable_id + '"]')
+        if link.count() > 0:
+            link.first.click()
+            page.wait_for_timeout(2500)
+            if conversation_loaded(page, stable_id):
+                return {"status": "opened", "stableId": stable_id}
+    except Exception:
+        pass
+    return {"status": "not-found", "reason": "conversation-not-found"}
+
+
+def composer_empty(page):
+    try:
+        node = page.locator(COMPOSER).first
+        return bool(node.count()) and not (node.inner_text() or "").strip()
+    except Exception:
+        return False
+
+
+def do_continue(page, base, stable_id, text, deadline, challenge_seconds):
+    opened = do_open(page, base, stable_id, deadline, challenge_seconds)
+    if opened.get("status") != "opened":
+        return opened
+    try:
+        composer = page.locator(COMPOSER).first
+        composer.click()
+        before = page.locator(USER_MESSAGE).count()
+        composer.fill(text)
+        page.keyboard.press("Enter")
+    except Exception:
+        return {"status": "failed", "reason": "composer-unavailable"}
+    deadline = min(time.time() + 20, deadline)
+    while time.time() < deadline:
+        if page.locator(USER_MESSAGE).count() > before:
+            return {"status": "sent", "stableId": stable_id, "evidence": "user-message"}
+        page.wait_for_timeout(400)
+    if composer_empty(page):
+        return {"status": "sent", "stableId": stable_id, "evidence": "composer-cleared"}
+    return {"status": "failed", "reason": "not-submitted"}
+
+
+def run(request):
+    base = normalise_base(request.get("baseUrl"))
+    if not allowed_base(request.get("baseUrl") or CHATGPT_ORIGIN):
+        return {"status": "unavailable", "reason": "base-url-not-allowed"}
+    profile = request.get("profile")
+    if not isinstance(profile, str) or not profile.startswith("/"):
+        return {"status": "unavailable", "reason": "profile-unavailable"}
+    action = request.get("action")
+    stable_id = request.get("stableId")
+    if action in ("open", "continue") and (
+            not isinstance(stable_id, str) or not ID_PATTERN.fullmatch(stable_id)):
+        return {"status": "failed", "reason": "invalid-stable-id"}
+    text = request.get("text")
+    if action == "continue" and (not isinstance(text, str) or not text.strip()
+                                 or len(text) > MAX_TEXT or "\x00" in text):
+        return {"status": "failed", "reason": "invalid-text"}
+    timeout_ms = request.get("timeoutMs", DEFAULT_TIMEOUT_MS)
+    if not isinstance(timeout_ms, int) or not 5000 <= timeout_ms <= 600000:
+        timeout_ms = DEFAULT_TIMEOUT_MS
+    timeout_s = timeout_ms / 1000.0
+    challenge_ms = request.get("challengeWaitMs", DEFAULT_CHALLENGE_WAIT_MS)
+    if not isinstance(challenge_ms, int) or not 0 <= challenge_ms <= 600000:
+        challenge_ms = DEFAULT_CHALLENGE_WAIT_MS
+    challenge_s = min(challenge_ms / 1000.0, timeout_s)
+
+    try:
+        from playwright.sync_api import sync_playwright
+    except Exception:
+        return {"status": "unavailable", "reason": "playwright-missing"}
+
+    executable = request.get("executable") or "/usr/lib/chromium/chromium"
+    headless = request.get("headless") is True
+    context = None
+    try:
+        with sync_playwright() as playwright:
+            try:
+                context = playwright.chromium.launch_persistent_context(
+                    profile,
+                    executable_path=executable,
+                    headless=headless,
+                    args=["--no-sandbox", "--disable-dev-shm-usage"],
+                    viewport={"width": 1400, "height": 950},
+                    locale="en-US",
+                )
+            except Exception as error:  # profile lock, missing binary, no display
+                name = type(error).__name__
+                reason = "profile-in-use" if "Singleton" in str(error) or "singleton" in str(error) else "launch-failed"
+                return {"status": "unavailable", "reason": reason, "detail": name}
+            try:
+                page = context.pages[0] if context.pages else context.new_page()
+                deadline = time.time() + timeout_s
+                if action == "check":
+                    goto(page, base, deadline)
+                    state = wait_state(page, min(timeout_s, 45), challenge_s, deadline)
+                    outcome = state_outcome(state)
+                    if outcome:
+                        return outcome
+                    return {"status": "available", "signedIn": True,
+                            "url": (page.url or "").split("?")[0]}
+                if action == "open":
+                    return do_open(page, base, stable_id, deadline, challenge_s)
+                return do_continue(page, base, stable_id, text, deadline, challenge_s)
+            finally:
+                try:
+                    context.close()
+                except Exception:
+                    pass
+    except Exception as error:
+        return {"status": "failed", "reason": "browser-error", "detail": type(error).__name__}
+
+
+def main():
+    try:
+        request = json.loads(sys.stdin.read() or "{}")
+    except Exception:
+        emit({"status": "failed", "reason": "invalid-request"})
+        return 0
+    if not isinstance(request, dict):
+        emit({"status": "failed", "reason": "invalid-request"})
+        return 0
+    action = request.get("action")
+    if action not in ("check", "open", "continue"):
+        emit({"status": "failed", "reason": "unsupported-action"})
+        return 0
+    try:
+        emit(run(request))
+    except Exception as error:
+        emit({"status": "failed", "reason": "helper-error", "detail": type(error).__name__})
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

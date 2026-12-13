@@ -25,6 +25,9 @@ test('decision is recorded separately',()=>{
 test('owner commands are explicit, not inferred from reports',()=>{
   assert.equal(parseOwnerCommand(update('/open Example/EX-001/A08'),owner).action,'open');
   assert.equal(parseOwnerCommand(update('/open'),owner),null);
+  assert.equal(parseOwnerCommand(update('/continue Example/EX-001/A08'),owner).action,'continue');
+  assert.equal(parseOwnerCommand(update('/continue'),owner),null);
+  assert.equal(parseOwnerCommand(update('/continue Example/EX-001/A08 now'),owner),null);
   assert.equal(parseOwnerCommand(update('Waiting for Continue'),owner),null);
   assert.equal(parseOwnerCommand(update('/status',{id:13,is_bot:false}),owner),null);
   assert.equal(parseOwnerCommand(update('/status',{id:12,is_bot:true}),owner),null);

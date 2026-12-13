@@ -6,7 +6,7 @@ import {openStore} from './store.mjs';
 import {validateConfig,ingestReport,inventory} from './transport.mjs';
 import {createQueueReader} from './github.mjs';
 import {createTelegramClient,pollOnce} from './telegram.mjs';
-import {unavailableBrowser} from './assessment.mjs';
+import {createBrowserAdapter} from './browser.mjs';
 import {recordIdentity,localIdentity} from './identity.mjs';
 
 export async function main(args=process.argv.slice(2),env=process.env,output=console.log){
@@ -26,7 +26,7 @@ export async function main(args=process.argv.slice(2),env=process.env,output=con
   } else if(action==='decisions'){
     output(JSON.stringify(Object.values(store.snapshot().decisions)));
   } else if(action==='poll'){
-    await pollOnce(createTelegramClient(env.AM_TELEGRAM_BOT_TOKEN),store,config,{readQueue:createQueueReader({token:env.AM_GITHUB_READ_TOKEN}),browser:unavailableBrowser});
+    await pollOnce(createTelegramClient(env.AM_TELEGRAM_BOT_TOKEN),store,config,{readQueue:createQueueReader({token:env.AM_GITHUB_READ_TOKEN}),browser:createBrowserAdapter(config.browser)});
     output(JSON.stringify({status:'poll completed'}));
   } else {
     // Trusted local stdin only. Run one inventory writer at a time.

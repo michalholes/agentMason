@@ -41,9 +41,9 @@ export function validateState(value) {
     const command=record?.command;
     const match=/^telegram:(0|[1-9][0-9]*)$/.exec(key);
     if(!object(record)||!object(command)||!match||!nonnegative(Number(match[1]))||
-       command.id!==key||!['status','decisions','open','check'].includes(command.action)||
-       (command.action==='open'?(typeof command.target!=='string'||!agentKey.test(command.target)):command.target!==null)||
-       !['received','completed','unavailable','failed'].includes(record.status)||
+       command.id!==key||!['status','decisions','open','check','continue'].includes(command.action)||
+       (['open','continue'].includes(command.action)?(typeof command.target!=='string'||!agentKey.test(command.target)):command.target!==null)||
+       !['received','completed','unavailable','failed','refused','available','opened','sent','not-found'].includes(record.status)||
        (Object.hasOwn(record,'replyStatus')&&record.replyStatus!=='failed'))invalid('commands');
   }
   if(Object.hasOwn(value,'identities')){
