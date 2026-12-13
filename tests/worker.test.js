@@ -277,3 +277,29 @@ test('worker reports a new GitHub polling failure while stopped for review and c
   assert.equal(submitted.length,sent);
  }finally{globalThis.fetch=fetcher;store=originalStore;}
 });
+
+test('explicit read-only project overview returns queue metadata without modifying inventory or history',async()=>{
+ const previous=copy(store.watchdog),fetcher=globalThis.fetch;
+ const p=profile({...PROFILE_TEMPLATE,id:'intelligence-fixture',autoRegister:false,autoStart:false,github:{...PROFILE_TEMPLATE.github,repo:'fixture/intelligence'}});
+ try{
+  store.watchdog.profiles=[p];store.watchdog.githubHealth={};delete store.githubHealth;
+  const before=copy(store.watchdog.agents),history=copy(store.watchdog.history),sends=submitted.length;
+  const requests=[];
+  globalThis.fetch=async (url,options)=>{
+    requests.push({url,method:options.method});
+    return {ok:true,json:async()=>({type:'file',encoding:'base64',content:Buffer.from(JSON.stringify({tasks:[
+      {id:'EX-085',status:'REVIEW',issue:85,pr:12,dependencies:['EX-086']},{id:'EX-086',status:'DONE'}]})).toString('base64')})};
+  };
+  const result=await rpc('projectOverview',{profileId:p.id});
+  assert.equal(result.total,2);assert.equal(result.reviewBacklog,1);assert.equal(result.withoutMonitoredConversation,2);
+  assert.equal(result.packages[0].issue.url,'https://github.com/fixture/intelligence/issues/85');
+  assert.equal(result.packages[0].pr.url,'https://github.com/fixture/intelligence/pull/12');
+  assert.equal(result.packages[1].pr.state,'missing');
+  assert.equal(requests.length,1);assert.equal(requests[0].method,'GET');
+  assert.match(requests[0].url,/^https:\/\/api\.github\.com\/repos\/fixture\/intelligence\/contents\//);
+  assert.equal(result.token,undefined);assert.deepEqual(store.watchdog.agents,before);assert.deepEqual(store.watchdog.history,history);
+  assert.equal(submitted.length,sends);
+  await assert.rejects(rpc('projectOverview',{profileId:'not-configured'}),/Profile not found/);
+  assert.equal(requests.length,1);
+ }finally{store.watchdog=previous;globalThis.fetch=fetcher;}
+});
