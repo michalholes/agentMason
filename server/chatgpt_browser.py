@@ -129,7 +129,7 @@ def state_outcome(state):
     return {"status": "unavailable", "reason": "page-not-ready"}
 
 
-def first_visible(page, selector, limit=6):
+def first_visible(page, selector, limit=24):
     """Playwright locator first-match may be hidden; return a visible match."""
     try:
         locator = page.locator(selector)
@@ -165,10 +165,16 @@ def conversation_loaded(page, stable_id):
     try:
         if ("/c/" + stable_id) not in (page.url or ""):
             return False
-        if page_state(page) != "ready":
+        # A challenge or a signed-out shell is a real block. The app shell
+        # alone proves nothing: thread_loaded already requires real thread
+        # content, so the shell-state disagreement that made long threads
+        # look unloaded must not fail an open that is actually fine.
+        title = (page.title() or "").lower()
+        if "just a moment" in title or "verify you are human" in title:
             return False
-        # The composer above also appears while the thread is still being
-        # fetched; require real thread content for a meaningful open.
+        url = page.url or ""
+        if "/login" in url or "/auth/" in url:
+            return False
         return thread_loaded(page)
     except Exception:
         return False
