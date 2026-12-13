@@ -1,7 +1,7 @@
 import {handleOwnerUpdate,ingestReport} from './transport.mjs';
 import {isReportSource,receiveBotReport} from './telegram-report.mjs';
 import {isGroupReportSource,parseGroupReport} from './group-report.mjs';
-import {runUnattendedPass} from './unattended.mjs';
+import {runUnattendedPass,dueRetries,enqueueRetry,MAX_ATTEMPTS} from './unattended.mjs';
 
 export function createTelegramClient(token,{fetchImpl=globalThis.fetch}={}){
   if(typeof token!=='string'||!/^\d+:[A-Za-z0-9_-]+$/.test(token))throw new Error('Telegram bot token required');
@@ -79,17 +79,26 @@ export async function pollOnce(client,store,config,adapters){
     await store.transact(state=>({...state,telegramOffset:Math.max(state.telegramOffset??0,update.update_id+1)}));
   }
   // A Telegram-triggered report is what puts an agent into the queue; the
-  // guarded pass drains that queue one conversation at a time. A skipped
-  // agent is reported, never silently dropped, and the drain continues.
-  if(unattendedPass&&config.browser?.autoContinue===true){
+  // guarded pass drains that queue one conversation at a time. A retry becomes
+  // work again when its scheduled delay has passed, so the poller requeues due
+  // retries on every cycle even when no new report arrived. A skipped agent is
+  // reported, never silently dropped, and the drain continues past it; an
+  // agent that is merely not due yet stays in place without a notification.
+  const due=await dueRetries(store);
+  for(const key of due)await enqueueRetry(store,key);
+  if((unattendedPass||due.length)&&config.browser?.autoContinue===true){
     let pass=await runUnattendedPass(store,config,adapters,Date.now());
     while(pass.processed===1){
       let text;
-      if(pass.attempted===1)
+      if(pass.attempted===1){
         text='Unattended continuation for '+pass.key+' → '+pass.outcome.status+
-          (pass.outcome.reason?' ('+pass.outcome.reason+')':'');
-      else
-        text='Unattended continuation for '+pass.key+' not sent: '+(pass.skipped??'skipped');
+          (pass.outcome.reason?' ('+pass.outcome.reason+')':'')+
+          ' [attempt '+pass.attempts+'/'+MAX_ATTEMPTS+']';
+        if(pass.retryable===false&&pass.attempts>=MAX_ATTEMPTS)text+=' gave up';
+      }else{
+        text='Unattended continuation for '+pass.key+' not sent: '+
+          (pass.skipped??'skipped')+(pass.detail?' ('+pass.detail+')':'');
+      }
       try{await client.sendReply(config.owner.chatId,text);}
       catch{await store.transact(state=>{
         const item=state.autoContinue?.[pass.key];

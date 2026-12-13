@@ -289,17 +289,19 @@ CONVERSATION_LINKS_JS = """
 
 # The history-search result row nests the conversation title as its first text
 # leaf, followed by a matched-snippet leaf and a relative-time leaf. Only the
-# title leaf is used, so a conversation that merely mentions the package in its
-# content can never be mistaken for the package's own conversation.
+# title leaf and the relative-time leaf are used, so a conversation that merely
+# mentions the package in its content can never be mistaken for the package's
+# own conversation.
 SEARCH_RESULTS_JS = """
 () => Array.from(document.querySelectorAll('[role="dialog"] a'))
   .filter(link => (link.getAttribute('href') || '').includes('/c/'))
   .map(link => {
     const match = /\\/c\\/([A-Za-z0-9_-]+)/.exec(link.getAttribute('href') || '');
     const leaves = Array.from(link.querySelectorAll('span'))
-      .filter(node => !node.children.length && (node.textContent || '').trim());
-    const title = leaves.length ? (leaves[0].textContent || '').trim() : '';
-    return {id: match ? match[1] : '', title};
+      .filter(node => !node.children.length && (node.textContent || '').trim())
+      .map(node => (node.textContent || '').trim());
+    return {id: match ? match[1] : '', title: leaves.length ? leaves[0] : '',
+            when: leaves.length > 1 ? leaves[leaves.length - 1] : ''};
   })
   .filter(item => item.id)
 """
@@ -325,20 +327,38 @@ def conversation_candidates(page):
     return (items if isinstance(items, list) else []), "conversation-links"
 
 
+# Relative ages of a result row, coarsest first; "Today" beats any date string
+# and equal buckets keep the search's own order.
+RECENCY_BUCKETS = (
+    (re.compile(r"now|min|sec", re.I), 0),
+    (re.compile(r"hour|today", re.I), 1),
+    (re.compile(r"yesterday", re.I), 2),
+    (re.compile(r"day", re.I), 3),
+)
+
+
+def recency_bucket(text):
+    for pattern, bucket in RECENCY_BUCKETS:
+        if pattern.search(text or ""):
+            return bucket
+    return len(RECENCY_BUCKETS)
+
+
 def match_conversations(items, query):
     """Require the package token in the title; a mention in the content is not a match.
 
     The first query token is the package identifier and is the only hard
     requirement: the signed-in conversation for a package is titled after it,
     while a shared coordination conversation can quote the same identifier in
-    its content without being that package's conversation.
+    its content without being that package's conversation. Matches are ordered
+    newest first: relative age bucket, then the search's own order.
     """
     tokens = [token for token in str(query or "").upper().split() if token]
     if not tokens:
         return []
     pattern = re.compile(r"(?<![A-Z0-9])" + re.escape(tokens[0]) + r"(?![0-9])")
-    seen, ids = set(), []
-    for item in items:
+    seen, matches = set(), []
+    for order, item in enumerate(items):
         if not isinstance(item, dict):
             continue
         stable_id = item.get("id")
@@ -347,8 +367,8 @@ def match_conversations(items, query):
         title = str(item.get("title") or "").upper()
         if pattern.search(title) and stable_id not in seen:
             seen.add(stable_id)
-            ids.append(stable_id)
-    return ids
+            matches.append((recency_bucket(item.get("when")), order, stable_id))
+    return [entry[2] for entry in sorted(matches, key=lambda entry: entry[:2])]
 
 
 def search_conversations(page, query, deadline):
@@ -405,8 +425,11 @@ def do_discover(page, base, query, deadline, challenge_seconds):
         return {"status": "not-found", "reason": "no-matching-conversation",
                 "detail": source}
     if len(ids) > 1:
-        return {"status": "ambiguous", "reason": "multiple-matching-conversations",
-                "detail": str(len(ids)) + " candidates"}
+        # The owner chose newest over stopping: pick the most recent title
+        # match and say so, instead of refusing to act.
+        return {"status": "discovered", "stableId": ids[0],
+                "evidence": "newest-of-multiple-matches",
+                "detail": str(len(ids)) + " candidates, newest selected"}
     return {"status": "discovered", "stableId": ids[0],
             "evidence": "unique-conversation-match", "detail": source}
 

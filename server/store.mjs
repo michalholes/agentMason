@@ -69,6 +69,10 @@ export function validateState(value) {
          (Object.hasOwn(item,'eventId')&&item.eventId!==null&&typeof item.eventId!=='string')||
          (Object.hasOwn(item,'identitySource')&&item.identitySource!==null&&typeof item.identitySource!=='string')||
          (Object.hasOwn(item,'githubStatus')&&item.githubStatus!==null&&typeof item.githubStatus!=='string')||
+         (Object.hasOwn(item,'detail')&&item.detail!==null&&typeof item.detail!=='string')||
+         (Object.hasOwn(item,'attempts')&&(!nonnegative(item.attempts)||item.attempts>1000))||
+         (Object.hasOwn(item,'retryAt')&&item.retryAt!==null&&!timestamp(item.retryAt))||
+         (Object.hasOwn(item,'retryable')&&typeof item.retryable!=='boolean')||
          seen.has(key))invalid('autoContinue');
       seen.add(key);
     }

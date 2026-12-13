@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import {runUnattendedPass,enqueueReport,queueDepth} from './unattended.mjs';
+import {runUnattendedPass,enqueueReport,enqueueRetry,dueRetries,queueDepth} from './unattended.mjs';
 
 function makeStore(state){
   return {
@@ -114,9 +114,69 @@ test('an agent inside the per-agent cooldown is dropped, not retried',async()=>{
   const store=makeStore(fresh);
   await enqueueReport(store,'AgentMason/AM-007/A04','e1');
   const result=await runUnattendedPass(store,baseConfig,a,now);
-  assert.deepEqual(result,{attempted:0,processed:1,key:'AgentMason/AM-007/A04',skipped:'cooldown'});
+  assert.deepEqual(result,{attempted:0,processed:0,requeued:true,
+    key:'AgentMason/AM-007/A04',skipped:'cooldown'});
   assert.equal(a.submitCalls.length,0);
-  assert.equal(queueDepth(store),0);
+  assert.equal(queueDepth(store),1);
+});
+
+test('a due retry is attempted again on the 2 and 5 minute schedule',async()=>{
+  const a=adapters({status:'not-found',reason:'conversation-not-found'});
+  const now=Date.now();
+  const store=makeStore({...state});
+  await enqueueReport(store,'AgentMason/AM-007/A04','e1',now);
+  const first=await runUnattendedPass(store,baseConfig,a,now);
+  assert.equal(first.attempts,1);
+  assert.equal(first.retryable,true);
+  assert.equal(first.retryAt,new Date(now+120000).toISOString());
+  const afterFirst=store.snapshot();
+  assert.equal(afterFirst.autoContinue['AgentMason/AM-007/A04'].attempts,1);
+  assert.equal(afterFirst.autoContinue['AgentMason/AM-007/A04'].retryAt,
+    new Date(now+120000).toISOString());
+  assert.deepEqual(await dueRetries(store,now+60_000),[]);
+  assert.deepEqual(await dueRetries(store,now+120_000),['AgentMason/AM-007/A04']);
+  await enqueueRetry(store,'AgentMason/AM-007/A04');
+  const second=await runUnattendedPass(store,baseConfig,a,now+120_000);
+  assert.equal(second.attempts,2);
+  assert.equal(second.retryAt,new Date(now+120_000+300_000).toISOString());
+  assert.deepEqual(await dueRetries(store,now+400_000),[]);
+  assert.deepEqual(await dueRetries(store,now+420_000),['AgentMason/AM-007/A04']);
+  await enqueueRetry(store,'AgentMason/AM-007/A04');
+  const third=await runUnattendedPass(store,baseConfig,a,now+420_000);
+  assert.equal(third.attempts,3);
+  assert.equal(third.retryAt,null);
+  assert.deepEqual(await dueRetries(store,now+900_000),[]);
+});
+
+test('an owner-action failure is never retried',async()=>{
+  const a=adapters({status:'unavailable',reason:'human-verification-required'});
+  const now=Date.now();
+  const store=makeStore({...state});
+  await enqueueReport(store,'AgentMason/AM-007/A04','e1',now);
+  const result=await runUnattendedPass(store,baseConfig,a,now);
+  assert.equal(result.attempts,1);
+  assert.equal(result.retryable,false);
+  assert.equal(result.retryAt,null);
+  assert.deepEqual(await dueRetries(store,now+600_000),[]);
+});
+
+test('a new waiting report resets the attempt counter',async()=>{
+  const a=adapters({status:'failed',reason:'not-submitted'});
+  const now=Date.now();
+  const newerReport={...record,eventId:'e1',receivedAt:'2026-01-02T00:00:00.000Z'};
+  const older={...state,
+    events:{...state.events,'event:e0':{receivedAt:'2026-01-01T00:00:00.000Z',
+      report:{...record,eventId:'e0'}},
+      'event:e1':{receivedAt:newerReport.receivedAt,report:newerReport}},
+    agents:{'AgentMason/AM-007/A04':{receivedAt:newerReport.receivedAt,
+      report:newerReport}},
+    autoContinue:{'AgentMason/AM-007/A04':{at:new Date(now-60_000).toISOString(),
+      status:'failed',reason:'not-submitted',eventId:'e0',attempts:2,
+      retryable:true,retryAt:new Date(now-30_000).toISOString()}}};
+  const store=makeStore(older);
+  await enqueueReport(store,'AgentMason/AM-007/A04','e1',now);
+  const result=await runUnattendedPass(store,baseConfig,a,now);
+  assert.equal(result.attempts,1);
 });
 
 test('a report already auto-continued never enters the queue',async()=>{
@@ -174,11 +234,25 @@ test('an ambiguous discovery is reported and never sent',async()=>{
   await enqueueReport(store,'AgentMason/AM-007/A04','e1');
   const result=await runUnattendedPass(store,baseConfig,a);
   assert.deepEqual(result,{attempted:0,processed:1,key:'AgentMason/AM-007/A04',
-    skipped:'ambiguous-conversation-match'});
+    skipped:'ambiguous-conversation-match',detail:null});
   assert.equal(a.submitCalls.length,0);
   const after=store.snapshot();
   assert.equal(after.identities['AgentMason/AM-007/A04'],undefined);
   assert.equal(after.autoContinue,undefined);
+});
+
+test('the newest of several matching conversations is selected and reported',async()=>{
+  const a=adapters(undefined,{discoverOutcome:{status:'discovered',stableId:'conv-newest',
+    evidence:'newest-of-multiple-matches',detail:'2 candidates, newest selected'}});
+  const store=makeStore({...state,identities:{}});
+  await enqueueReport(store,'AgentMason/AM-007/A04','e1');
+  const result=await runUnattendedPass(store,baseConfig,a);
+  assert.equal(result.attempted,1);
+  assert.equal(a.submitCalls.length,1);
+  assert.equal(a.submitCalls[0].stableId,'conv-newest');
+  const after=store.snapshot();
+  assert.equal(after.autoContinue['AgentMason/AM-007/A04'].detail,
+    '2 candidates, newest selected');
 });
 
 test('a missing conversation is reported and never sent',async()=>{

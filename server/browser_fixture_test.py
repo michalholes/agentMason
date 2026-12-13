@@ -23,6 +23,7 @@ PAGE = """<!doctype html>
 <main>
   <a id="home" href="/">Home</a>
   <a class="conversation" href="/c/fixture-one">Fixture conversation</a>
+  <a class="conversation" href="/c/fixture-two">Fixture follow-up</a>
   <div id="thread"></div>
   <div id="prompt-textarea" contenteditable="true" role="textbox"
        class="ProseMirror" aria-label="Ask ChatGPT"></div>
@@ -113,9 +114,17 @@ try:
     assert sent["status"] == "sent", sent
     assert sent["evidence"] == "user-message", sent
 
-    discovered = run_helper(base_url, {"action": "discover", "query": "Fixture"})
-    assert discovered["status"] == "discovered", discovered
-    assert discovered["stableId"] == KNOWN, discovered
+    unique = run_helper(base_url, {"action": "discover", "query": "conversation"})
+    assert unique["status"] == "discovered", unique
+    assert unique["stableId"] == KNOWN, unique
+
+    # Two title matches: the owner chose newest over refusing to act, so the
+    # first (most recent) match is selected and the choice is reported.
+    picked = run_helper(base_url, {"action": "discover", "query": "Fixture"})
+    assert picked["status"] == "discovered", picked
+    assert picked["stableId"] == KNOWN, picked
+    assert picked["evidence"] == "newest-of-multiple-matches", picked
+    assert "2 candidates" in picked["detail"], picked
 
     unknown = run_helper(base_url, {"action": "discover", "query": "AM-021 A09"})
     assert unknown["status"] == "not-found", unknown
