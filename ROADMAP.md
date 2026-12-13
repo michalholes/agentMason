@@ -13,11 +13,11 @@ Owner-approved consolidation on 2026-12-12: existing issues remain the requireme
 | [AM-002](../../issues/2) | Dashboard and UX | AM-002, AM-006, AM-010, AM-015 | 0.4.0 |
 | [AM-020](../../issues/23) | Optional Raspberry Pi remote agent management | AM-020 | 0.4.0 |
 | [AM-017](../../issues/17) | Independent release QA | AM-017 and integrated regression acceptance | 0.4.0 |
-| [AM-007](../../issues/7) | Project Intelligence | AM-007, AM-009, AM-012, AM-014 | 0.5.0 |
+| [AM-007](../../issues/7) | Project Intelligence | AM-007, AM-009, AM-012, AM-014 | 0.4.0 |
 
 Portability is prioritized. AM-020 proceeds in parallel in the new server/ subtree; its acceptance is included in AM-017. Shared UI/state ownership is sequenced to avoid conflicting edits; A06 may revise dependencies where genuinely disjoint ownership is verified.
 
-## 0.4.0 — Dashboard, Reliability, Portability & Remote Management
+## 0.4.0 — Dashboard, Reliability, Portability, Project Intelligence & Remote Management
 
 **Release gate (D-013): BLOCKED** pending independent live acceptance of the requested Raspberry Pi continuation capability under D-012. Telegram status reception and synthetic checks alone are insufficient. Development and QA may continue.
 
@@ -42,16 +42,14 @@ Owner priority: deliver the consolidated AM-008 portability package early, after
 | [AM-017](../../issues/17) | Supervised live monitoring acceptance | High |
 | [AM-018](../../issues/18) | Visibility of discovered conversations awaiting GitHub readiness (implemented early in 0.3.14; live acceptance pending) | High |
 
-## 0.5.0 — Project Intelligence
-
-Owner-approved parallel development (2026-12-13): AM-007 may start after AM-002 integration without waiting for AM-017. Keep the 0.5.0 candidate on its own branch until A06 coordinates integration after 0.4.0 acceptance. AM-020 retains separate server ownership; D-013 release gate is unchanged.
-
-| Issue | Feature | Priority |
-| --- | --- | --- |
 | [AM-007](../../issues/7) | GitHub issue and pull request links | High |
 | [AM-009](../../issues/9) | Work-cycle statistics | Medium |
 | [AM-012](../../issues/12) | Read-only project overview | High |
 | [AM-014](../../issues/14) | Event history CSV export | Medium |
+
+## 0.5.0 — Reserved
+
+Project Intelligence (AM-007/009/012/014) moved into 0.4.0 by owner approval; no separate features currently assigned.
 
 ## 0.6.0 — Reserved
 
