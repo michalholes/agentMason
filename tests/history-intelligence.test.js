@@ -37,3 +37,15 @@ test('CSV only contains projected fields, quotes and escapes formulas',()=>{
   for(const s of ['=1','+1','-1','@A','\t1','\r1','  =2'])assert.ok(csvCell(s).startsWith('"\''));
   assert.equal(historyCsv(rows,{from:2000}).split('\r\n').length,3);
 });
+
+test('measured observation intervals remain separate from inferred send intervals',()=>{
+  const rows=localHistory([h(1000,'sent'),h(2000,'GENERATING: '),h(5000,'COOLDOWN: '),h(6000,'READY: SIGNAL_READY'),h(7000,'sent')],[a],[p]);
+  const s=cycleStatistics(rows,{project:'p1'});
+  assert.equal(s.observedBusyIntervals,1);assert.equal(s.meanObservedBusyMs,3000);
+  assert.equal(s.meanInferredIntervalMs,6000);
+});
+test('global stop interrupts project-filtered timing',()=>{
+  const rows=localHistory([h(1000,'sent'),h(2000,'GENERATING: '),h(3000,'ALL stop',{agent:'',packageId:''}),h(4000,'READY: SIGNAL_READY'),h(5000,'sent')],[a],[p]);
+  const s=cycleStatistics(rows,{project:'p1'});
+  assert.equal(s.confirmedSends,2);assert.equal(s.observedBusyIntervals,0);assert.equal(s.inferredIntervals,0);
+});
