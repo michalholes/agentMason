@@ -137,6 +137,21 @@ def visible_composer(page, selector=LOADED_COMPOSER):
     return first_visible(page, selector)
 
 
+def thread_loaded(page):
+    """Proof the conversation thread actually rendered, not just the shell.
+
+    User-message bubbles only exist once history has rendered; the loaded
+    conversation composer is the fallback for threads without visible
+    history. The loading-shell textarea placeholder alone proves nothing.
+    """
+    try:
+        if page.locator(USER_MESSAGE).count() > 0:
+            return True
+    except Exception:
+        pass
+    return visible_composer(page) is not None
+
+
 def conversation_loaded(page, stable_id):
     try:
         if ("/c/" + stable_id) not in (page.url or ""):
@@ -144,8 +159,8 @@ def conversation_loaded(page, stable_id):
         if page_state(page) != "ready":
             return False
         # The composer above also appears while the thread is still being
-        # fetched; require the loaded conversation composer for a real open.
-        return visible_composer(page) is not None
+        # fetched; require real thread content for a meaningful open.
+        return thread_loaded(page)
     except Exception:
         return False
 
@@ -154,7 +169,7 @@ def wait_loaded(page, seconds, deadline):
     """Wait until the thread has loaded, without ever touching page text."""
     end = min(time.time() + seconds, deadline)
     while True:
-        if visible_composer(page) is not None:
+        if thread_loaded(page):
             return True
         if time.time() >= end:
             return False
@@ -190,7 +205,8 @@ def do_open(page, base, stable_id, deadline, challenge_seconds):
                 return {"status": "opened", "stableId": stable_id}
     except Exception:
         pass
-    return {"status": "not-found", "reason": "conversation-not-found"}
+    return {"status": "not-found", "reason": "conversation-not-found",
+            "detail": (page.url or "").split("?")[0] + " state=" + page_state(page)}
 
 
 def composer_empty(page):
