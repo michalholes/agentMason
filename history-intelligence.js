@@ -23,7 +23,7 @@ function matchesProfile(a,p){
 }
 export function localHistory(history=[],agents=[],profiles=[]){
   return history.filter(h=>h&&validTime(h.at)).map(h=>{
-    const candidates=agents.filter(a=>a.config?.packageId===h.packageId&&a.config?.name===h.agent);
+    const candidates=safePackage(h.packageId)&&typeof h.agent==='string'&&h.agent?agents.filter(a=>a.config?.packageId===h.packageId&&a.config?.name===h.agent):[];
     const matched=candidates.length===1?profiles.filter(p=>matchesProfile(candidates[0],p)):[];
     const p=matched.length===1?matched[0]:null;
     return {at:h.at,packageId:safePackage(h.packageId),event:eventKind(h.event),
@@ -37,10 +37,13 @@ export function selectHistory(rows,{project='',from=0,to=8640000000000000}={}){
 const confirmed=new Set(['SIGNAL_SENT','sent','acknowledgeSent']);
 const interruptions=new Set(['start','stop','pause','resume','cancel','REMOVED','CONFIG_UPDATED','ARCHIVED','RESTORED','ALL start','ALL stop','ALL pause','ALL resume','AUTOMATION_DISABLED','STOPPED','PAUSED','MISSING','UNKNOWN']);
 export function cycleStatistics(rows,filters={}){
-  const selected=selectHistory(rows,filters),days=new Map(),pending=new Map(),intervals=[];
+  const selected=selectHistory(rows,filters),days=new Map(),pending=new Map(),busy=new Map(),intervals=[],observed=[];
+  // Global boundaries must interrupt intervals even under a project filter.
+  const boundaries=selectHistory(rows,{from:filters.from,to:filters.to}).filter(r=>r.event.startsWith('ALL ')||r.event==='AUTOMATION_DISABLED');
+  const timeline=[...new Set([...selected,...boundaries])].sort((a,b)=>a.at-b.at);
   let confirmedSends=0,automatic=0,userConfirmed=0;
-  for(const r of selected){
-    if(r.event.startsWith('ALL ')||r.event==='AUTOMATION_DISABLED'){pending.clear();continue;}
+  for(const r of timeline){
+    if(r.event.startsWith('ALL ')||r.event==='AUTOMATION_DISABLED'){pending.clear();busy.clear();continue;}
     const key=r.identity;
     if(confirmed.has(r.event)){
       confirmedSends++;
@@ -48,15 +51,23 @@ export function cycleStatistics(rows,filters={}){
       const day=new Date(r.at).toISOString().slice(0,10);
       days.set(day,(days.get(day)||0)+1);
       if(key){
+        busy.delete(key);
         const previous=pending.get(key);
         if(previous!=null&&r.at>previous)intervals.push(r.at-previous);
         pending.set(key,r.at);
       }
-    }else if(key&&interruptions.has(r.event))pending.delete(key);
+    }else if(key){
+      if(interruptions.has(r.event)){pending.delete(key);busy.delete(key);}
+      else if(r.event==='GENERATING'){if(!busy.has(key))busy.set(key,r.at);}
+      else if(['READY','COOLDOWN'].includes(r.event)){
+        const start=busy.get(key);if(start!=null&&r.at>start)observed.push(r.at-start);busy.delete(key);
+      }else if(['WAITING','AWAITING_GENERATION','REVIEW','CHECKING'].includes(r.event))busy.delete(key);
+    }
   }
   return {confirmedSends,automatic,userConfirmed,unknownProject:selected.filter(r=>confirmed.has(r.event)&&!r.projectId).length,
     daily:[...days].map(([day,count])=>({day,count})),inferredIntervals:intervals.length,
-    meanInferredIntervalMs:intervals.length?intervals.reduce((sum,n)=>sum+n,0)/intervals.length:null};
+    meanInferredIntervalMs:intervals.length?intervals.reduce((sum,n)=>sum+n,0)/intervals.length:null,
+    observedBusyIntervals:observed.length,meanObservedBusyMs:observed.length?observed.reduce((sum,n)=>sum+n,0)/observed.length:null};
 }
 // Escape spreadsheet formula prefixes (including after leading whitespace).
 export function csvCell(value){
