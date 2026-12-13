@@ -95,16 +95,33 @@ export async function pollOnce(client,store,config,adapters){
           (pass.outcome.reason?' ('+pass.outcome.reason+')':'')+
           ' [attempt '+pass.attempts+'/'+MAX_ATTEMPTS+']';
         if(pass.retryable===false&&pass.attempts>=MAX_ATTEMPTS)text+=' gave up';
+      }else if(pass.submitted===false){
+        text='Unattended continuation for '+pass.key+' not sent: '+
+          (pass.skipped??'skipped')+' [attempt '+pass.attempts+'/'+MAX_ATTEMPTS+']';
+        if(pass.attempts>=MAX_ATTEMPTS)text+=' gave up';
       }else{
         text='Unattended continuation for '+pass.key+' not sent: '+
           (pass.skipped??'skipped')+(pass.detail?' ('+pass.detail+')':'');
       }
+      let notified=true;
       try{await client.sendReply(config.owner.chatId,text);}
-      catch{await store.transact(state=>{
-        const item=state.autoContinue?.[pass.key];
-        if(item)item.notifyStatus='failed';
+      catch{notified=false;
+        await store.transact(state=>{
+          const item=state.autoContinue?.[pass.key];
+          if(item)item.notifyStatus='failed';
+          return state;
+        });}
+      await store.transact(state=>{
+        const log=state.autoContinueLog??[];
+        for(let index=log.length-1;index>=0;index-=1){
+          if(log[index].key===pass.key&&log[index].notified===null){
+            const copy=[...log];
+            copy[index]={...copy[index],notified};
+            return {...state,autoContinueLog:copy};
+          }
+        }
         return state;
-      });}
+      });
       pass=await runUnattendedPass(store,config,adapters,Date.now());
     }
   }

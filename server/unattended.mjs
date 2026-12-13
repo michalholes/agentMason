@@ -33,6 +33,9 @@ const FAILURE_STATUSES=new Set(['not-found','failed','unavailable']);
 // Failures whose fix is a human action; retrying them only delays the notice.
 // A locked profile is transient (the holder goes away), so it retries.
 const OWNER_ACTION_PATTERN=/human-verification|session-not-signed-in/;
+// Conversation-resolution failures that a later pass can plausibly resolve.
+const RESOLUTION_RETRIES=new Set(['no-conversation-found','conversation-discovery-failed',
+  'ambiguous-conversation-match','conversation-identity-conflict']);
 
 // One Telegram report makes its agent a queue candidate. The evidence chain is
 // checked at dequeue time, so a stale report can never reach the browser.
@@ -189,10 +192,42 @@ async function evaluate(store,config,adapters,key,now){
   if(config.browser?.monitoringEnabled!==true||config.browser?.profileEnabled!==true)
     return {status:'skip',reason:'monitoring-disabled'};
   const conversation=await resolveConversation(store,config,adapters,key,now);
-  if(conversation.status!=='resolved')
+  if(conversation.status!=='resolved'){
+    // A resolution failure is a failed attempt on the retry schedule: the
+    // conversation can appear or the search can answer late, and a waiting
+    // agent must not be stranded by one bad moment.
+    if(RESOLUTION_RETRIES.has(conversation.reason))
+      return {status:'resolution-failed',reason:conversation.reason,
+              detail:conversation.detail,attempts};
     return {status:'skip',reason:conversation.reason,detail:conversation.detail};
+  }
   return {status:'ready',identity:conversation.identity,source:conversation.source,
           attempts,discoveryDetail:conversation.detail};
+}
+
+// Every attempt and every terminal skip is persisted in a capped log, so a
+// failure is diagnosable even after the per-agent record is overwritten.
+function appendHistory(state,entry){
+  const log=state.autoContinueLog??[];
+  return {...state,autoContinueLog:[...log.slice(-99),entry]};
+}
+
+async function recordOutcome(store,key,record,kind){
+  await store.transact(state=>{
+    const log=state.autoContinue??{};
+    log[key]=record;
+    return appendHistory({...state,autoContinue:log},{
+      at:record.at,key,kind,status:record.status??null,reason:record.reason??null,
+      eventId:record.eventId??null,attempts:record.attempts??null,
+      retryAt:record.retryAt??null,detail:record.detail??null,notified:null});
+  });
+}
+
+async function recordSkip(store,key,now,reason,detail){
+  const eventId=store.snapshot().agents[key]?.report?.eventId??null;
+  await store.transact(state=>appendHistory(state,{
+    at:new Date(now).toISOString(),key,kind:'skip',status:null,reason,
+    eventId,attempts:null,retryAt:null,detail:detail??null,notified:null}));
 }
 
 export async function runUnattendedPass(store,config,adapters,now=Date.now()){
@@ -206,7 +241,22 @@ export async function runUnattendedPass(store,config,adapters,now=Date.now()){
       await requeueFirst(store,key);
       return {attempted:0,processed:0,requeued:true,key,skipped:verdict.reason};
     }
+    await recordSkip(store,key,now,verdict.reason,verdict.detail);
     return {attempted:0,processed:1,key,skipped:verdict.reason,detail:verdict.detail};
+  }
+  if(verdict.status==='resolution-failed'){
+    const attempts=verdict.attempts+1;
+    const eventId=store.snapshot().agents[key]?.report?.eventId??null;
+    const record={
+      at:new Date(now).toISOString(),status:'failed',reason:verdict.reason,
+      evidence:null,eventId,identitySource:null,githubStatus:null,
+      detail:verdict.detail??null,attempts,retryable:true,
+      retryAt:attempts<MAX_ATTEMPTS
+        ?new Date(now+RETRY_DELAYS_MS[attempts-1]).toISOString():null};
+    await recordOutcome(store,key,record,'attempt');
+    return {attempted:0,submitted:false,processed:1,key,skipped:verdict.reason,
+            detail:verdict.detail??null,attempts,retryable:true,
+            retryAt:record.retryAt};
   }
   const github=await githubContext(store,config,adapters,key);
   const prompt=String(config.browser.prompt||'Pokračuj');
@@ -230,11 +280,7 @@ export async function runUnattendedPass(store,config,adapters,now=Date.now()){
     retryAt:retryable&&attempts<MAX_ATTEMPTS
       ?new Date(now+RETRY_DELAYS_MS[attempts-1]).toISOString():null
   };
-  await store.transact(state=>{
-    const log=state.autoContinue??{};
-    log[key]=record;
-    return {...state,autoContinue:log};
-  });
+  await recordOutcome(store,key,record,'attempt');
   return {attempted:1,processed:1,key,outcome,attempts,retryable,
           retryAt:record.retryAt,identitySource:verdict.source,
           githubStatus:github?.status??null};

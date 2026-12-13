@@ -77,6 +77,21 @@ export function validateState(value) {
       seen.add(key);
     }
   }
+  if(Object.hasOwn(value,'autoContinueLog')){
+    if(!Array.isArray(value.autoContinueLog)||value.autoContinueLog.length>100)
+      invalid('autoContinueLog');
+    for(const item of value.autoContinueLog){
+      if(!object(item)||!timestamp(item.at)||typeof item.key!=='string'||
+         !Object.hasOwn(value.agents,item.key)||!['attempt','skip'].includes(item.kind)||
+         (item.status!==null&&typeof item.status!=='string')||
+         (item.reason!==null&&typeof item.reason!=='string')||
+         (item.eventId!==null&&typeof item.eventId!=='string')||
+         (item.detail!==null&&typeof item.detail!=='string')||
+         (item.attempts!==null&&(!nonnegative(item.attempts)||item.attempts>1000))||
+         (item.retryAt!==null&&!timestamp(item.retryAt))||
+         (item.notified!==null&&typeof item.notified!=='boolean'))invalid('autoContinueLog');
+    }
+  }
   if(Object.hasOwn(value,'autoContinueQueue')){
     if(!Array.isArray(value.autoContinueQueue))invalid('autoContinueQueue');
     const seen=new Set();

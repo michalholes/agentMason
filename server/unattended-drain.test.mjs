@@ -70,7 +70,7 @@ test('a failed attempt is retried on schedule and each attempt is announced',asy
   assert.match(replies[1],/\[attempt 2\/3\]/);
 });
 
-test('a not-due agent stays queued silently and a terminal skip is announced',async t=>{
+test('a not-due agent stays queued silently and a resolution failure is announced',async t=>{
   const dir=await mkdtemp(join(tmpdir(),'am-drain-skip-'));
   t.after(()=>rm(dir,{recursive:true,force:true}));
   const store=await openStore(join(dir,'state.json'));
@@ -81,10 +81,16 @@ test('a not-due agent stays queued silently and a terminal skip is announced',as
     submit:async()=>({status:'sent'})}};
   await pollOnce(client,store,baseConfig,adapters);
   assert.equal(replies.length,1);
-  assert.match(replies[0],/not sent: no-conversation-found/);
-  // The report is still the agent's current report; a new report later would
-  // retry discovery. No attempt record exists for a skip.
-  assert.equal(store.snapshot().autoContinue,undefined);
+  assert.match(replies[0],/not sent: no-conversation-found \[attempt 1\/3\]/);
+  // The failure is recorded, scheduled for retry and marked as notified.
+  const after=store.snapshot();
+  assert.equal(after.autoContinue['Example/EX-001/A08'].status,'failed');
+  assert.equal(after.autoContinue['Example/EX-001/A08'].attempts,1);
+  assert.deepEqual(after.autoContinueQueue??[],[]);
+  const log=after.autoContinueLog??[];
+  assert.equal(log.length,1);
+  assert.equal(log[0].kind,'attempt');
+  assert.equal(log[0].notified,true);
 });
 
 test('an agent inside its cooldown is requeued without a notification',async t=>{

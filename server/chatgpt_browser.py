@@ -417,7 +417,9 @@ def search_conversations(page, query, deadline):
         field.fill(query)
     except Exception:
         return [], "search-unavailable"
-    end = min(time.time() + 12, deadline)
+    # Results arrive with a history-search request; a slow response must not
+    # be mistaken for a missing conversation, so the window is generous.
+    end = min(time.time() + 20, deadline)
     items = []
     while True:
         items = page.evaluate(SEARCH_RESULTS_JS) or []

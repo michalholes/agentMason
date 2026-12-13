@@ -244,13 +244,16 @@ test('an ambiguous discovery is reported and never sent',async()=>{
   const a=adapters(undefined,{discoverOutcome:{status:'ambiguous',detail:'2 candidates'}});
   const store=makeStore({...state,identities:{}});
   await enqueueReport(store,'AgentMason/AM-007/A04','e1');
-  const result=await runUnattendedPass(store,baseConfig,a);
-  assert.deepEqual(result,{attempted:0,processed:1,key:'AgentMason/AM-007/A04',
-    skipped:'ambiguous-conversation-match',detail:null});
+  const now=Date.now();
+  const result=await runUnattendedPass(store,baseConfig,a,now);
+  assert.deepEqual(result,{attempted:0,submitted:false,processed:1,
+    key:'AgentMason/AM-007/A04',skipped:'ambiguous-conversation-match',
+    detail:null,attempts:1,retryable:true,
+    retryAt:new Date(now+120000).toISOString()});
   assert.equal(a.submitCalls.length,0);
   const after=store.snapshot();
   assert.equal(after.identities['AgentMason/AM-007/A04'],undefined);
-  assert.equal(after.autoContinue,undefined);
+  assert.equal(after.autoContinue['AgentMason/AM-007/A04'].status,'failed');
 });
 
 test('the newest of several matching conversations is selected and reported',async()=>{
@@ -267,13 +270,36 @@ test('the newest of several matching conversations is selected and reported',asy
     '2 candidates, newest selected');
 });
 
-test('a missing conversation is reported and never sent',async()=>{
+test('a missing conversation is recorded as a retryable failure and never sent',async()=>{
   const a=adapters();
+  const now=Date.now();
+  const store=makeStore({...state,identities:{}});
+  await enqueueReport(store,'AgentMason/AM-007/A04','e1',now);
+  const result=await runUnattendedPass(store,baseConfig,a,now);
+  assert.equal(result.submitted,false);
+  assert.equal(result.skipped,'no-conversation-found');
+  assert.equal(result.attempts,1);
+  assert.equal(result.retryAt,new Date(now+120000).toISOString());
+  assert.equal(a.submitCalls.length,0);
+  const after=store.snapshot();
+  assert.equal(after.autoContinue['AgentMason/AM-007/A04'].status,'failed');
+  assert.equal(after.autoContinue['AgentMason/AM-007/A04'].attempts,1);
+  assert.deepEqual(await dueRetries(store,now+120_000),['AgentMason/AM-007/A04']);
+});
+
+test('every attempt and terminal skip is appended to the capped history log',async()=>{
+  const a=adapters(undefined,{discoverOutcome:{status:'discovered',stableId:'conv-d'}});
   const store=makeStore({...state,identities:{}});
   await enqueueReport(store,'AgentMason/AM-007/A04','e1');
-  const result=await runUnattendedPass(store,baseConfig,a);
-  assert.equal(result.skipped,'no-conversation-found');
-  assert.equal(a.submitCalls.length,0);
+  await runUnattendedPass(store,baseConfig,a);
+  // second pass: terminal skip (already continued)
+  const enq=await enqueueReport(store,'AgentMason/AM-007/A04','e1');
+  assert.equal(enq.queued,false);
+  const log=store.snapshot().autoContinueLog??[];
+  assert.equal(log.length,1);
+  assert.equal(log[0].kind,'attempt');
+  assert.equal(log[0].status,'sent');
+  assert.equal(log[0].notified,null);
 });
 
 test('any package status is accepted, including an integrated package',async()=>{
