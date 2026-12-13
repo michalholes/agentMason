@@ -227,6 +227,14 @@ def do_continue(page, base, stable_id, text, deadline, challenge_seconds):
             return {"status": "failed", "reason": "composer-unavailable"}
         composer.click()
         page.wait_for_timeout(400)
+        # An interrupted earlier attempt can leave typed text behind; sending
+        # from a composer that holds anything else would append to it.
+        if not composer_empty(page):
+            page.keyboard.press("ControlOrMeta+A")
+            page.keyboard.press("Delete")
+            page.wait_for_timeout(300)
+            if not composer_empty(page):
+                return {"status": "failed", "reason": "composer-not-empty"}
         before = page.locator(USER_MESSAGE).count()
         # Real keystrokes: the conversation composer is a rich-text editor
         # whose state only follows actual input events.
