@@ -883,6 +883,36 @@
       "priority": "High",
       "planning_note": "Owner approved immediate parallel start. No shared extension edits; no deployment or live acceptance claimed. Owner approved container-local VNC desktop for manual access; see issue comment 7652396572. Telegram producer path remains unresolved.",
       "remaining": "Receiver-only shutdown repair and independent retest remain active. Mandatory unattended continuation outcome is BLOCKED; owner-commanded continuation does not qualify. Supported execution interface and independent live acceptance outstanding. D-013 release gate unchanged."
+    },
+    {
+      "id": "AM-021",
+      "issue": 30,
+      "role": "A09",
+      "role_name": "Synthetic cycle notification test",
+      "status": "READY",
+      "dependencies": [],
+      "base": "d24d343cbf25776855b342f49c5a24e56951d41b",
+      "branch": null,
+      "scope": "Evidence-only five-cycle fictional test of existing Telegram notification and waiting protocol. No product edits or browser actions. Follow AGENT_PROTOCOL.md; wait for actual next instruction, finish after fifth cycle or owner stop. No new product limits or automatic execution acceptance.",
+      "pr": null,
+      "head": null,
+      "evidence": [
+        {
+          "type": "coordinator_activation",
+          "base": "d24d343cbf25776855b342f49c5a24e56951d41b",
+          "source": "https://github.com/michalholes/agentMason/issues/30"
+        }
+      ],
+      "target": "test-only",
+      "ownership": [
+        "Test evidence in assigned issue only"
+      ],
+      "acceptance": [
+        "Record actual notification results and cycle counts; no fabrication.",
+        "Use existing continuation protocol; no changes to product, service, other conversations or permissions."
+      ],
+      "output": "Final test summary in issue; no source PR.",
+      "remaining": "Await A09 claim and test cycles."
     }
   ],
   "requirements": [
