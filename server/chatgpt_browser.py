@@ -191,7 +191,8 @@ def goto(page, url, deadline):
         pass  # wait_state reports an honest outcome for a page that never loads
 
 
-def do_open(page, base, stable_id, deadline, challenge_seconds):
+def open_attempt(page, base, stable_id, deadline, challenge_seconds, thread_wait):
+    """One navigation plus its loading window; None when the thread never rendered."""
     goto(page, base + "c/" + stable_id, deadline)
     state = wait_state(page, 30, challenge_seconds, deadline)
     blocked = state_outcome(state)
@@ -200,7 +201,7 @@ def do_open(page, base, stable_id, deadline, challenge_seconds):
     if conversation_loaded(page, stable_id):
         return {"status": "opened", "stableId": stable_id}
     # Give the thread a moment to finish loading beyond the composer check.
-    if wait_loaded(page, 40, deadline) and conversation_loaded(page, stable_id):
+    if wait_loaded(page, thread_wait, deadline) and conversation_loaded(page, stable_id):
         return {"status": "opened", "stableId": stable_id}
     # Fallback for project or renamed views: an explicit link to the same id.
     try:
@@ -212,6 +213,18 @@ def do_open(page, base, stable_id, deadline, challenge_seconds):
                 return {"status": "opened", "stableId": stable_id}
     except Exception:
         pass
+    return None
+
+
+def do_open(page, base, stable_id, deadline, challenge_seconds):
+    # The first load after an idle period can leave the shell reporting ready
+    # while the thread fetch never finishes, so a failed attempt is retried
+    # once with a fresh navigation inside the same call.
+    for thread_wait in (40, 60):
+        outcome = open_attempt(page, base, stable_id, deadline, challenge_seconds,
+                               thread_wait)
+        if outcome is not None:
+            return outcome
     return {"status": "not-found", "reason": "conversation-not-found",
             "detail": (page.url or "").split("?")[0] + " state=" + page_state(page)}
 
