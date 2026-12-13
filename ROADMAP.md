@@ -44,6 +44,8 @@ Owner priority: deliver the consolidated AM-008 portability package early, after
 
 ## 0.5.0 — Project Intelligence
 
+Owner-approved parallel development (2026-12-13): AM-007 may start after AM-002 integration without waiting for AM-017. Keep the 0.5.0 candidate on its own branch until A06 coordinates integration after 0.4.0 acceptance. AM-020 retains separate server ownership; D-013 release gate is unchanged.
+
 | Issue | Feature | Priority |
 | --- | --- | --- |
 | [AM-007](../../issues/7) | GitHub issue and pull request links | High |
