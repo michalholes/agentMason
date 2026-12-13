@@ -1,6 +1,7 @@
 import {lstat,readFile,unlink,writeFile} from 'node:fs/promises';
 import {realpathSync} from 'node:fs';
 import {pathToFileURL} from 'node:url';
+import {setTimeout as wait} from 'node:timers/promises';
 import {openStore} from './store.mjs';
 import {validateConfig} from './transport.mjs';
 import {createQueueReader} from './github.mjs';
@@ -20,14 +21,17 @@ export async function readTelegramTokenFile(path){
   return token;
 }
 
-const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+const sleep=(ms,signal)=>wait(ms,undefined,{signal});
 
-export async function runPollLoop(poll,{isStopping=()=>false,retryMs=5000,delay=sleep,onFailure=()=>{}}={}){
-  while(!isStopping()){
+export async function runPollLoop(poll,{signal,isStopping=()=>false,retryMs=5000,delay=sleep,onFailure=()=>{}}={}){
+  const stopped=()=>signal?.aborted||isStopping();
+  while(!stopped()){
     try{await poll();}
     catch(error){
+      if(stopped())break;
       onFailure(error instanceof Error?error.name:'UnknownError');
-      if(!isStopping())await delay(retryMs);
+      try{await delay(retryMs,signal);}
+      catch(error){if(!stopped())throw error;}
     }
   }
 }
@@ -49,15 +53,15 @@ export async function main(args=process.argv.slice(2),env=process.env){
   const store=await openStore(statePath);
   const pidFile=env.AM_TELEGRAM_BOT_PID_FILE;
   if(pidFile)await writeFile(pidFile,String(process.pid)+'\n',{mode:0o600});
-  let stopping=false;
-  const stop=()=>{stopping=true;};
+  const shutdown=new AbortController();
+  const stop=()=>shutdown.abort();
   process.once('SIGTERM',stop);
   process.once('SIGINT',stop);
   try{
-    const client=createTelegramClient(token);
-    const adapters={readQueue:createQueueReader({token:env.AM_GITHUB_READ_TOKEN}),browser:unavailableBrowser};
-    await runPollLoop(()=>pollOnce(client,store,config,adapters),{
-      isStopping:()=>stopping,
+    const client=createTelegramClient(token,{signal:shutdown.signal});
+    const adapters={readQueue:createQueueReader({token:env.AM_GITHUB_READ_TOKEN,signal:shutdown.signal}),browser:unavailableBrowser};
+    await runPollLoop(()=>pollOnce(client,store,config,adapters,{signal:shutdown.signal}),{
+      signal:shutdown.signal,
       onFailure:name=>console.error(`Telegram poll failed (${name}); retrying.`)
     });
   }finally{
