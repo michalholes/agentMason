@@ -925,6 +925,36 @@
       ],
       "output": "Final test summary in issue; no source PR.",
       "remaining": "Await A09 claim and test cycles."
+    },
+    {
+      "id": "AM-022",
+      "issue": 32,
+      "role": "A10",
+      "role_name": "Synthetic cycle notification test",
+      "status": "READY",
+      "dependencies": [],
+      "base": "0117b772e89282da86c392492fcb46fbabd289f2",
+      "branch": null,
+      "scope": "Evidence-only six-cycle fictional notification and waiting test, independent of AM-021. Follow AGENT_PROTOCOL.md and wait for actual next instructions; no product edits or browser actions. End after six cycles or owner stop.",
+      "pr": null,
+      "head": null,
+      "evidence": [
+        {
+          "type": "coordinator_activation",
+          "base": "0117b772e89282da86c392492fcb46fbabd289f2",
+          "source": "https://github.com/michalholes/agentMason/issues/32"
+        }
+      ],
+      "target": "test-only",
+      "ownership": [
+        "Test evidence in assigned issue only"
+      ],
+      "acceptance": [
+        "Record actual notification outcomes and cycle numbers.",
+        "Follow existing protocol without changing product or service."
+      ],
+      "output": "Six-cycle test summary in issue; no source PR.",
+      "remaining": "Await A10 claim and test cycles."
     }
   ],
   "requirements": [
