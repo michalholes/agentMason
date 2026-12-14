@@ -575,7 +575,8 @@
         "AM-007",
         "AM-023",
         "AM-024",
-        "AM-025"
+        "AM-025",
+        "AM-026"
       ],
       "base": null,
       "branch": null,
@@ -1220,6 +1221,35 @@
       ],
       "output": "Exact-head PR, test evidence and any installation prerequisites.",
       "remaining": "Native updater integrated after independent offline QA; actual standard-user Windows setup, host invocation, installation/reload/rollback and owner data verification NOT RUN. No approved catalog entry."
+    },
+    {
+      "id": "AM-026",
+      "issue": 41,
+      "role": "A05",
+      "role_name": "General conversation profile UX",
+      "status": "READY",
+      "target": "0.4.0",
+      "dependencies": [
+        "AM-023"
+      ],
+      "base": "cb6591c7296ed802e8f3daab00545844c00c07ba",
+      "branch": "am-026-general-profile",
+      "scope": "D-018 general conversation profile without mandatory GitHub configuration, package ID or project association; explicit selection, local monitoring, readiness notification and manual review, existing compatibility. No dispatch or permission changes.",
+      "ownership": [
+        "General profile model/editor",
+        "Explicit conversation selection and monitoring presentation",
+        "Profile persistence/portability compatibility",
+        "Targeted tests and documentation"
+      ],
+      "pr": null,
+      "head": null,
+      "evidence": [
+        {
+          "type": "owner_approved_scope",
+          "source": "https://github.com/michalholes/agentMason/issues/41"
+        }
+      ],
+      "remaining": "Implementation and independent QA; owner PC acceptance pending."
     }
   ],
   "requirements": [
