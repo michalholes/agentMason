@@ -9,7 +9,7 @@ import {isEncryptedBackup} from './encrypted-backup.js';
 import {checkRelease} from './version-check.js';
 import {PROFILE_FIELDS,fieldValues,editProfileFields} from './profile-editor.js';
 import {chatKey,config,isGithubStopped} from './core.js';
-import {PROFILE_TEMPLATE,profile,projectId} from './profiles.js';
+import {profile,projectId} from './profiles.js';
 import {agentDisplay,conversationTab,updateTitleCache,TITLE_CACHE_KEY} from './display.js';
 let titleCache={},titleCacheLoaded=false;
 const DISMISSED_PREFIXES_KEY='dismissedProfilePrefixes';let dismissedPrefixes=[],dismissedPrefixesLoaded=false;
@@ -187,8 +187,8 @@ $('profileChoice').onchange=showProfile;$('profileClose').onclick=()=>$('profile
 $('profileNew').onclick=()=>{$('profileChoice').selectedIndex=-1;setProfileMode('form',newProfileDraft(snapshot.tabs,snapshot.profiles));$('profileError').textContent='';};
 $('profileSave').onclick=async()=>{try{const p=profile(readProfileDraft());if(p.autoRegister)await grantGithub();await call('profileSave',{profile:p});await refresh();fillProfiles($('profileChoice'));$('profileChoice').value=p.id;showProfile();}catch(e){$('profileError').textContent=e.message;}};
 $('profileDelete').onclick=async()=>{try{const id=$('profileChoice').value;if(id&&confirm(tr('remove')+'?')){await call('profileRemove',{profileId:id});await refresh();fillProfiles($('profileChoice'));showProfile();}}catch(e){$('profileError').textContent=e.message;}};
-Object.assign(sk,{profileDiscoveryHeading:'Automatické vyhľadanie konfigurácie',profileDiscoveryHint:'Výslovne spustite čítanie GitHubu. Výsledok overí skutočné ID balíkov a doplní iba návrh profilu. Nič sa neuloží bez Uložiť.',profileDiscover:'Vyhľadať na GitHube',profileDiscoveryRunning:'Vyhľadávam…',profileDiscoveryCancelled:'Vyhľadávanie zrušené.',profileDiscoveryNeedPrefix:'Najprv nastavte platný vzor ID balíka.',profileDiscoveryNoMatch:'Nenašla sa kompatibilná schéma. Vyberte iný repozitár alebo upravte polia ručne.',profileDiscoveryChooseRepo:'Vyhľadať v inom repozitári',profileDiscoveryChooseSchema:'Vyberte overenú konfiguráciu',profileDiscoveryApply:'Použiť návrh',profileDiscoveryEvidence:'Overené ID',profileDiscoveryStatuses:'Zistené stavy',profileDiscoveryMissing:'Neoverené – upravte ručne',profileDiscoveryIncomplete:'Výsledky nie sú úplné.',profileDiscoveryErrors:'Nepodarilo sa overiť',profileDiscoveryApplied:'Návrh doplnený. Skontrolujte polia a uložte profil.',profileDiscoveryScope:'Prehľadané repozitáre',profileDiscoveryRoot:'Koreň JSON',profileDiscoveryNoObserved:'Vzor ID bez zhody s otvorenou konverzáciou',profileDiscoveryChoose:'Vyberte pole',profileDiscoveryStale:'Formulár sa zmenil. Spustite vyhľadávanie znovu.'});
-Object.assign(en,{profileDiscoveryHeading:'Assisted configuration discovery',profileDiscoveryHint:'Explicitly request read-only GitHub discovery. Results verify package IDs and fill a proposed profile only. Nothing is stored until Save.',profileDiscover:'Discover on GitHub',profileDiscoveryRunning:'Discovering…',profileDiscoveryCancelled:'Discovery cancelled.',profileDiscoveryNeedPrefix:'Set a valid package ID pattern first.',profileDiscoveryNoMatch:'No compatible schema found. Choose another repository or edit the fields manually.',profileDiscoveryChooseRepo:'Search another repository',profileDiscoveryChooseSchema:'Choose a verified configuration',profileDiscoveryApply:'Use proposal',profileDiscoveryEvidence:'Verified IDs',profileDiscoveryStatuses:'Observed statuses',profileDiscoveryMissing:'Unverified – edit manually',profileDiscoveryIncomplete:'Results are incomplete.',profileDiscoveryErrors:'Could not verify',profileDiscoveryApplied:'Proposal filled. Review the fields and save the profile.',profileDiscoveryScope:'Repositories searched',profileDiscoveryRoot:'JSON root',profileDiscoveryNoObserved:'Pattern match without an open conversation ID',profileDiscoveryChoose:'Choose field',profileDiscoveryStale:'Form changed. Run discovery again.'});
+Object.assign(sk,{profileDiscoveryHeading:'Automatické vyhľadanie konfigurácie',profileDiscoveryHint:'Výslovne spustite čítanie GitHubu. Výsledok overí skutočné ID balíkov a doplní iba návrh profilu. Nič sa neuloží bez Uložiť.',profileDiscover:'Vyhľadať na GitHube',profileDiscoveryRunning:'Vyhľadávam…',profileDiscoveryCancelled:'Vyhľadávanie zrušené.',profileDiscoveryNeedPrefix:'Najprv nastavte platný vzor ID balíka.',profileDiscoveryNoMatch:'Nenašla sa kompatibilná schéma. Vyberte iný repozitár alebo upravte polia ručne.',profileDiscoveryChooseRepo:'Vyhľadať v inom repozitári',profileDiscoveryChooseSchema:'Vyberte overenú konfiguráciu',profileDiscoveryApply:'Použiť návrh',profileDiscoveryEvidence:'Overené ID',profileDiscoveryStatuses:'Zistené stavy',profileDiscoveryMissing:'Neoverené – upravte ručne',profileDiscoveryIncomplete:'Výsledky nie sú úplné.',profileDiscoveryErrors:'Nepodarilo sa overiť',profileDiscoveryApplied:'Návrh doplnený. Skontrolujte polia a uložte profil.',profileDiscoveryScope:'Prehľadané repozitáre',profileDiscoveryRoot:'Koreň JSON',profileDiscoveryNoObserved:'Vzor ID bez zhody s otvorenou konverzáciou',profileDiscoveryChoose:'Vyberte pole',profileDiscoveryStale:'Formulár sa zmenil. Spustite vyhľadávanie znovu.',profileDiscoveryManual:'Ponechať na ručnú úpravu',profileDiscoveryUnmapped:'Stavy mimo aktuálneho mapovania – skontrolujte ručne',profileDiscoveryUnverified:'Neoverené polia zostali prázdne. Pri uložení sa pre prázdne mapovania použijú existujúce predvolené názvy; skontrolujte ich.',profileDiscoveryPermission:'Prístup ku GitHubu nebol povolený.'});
+Object.assign(en,{profileDiscoveryHeading:'Assisted configuration discovery',profileDiscoveryHint:'Explicitly request read-only GitHub discovery. Results verify package IDs and fill a proposed profile only. Nothing is stored until Save.',profileDiscover:'Discover on GitHub',profileDiscoveryRunning:'Discovering…',profileDiscoveryCancelled:'Discovery cancelled.',profileDiscoveryNeedPrefix:'Set a valid package ID pattern first.',profileDiscoveryNoMatch:'No compatible schema found. Choose another repository or edit the fields manually.',profileDiscoveryChooseRepo:'Search another repository',profileDiscoveryChooseSchema:'Choose a verified configuration',profileDiscoveryApply:'Use proposal',profileDiscoveryEvidence:'Verified IDs',profileDiscoveryStatuses:'Observed statuses',profileDiscoveryMissing:'Unverified – edit manually',profileDiscoveryIncomplete:'Results are incomplete.',profileDiscoveryErrors:'Could not verify',profileDiscoveryApplied:'Proposal filled. Review the fields and save the profile.',profileDiscoveryScope:'Repositories searched',profileDiscoveryRoot:'JSON root',profileDiscoveryNoObserved:'Pattern match without an open conversation ID',profileDiscoveryChoose:'Choose field',profileDiscoveryStale:'Form changed. Run discovery again.',profileDiscoveryManual:'Leave for manual editing',profileDiscoveryUnmapped:'Statuses outside the current mapping – review manually',profileDiscoveryUnverified:'Unverified fields are blank. Saving blank mappings uses existing default field names; review them.',profileDiscoveryPermission:'GitHub access was not granted.'});
 let discoveryGeneration=0;
 function resetProfileDiscovery(message=''){
   discoveryGeneration++;
@@ -205,9 +205,13 @@ $('profileDialog').addEventListener('input',e=>{
 });
 function mappingSelect(label,fields){
   const wrapper=node('label'),select=node('select');
+  select.setAttribute('aria-label',tr(label));
   wrapper.append(node('span',tr(label)),select);
-  const placeholder=node('option',tr(fields.length?'profileDiscoveryChoose':'profileDiscoveryMissing'));placeholder.value='';
-  select.append(placeholder);
+  if(fields.length!==1){
+    const placeholder=node('option',tr(fields.length?'profileDiscoveryChoose':'profileDiscoveryMissing'));
+    placeholder.value=fields.length>1?'__choose__':'';select.append(placeholder);
+  }
+  if(fields.length){const manual=node('option',tr('profileDiscoveryManual'));manual.value='';select.append(manual);}
   for(const f of fields){const option=node('option',f);option.value=f;select.append(option);}
   if(fields.length===1)select.value=fields[0];
   return {wrapper,select};
@@ -225,6 +229,7 @@ function renderDiscovery(result,draft,generation){
   if(result.repositories.length){
     const wrapper=node('label'),select=node('select'),none=node('option','—');none.value='';select.append(none);
     for(const r of result.repositories){const o=node('option',r.repo+' · '+r.branch);o.value=r.repo;select.append(o);}
+    select.setAttribute('aria-label',tr('profileDiscoveryChooseRepo'));
     wrapper.append(node('span',tr('profileDiscoveryChooseRepo')),select);
     const search=node('button',tr('profileDiscover'));search.disabled=true;
     select.onchange=()=>{search.disabled=!select.value;};
@@ -233,7 +238,7 @@ function renderDiscovery(result,draft,generation){
   }
   if(!result.candidates.length){output.append(node('p',tr('profileDiscoveryNoMatch')));return;}
   output.append(node('p',tr('profileDiscoveryChooseSchema')));
-  const choice=node('select'),empty=node('option','—');empty.value='';choice.append(empty);
+  const choice=node('select'),empty=node('option','—');choice.setAttribute('aria-label',tr('profileDiscoveryChooseSchema'));empty.value='';choice.append(empty);
   result.candidates.forEach((c,i)=>{
     const option=node('option',[c.repo,c.branch,c.path,c.collection||tr('profileDiscoveryRoot'),c.idField,c.statusField].join(' · '));
     option.value=String(i);choice.append(option);
@@ -245,15 +250,22 @@ function renderDiscovery(result,draft,generation){
     const c=result.candidates[Number(choice.value)];
     detail.append(node('p',tr(c.observedMatches?'profileDiscoveryEvidence':'profileDiscoveryNoObserved')+': '+c.matchedIds.join(', ')));
     detail.append(node('p',tr('profileDiscoveryStatuses')+': '+c.statuses.join(', ')));
+    const mapped=Object.values(draft.github.map||{}).flat().map(x=>String(x).trim().toUpperCase());
+    const unmapped=c.statuses.filter(x=>!mapped.includes(x));
+    if(unmapped.length)detail.append(node('p',tr('profileDiscoveryUnmapped')+': '+unmapped.join(', '),'hint'));
     const dep=mappingSelect('dependencyField',c.dependencyFields),role=mappingSelect('profileRoleField',c.roleFields),issue=mappingSelect('profileIssueField',c.issueFields);
     const fields=node('div',null,'fields');fields.append(dep.wrapper,role.wrapper,issue.wrapper);
     const apply=node('button',tr('profileDiscoveryApply'));
+    const mappings=[dep,role,issue];
+    const updateApply=()=>{apply.disabled=mappings.some(m=>m.select.value==='__choose__');};
+    for(const m of mappings)m.select.onchange=updateApply;
+    updateApply();
     apply.onclick=()=>{
       if(generation!==discoveryGeneration||JSON.stringify(readProfileDraft())!==JSON.stringify(draft)){
         resetProfileDiscovery(tr('profileDiscoveryStale'));return;
       }
       const next=proposedProfile(draft,c,{dependency:dep.select.value,role:role.select.value,issue:issue.select.value});
-      setProfileMode('form',next);$('profileDiscoveryStatus').textContent=tr('profileDiscoveryApplied');
+      setProfileMode('form',next);$('profileDiscoveryStatus').textContent=tr('profileDiscoveryApplied')+(mappings.some(m=>!m.select.value)?' '+tr('profileDiscoveryUnverified'):'');
     };
     detail.append(fields,apply);
   };
@@ -282,7 +294,7 @@ async function startProfileDiscovery(repoOverride=''){
     if(JSON.stringify(readProfileDraft())!==JSON.stringify(draft)){resetProfileDiscovery(tr('profileDiscoveryStale'));return;}
     $('profileDiscoveryStatus').textContent='';
     renderDiscovery(result,draft,generation);
-  }catch(e){if(active())$('profileDiscoveryStatus').textContent=e.message;}
+  }catch(e){if(active())$('profileDiscoveryStatus').textContent=/permission denied/i.test(e.message)?tr('profileDiscoveryPermission'):e.message;}
   finally{if(active()){$('profileDiscover').disabled=false;$('profileDiscoveryCancel').disabled=true;}}
 }
 $('profileDiscover').onclick=()=>startProfileDiscovery();

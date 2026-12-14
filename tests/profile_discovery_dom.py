@@ -5,7 +5,7 @@ root=Path(__file__).resolve().parents[1]
 mock=r'''(() => {
 const repo={repo:'fictional/AudioExample',name:'AudioExample',branch:'trunk'};
 const schema={collection:'work.items',idField:'key',statusField:'state',dependencyFields:['deps'],roleFields:['agent'],issueFields:['ticket'],matchedIds:['AU-005'],observedMatches:1,statuses:['READY']};
-window.requests=[];window.hold=false;window.releaseRequest=null;
+window.requests=[];window.hold=false;window.releaseRequest=null;window.permission=true;
 window.mockSnapshot={language:'en',theme:'dark',hasToken:true,history:[],profiles:[],agents:[],tabs:[{id:1,title:'Resume au-005',url:'https://chatgpt.com/g/g-p-example-audio-example/c/one'}]};
 let stored={};
 window.chrome={runtime:{sendMessage:async m=>{
@@ -15,12 +15,13 @@ window.chrome={runtime:{sendMessage:async m=>{
     if(window.hold){await new Promise(r=>window.releaseRequest=r);window.hold=false;}
     if(m.action==='repositories')return {ok:true,data:{repositories:[repo],more:false}};
     if(m.action==='paths')return {ok:true,data:{paths:window.twoPaths?['work/board.json','queue.json']:['work/board.json']}};
-    if(m.action==='schema')return {ok:true,data:[schema]};
+    if(m.action==='schema'){if(window.failSchema)return {ok:false,error:'HTTP 404: Check path and access'};return {ok:true,data:[window.ambiguousFields?{...schema,roleFields:['agent','role'],issueFields:[],statuses:['READY','CUSTOM']}:schema]};}
     if(m.action==='repository')return {ok:true,data:repo};
   }
+  if(m.type==='settings'){Object.assign(mockSnapshot,m);return {ok:true,data:true};}
   if(m.type==='profileSave'){mockSnapshot.profiles.push(m.profile);return {ok:true,data:true};}
   return {ok:false,error:'Unsupported fixture request'};
-}},permissions:{contains:async()=>true,request:async()=>true},storage:{local:{get:async k=>({[k]:stored[k]}),set:async d=>Object.assign(stored,d)},onChanged:{addListener:()=>{}}}};
+}},permissions:{contains:async()=>window.permission,request:async()=>window.permission},storage:{local:{get:async k=>({[k]:stored[k]}),set:async d=>Object.assign(stored,d)},onChanged:{addListener:()=>{}}}};
 })();'''
 with sync_playwright() as p:
     browser=p.chromium.launch(executable_path='/usr/bin/chromium',headless=True,args=['--no-sandbox','--allow-file-access-from-files'])
@@ -51,6 +52,14 @@ with sync_playwright() as p:
     page.wait_for_function("mockSnapshot.profiles.length===1")
     assert page.evaluate("mockSnapshot.profiles[0].github.path")=='work/board.json'
     print('PASS: suggestion, validated proposal and explicit save')
+    page.locator('#profileJsonMode').click()
+    original=page.locator('#profileJson').input_value()
+    page.locator('#profileFormMode').click()
+    assert page.locator('#profilePrefix').input_value()=='AU'
+    page.locator('#profileJsonMode').click()
+    assert page.locator('#profileJson').input_value()==original
+    assert page.evaluate("mockSnapshot.profiles.length")==1
+    print('PASS: form and advanced JSON round trip without saving')
     page.locator('#profileClose').click()
     page.evaluate("mockSnapshot.profiles=[]; window.twoPaths=true")
     page.reload(); page.evaluate('window.twoPaths=true')
@@ -76,5 +85,51 @@ with sync_playwright() as p:
     assert page.locator('#profileDiscoveryStatus').inner_text()=='Discovery cancelled.'
     assert page.locator('#profileDiscoveryResults').inner_text()==''
     print('PASS: cancellation ignores stale reply')
+    page.locator('#profileNew').click()
+    page.evaluate('window.permission=false')
+    before=page.evaluate("requests.filter(x=>x.type==='profileDiscovery').length")
+    page.locator('#profileDiscover').click()
+    page.get_by_text('GitHub access was not granted.',exact=True).wait_for()
+    assert page.evaluate("requests.filter(x=>x.type==='profileDiscovery').length")==before
+    print('PASS: denied permission makes no discovery requests')
+    page.evaluate('window.permission=true; window.twoPaths=false; window.failSchema=true')
+    page.locator('#profileDiscover').click()
+    page.get_by_text('No compatible schema found.',exact=False).wait_for()
+    page.get_by_text('Could not verify: 1',exact=True).click()
+    page.get_by_text('HTTP 404: Check path and access',exact=False).wait_for()
+    print('PASS: unavailable queue reports the actual error')
+    page.evaluate('window.failSchema=false; window.ambiguousFields=true')
+    page.locator('#profileDiscover').click()
+    page.get_by_text('Statuses outside the current mapping',exact=False).wait_for()
+    apply=page.get_by_role('button',name='Use proposal')
+    assert not apply.is_enabled()
+    page.locator('#profileDiscoveryResults').get_by_label('Role field',exact=True).select_option('agent')
+    assert apply.is_enabled()
+    apply.click()
+    assert page.locator('#profileFields').get_by_label('Issue field',exact=True).input_value()==''
+    assert 'Unverified fields are blank' in page.locator('#profileDiscoveryStatus').inner_text()
+    print('PASS: ambiguous optional fields require choice, missing mappings remain editable')
+    page.locator('#profileNew').click()
+    page.evaluate('window.hold=true; window.releaseRequest=null')
+    page.locator('#profileDiscover').click()
+    page.wait_for_function('window.releaseRequest!==null')
+    page.locator('#profileFields').get_by_label('Profile name',exact=True).fill('Edited fixture')
+    page.evaluate('window.releaseRequest()')
+    page.wait_for_timeout(200)
+    assert page.locator('#profileDiscoveryResults').inner_text()==''
+    assert page.locator('#profileFields').get_by_label('Profile name',exact=True).input_value()=='Edited fixture'
+    print('PASS: changed draft invalidates delayed result')
+    page.locator('#profileClose').click()
+    page.locator('#language').select_option('sk')
+    page.wait_for_function("document.documentElement.lang==='sk'")
+    page.locator('#theme').select_option('light')
+    page.wait_for_function("document.documentElement.dataset.theme==='light'")
+    page.locator('#profiles').click()
+    page.locator('#profileNew').click()
+    assert page.locator('#profileDiscover').inner_text()=='Vyhľadať na GitHube'
+    page.locator('#profileClose').click()
+    page.locator('#theme').select_option('system')
+    page.wait_for_function("document.documentElement.dataset.theme==='system'")
+    print('PASS: Slovak labels and light/system/dark themes')
     assert not errors,errors
     browser.close()

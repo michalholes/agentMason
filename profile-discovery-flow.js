@@ -18,14 +18,13 @@ export function projectNameHint(tabs,draft){
 export function matchingRepositories(repositories,hint,prefix){
   const h=key(hint),p=key(prefix);
   const names=repositories.filter(r=>h&&repoKey(r)===h);
-  if(names.length)return names;
   const near=repositories.filter(r=>h&&repoKey(r).includes(h));
-  if(near.length)return near;
-  return repositories.filter(r=>p&&repoKey(r).startsWith(p));
+  const byPrefix=repositories.filter(r=>p&&repoKey(r).startsWith(p));
+  return [...new Map([...names,...near,...byPrefix].map(r=>[r.repo.toLowerCase(),r])).values()];
 }
 const isRateError=e=>/rate limit|HTTP 429|HTTP 401|HTTP 403|network error|permission denied/i.test(String(e.message));
 const queueOrder=path=>/(?:^|\/)(?:queue|packages|tasks|work[-_]?packages|work[-_]?items|board)(?:[._-]|\/|$)/i.test(path)?0:/(?:^|\/)(?:coordination|planning|project)(?:\/|$)/i.test(path)?1:2;
-export async function searchProfile({draft,ids,hint,prefix,request,active=()=>true,progress=()=>{}}){
+export async function searchProfile({draft,ids=[],hint,prefix,request,active=()=>true,progress=()=>{}}){
   const assertActive=()=>{if(!active())throw Error('DISCOVERY_CANCELLED');};
   const get=async m=>{assertActive();const r=await request(m);assertActive();return r;};
   let repositories=[],incomplete=false,selected=[];
@@ -37,7 +36,7 @@ export async function searchProfile({draft,ids,hint,prefix,request,active=()=>tr
   }else{
     let page=1,more=true;
     while(more){
-      const r=await get({action:'repositories',query:hint||prefix,page});
+      const r=await get({action:'repositories',query:key(hint)||prefix,page});
       repositories.push(...r.repositories);
       incomplete||=r.incomplete===true;
       more=r.more;page++;
@@ -45,9 +44,13 @@ export async function searchProfile({draft,ids,hint,prefix,request,active=()=>tr
     repositories=[...new Map(repositories.map(r=>[r.repo.toLowerCase(),r])).values()];
     selected=matchingRepositories(repositories,hint,prefix);
     // Name matches only select the search scope, never a validated profile.
-    // Other accessible repositories remain explicitly selectable.
+    // If no name matches, actual observed IDs can still establish a
+    // candidate in repositories with unrelated historical names.
+    if(!selected.length&&ids.length)selected=repositories;
   }
+  const scanned=[];
   for(const repo of selected){
+    scanned.push(repo.repo);
     let paths;
     try{
       if(draft.github.repo&&draft.github.path)paths=[draft.github.path];
@@ -72,7 +75,7 @@ export async function searchProfile({draft,ids,hint,prefix,request,active=()=>tr
       }
     }
   }
-  return {repositories,candidates,errors,incomplete,scanned:selected.map(r=>r.repo)};
+  return {repositories,candidates,errors,incomplete,scanned};
 }
 export function proposedProfile(draft,candidate,choices={}){
   const p=structuredClone(draft);
