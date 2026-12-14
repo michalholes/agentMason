@@ -72,7 +72,17 @@ export function inferQueueSchemas(doc,{pattern,ids=[]}){
         const dependencyFields=optionalFields(rows,fields,'dependency',depValue);
         const roleFields=optionalFields(rows,fields,'role',stringValue);
         const issueFields=optionalFields(rows,fields,'issue',issueValue);
+        // A conventional role code and its descriptive role_name are not
+        // competing role identifiers when every row demonstrates that pair.
+        const preferredRoles=roleFields.filter(f=>f.split('.').at(-1)==='role'&&
+          roleFields.includes(f+'_name')&&rows.every(r=>{
+            const code=getPath(r,f),name=getPath(r,f+'_name');
+            return typeof code==='string'&&/^A\d+$/i.test(code)&&stringValue(name)&&
+              /[a-z]/i.test(name)&&norm(name)!==norm(code)&&!/^A\d+$/i.test(name);
+          }));
+        const preferredRoleField=roleFields.length===2&&preferredRoles.length===1?preferredRoles[0]:null;
         results.push({collection:c.path,idField,statusField,dependencyFields,roleFields,issueFields,
+          ...(preferredRoleField?{preferredRoleField}:{}),
           matchedIds:expected.size?matched:matching,observedMatches:matched.length,
           statuses:[...new Set(rows.map(r=>norm(getPath(r,statusField))))].sort(),rowCount:rows.length});
       }

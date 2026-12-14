@@ -82,3 +82,15 @@ test('a status alias used as ID leaves a distinct real status candidate',()=>{
   assert.deepEqual(c.statuses,['DONE','READY']);
   assert.equal(evaluateGithub({path:'queue.json',...c,map:{ready:['READY'],wait:[],stop:['DONE']}},'AU-005',doc,null).kind,'ready');
 });
+
+test('canonical role code and descriptive role_name establish a preferred mapping',()=>{
+  const doc={items:[{id:'AU-005',status:'READY',role:'A05',role_name:'Example development',issue:5,dependencies:[]},{id:'AU-004',status:'DONE',role:'A02',role_name:'Example quality assurance',issue:4,dependencies:[]}]};
+  const [c]=inferQueueSchemas(doc,observed);
+  assert.deepEqual(c.roleFields,['role','role_name']);
+  assert.equal(c.preferredRoleField,'role');
+  const ambiguous=structuredClone(doc);
+  ambiguous.items[0].role_name='A07';
+  assert.equal(inferQueueSchemas(ambiguous,observed)[0].preferredRoleField,undefined);
+  const extra=structuredClone(doc);extra.items.forEach(r=>r.agent='A08');
+  assert.equal(inferQueueSchemas(extra,observed)[0].preferredRoleField,undefined);
+});

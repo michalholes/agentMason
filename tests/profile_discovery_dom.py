@@ -4,7 +4,7 @@ from playwright.sync_api import sync_playwright
 root=Path(__file__).resolve().parents[1]
 mock=r'''(() => {
 const repo={repo:'fictional/AudioExample',name:'AudioExample',branch:'trunk'};
-const schema={collection:'work.items',idField:'key',statusField:'state',dependencyFields:['deps'],roleFields:['agent'],issueFields:['ticket'],matchedIds:['AU-005'],observedMatches:1,statuses:['READY']};
+const schema={collection:'work.items',idField:'key',statusField:'state',dependencyFields:['deps'],roleFields:['role','role_name'],preferredRoleField:'role',issueFields:['ticket'],matchedIds:['AU-005'],observedMatches:1,statuses:['READY']};
 window.requests=[];window.hold=false;window.releaseRequest=null;window.permission=true;
 window.mockSnapshot={language:'en',theme:'dark',hasToken:true,history:[],profiles:[],agents:[],tabs:[{id:1,title:'Resume au-005',url:'https://chatgpt.com/g/g-p-example-audio-example/c/one'}]};
 let stored={};
@@ -14,8 +14,8 @@ window.chrome={runtime:{sendMessage:async m=>{
   if(m.type==='profileDiscovery'){
     if(window.hold){await new Promise(r=>window.releaseRequest=r);window.hold=false;}
     if(m.action==='repositories')return {ok:true,data:{repositories:[repo],more:false}};
-    if(m.action==='paths')return {ok:true,data:{paths:window.twoPaths?['work/board.json','queue.json']:['work/board.json']}};
-    if(m.action==='schema'){if(window.failSchema)return {ok:false,error:'HTTP 404: Check path and access'};return {ok:true,data:[window.ambiguousFields?{...schema,roleFields:['agent','role'],issueFields:[],statuses:['READY','CUSTOM']}:schema]};}
+    if(m.action==='paths')return {ok:true,data:{paths:window.twoPaths?['work/board.json','queue.json']:['work/board.json'],incomplete:!!window.incompleteTree}};
+    if(m.action==='schema'){if(window.failSchema||(window.partialFailure&&m.path==='queue.json'))return {ok:false,error:'HTTP 404: Check path and access'};if(window.twoCollections)return {ok:true,data:[{...schema,collection:'packages'},{...schema,collection:'requirements'}]};return {ok:true,data:[window.ambiguousFields?{...schema,roleFields:['agent','role'],preferredRoleField:undefined,issueFields:[],statuses:['READY','CUSTOM']}:schema]};}
     if(m.action==='repository')return {ok:true,data:repo};
   }
   if(m.type==='settings'){Object.assign(mockSnapshot,m);return {ok:true,data:true};}
@@ -38,20 +38,20 @@ with sync_playwright() as p:
     assert page.locator('#profileFields').get_by_label('Branch (empty = default)',exact=True).input_value()==''
     page.locator('#profileDiscover').click()
     page.get_by_text('Verified IDs: AU-005',exact=True).wait_for()
-    page.get_by_role('button',name='Use proposal').click()
+    assert page.get_by_role('button',name='Use proposal').count()==0
     assert page.locator('#profileFields').get_by_label('Repository',exact=True).input_value()=='fictional/AudioExample'
     assert page.locator('#profileFields').get_by_label('Branch (empty = default)',exact=True).input_value()=='trunk'
     assert page.locator('#profileFields').get_by_label('JSON path',exact=True).input_value()=='work/board.json'
     assert page.locator('#profileFields').get_by_label('ID field',exact=True).input_value()=='key'
     assert page.locator('#profileFields').get_by_label('Dependencies field',exact=True).input_value()=='deps'
-    assert page.locator('#profileFields').get_by_label('Role field',exact=True).input_value()=='agent'
+    assert page.locator('#profileFields').get_by_label('Role field',exact=True).input_value()=='role'
     assert page.locator('#profileFields').get_by_label('Issue field',exact=True).input_value()=='ticket'
     assert not page.locator('#profileAutoRegister').is_checked()
     assert page.evaluate("requests.filter(x=>x.type==='profileSave').length")==0
     page.locator('#profileSave').click()
     page.wait_for_function("mockSnapshot.profiles.length===1")
     assert page.evaluate("mockSnapshot.profiles[0].github.path")=='work/board.json'
-    print('PASS: suggestion, validated proposal and explicit save')
+    print('PASS: single-result automatic draft fill, canonical role mapping and explicit save')
     page.locator('#profileJsonMode').click()
     original=page.locator('#profileJson').input_value()
     page.locator('#profileFormMode').click()
@@ -68,11 +68,11 @@ with sync_playwright() as p:
     page.locator('#profileNew').click()
     assert page.locator('#profilePrefix').input_value()=='AU'
     page.locator('#profileDiscover').click()
-    page.get_by_text('Choose a verified configuration',exact=True).wait_for()
+    page.locator('#profileDiscoveryResults').get_by_text('Choose a verified configuration',exact=True).wait_for()
     assert page.get_by_role('button',name='Use proposal').count()==0
-    page.locator('#profileDiscoveryResults select').last.select_option('1')
-    page.get_by_role('button',name='Use proposal').wait_for()
-    page.get_by_role('button',name='Use proposal').click()
+    assert page.locator('#profileFields').get_by_label('Repository',exact=True).input_value()=='fictional/AudioExample'
+    assert page.locator('#profileFields').get_by_label('JSON path',exact=True).input_value()==''
+    page.locator('#profileDiscoveryResults').get_by_label('Choose a verified configuration',exact=True).select_option('1')
     assert page.locator('#profileFields').get_by_label('JSON path',exact=True).input_value() in ['queue.json','work/board.json']
     print('PASS: manual New and explicit ambiguous schema selection')
     page.locator('#profileNew').click()
@@ -101,14 +101,104 @@ with sync_playwright() as p:
     page.evaluate('window.failSchema=false; window.ambiguousFields=true')
     page.locator('#profileDiscover').click()
     page.get_by_text('Statuses outside the current mapping',exact=False).wait_for()
-    apply=page.get_by_role('button',name='Use proposal')
-    assert not apply.is_enabled()
+    assert page.locator('#profileFields').get_by_label('Repository',exact=True).input_value()=='fictional/AudioExample'
+    assert page.locator('#profileFields').get_by_label('JSON path',exact=True).input_value()=='work/board.json'
+    assert page.locator('#profileFields').get_by_label('Role field',exact=True).input_value()==''
+    page.locator('#profileFields').get_by_label('Profile name',exact=True).fill('My edited name')
     page.locator('#profileDiscoveryResults').get_by_label('Role field',exact=True).select_option('agent')
-    assert apply.is_enabled()
-    apply.click()
+    assert page.locator('#profileFields').get_by_label('Role field',exact=True).input_value()=='agent'
+    assert page.locator('#profileFields').get_by_label('Profile name',exact=True).input_value()=='My edited name'
     assert page.locator('#profileFields').get_by_label('Issue field',exact=True).input_value()==''
-    assert 'Unverified fields are blank' in page.locator('#profileDiscoveryStatus').inner_text()
+    assert 'Review unverified' in page.locator('#profileDiscoveryStatus').inner_text()
+    assert page.get_by_text('Verified IDs: AU-005',exact=True).is_visible()
+    assert page.evaluate("requests.filter(x=>x.type==='profileSave').length")==0
     print('PASS: ambiguous optional fields require choice, missing mappings remain editable')
+    page.locator('#profileNew').click()
+    page.evaluate('window.ambiguousFields=false')
+    page.locator('#profileFields').get_by_label('Role field',exact=True).fill('custom.role')
+    page.locator('#profileDiscover').click()
+    page.get_by_text('Verified IDs: AU-005',exact=True).wait_for()
+    assert page.locator('#profileFields').get_by_label('Role field',exact=True).input_value()=='custom.role'
+    assert page.locator('#profileFields').get_by_label('JSON path',exact=True).input_value()=='work/board.json'
+    print('PASS: manual mapping retained while verified fields are filled')
+    page.locator('#profileNew').click()
+    page.locator('#profileJsonMode').click()
+    page.locator('#profileJson').fill(page.evaluate("JSON.stringify({...JSON.parse(document.querySelector('#profileJson').value),roleField:'advanced.role'})"))
+    page.locator('#profileFormMode').click()
+    page.locator('#profileDiscover').click()
+    page.get_by_text('Verified IDs: AU-005',exact=True).wait_for()
+    assert page.locator('#profileFields').get_by_label('Role field',exact=True).input_value()=='advanced.role'
+    print('PASS: manual advanced JSON mapping retained')
+    page.locator('#profileNew').click()
+    page.evaluate('window.incompleteTree=true')
+    page.locator('#profileDiscover').click()
+    page.get_by_text('Results are incomplete.',exact=True).wait_for()
+    assert page.locator('#profileFields').get_by_label('JSON path',exact=True).input_value()==''
+    page.locator('#profileDiscoveryResults').get_by_label('Choose a verified configuration',exact=True).select_option('0')
+    assert page.locator('#profileFields').get_by_label('JSON path',exact=True).input_value()=='work/board.json'
+    page.evaluate('window.incompleteTree=false')
+    print('PASS: incomplete discovery disclosed; explicit schema selection fills draft')
+    page.locator('#profileNew').click()
+    page.evaluate('window.twoPaths=true; window.partialFailure=true')
+    page.locator('#profileDiscover').click()
+    page.get_by_text('Results are incomplete.',exact=True).wait_for()
+    assert page.get_by_text('Could not verify: 1',exact=True).is_visible()
+    assert page.locator('#profileFields').get_by_label('JSON path',exact=True).input_value()==''
+    selector=page.locator('#profileDiscoveryResults').get_by_label('Choose a verified configuration',exact=True)
+    assert selector.is_visible()
+    assert selector.input_value()==''
+    selector.select_option('0')
+    assert page.locator('#profileFields').get_by_label('JSON path',exact=True).input_value()=='work/board.json'
+    page.evaluate('window.twoPaths=false; window.partialFailure=false')
+    print('PASS: partial read failure prevents unique-result automatic fill')
+    page.locator('#profileNew').click()
+    page.evaluate('window.twoCollections=true')
+    page.locator('#profileDiscover').click()
+    selector=page.locator('#profileDiscoveryResults').get_by_label('Choose a verified configuration',exact=True)
+    selector.wait_for()
+    assert page.locator('#profileFields').get_by_label('JSON path',exact=True).input_value()=='work/board.json'
+    assert page.locator('#profileFields').get_by_label('JSON collection path (dots)',exact=True).input_value()==''
+    confirmations=[]
+    def dismiss_manual(dialog):
+        confirmations.append(dialog.message)
+        dialog.dismiss()
+    page.on('dialog',dismiss_manual)
+    before=page.evaluate("requests.filter(x=>x.type==='profileSave').length")
+    page.locator('#profileSave').click()
+    assert len(confirmations)==1 and 'empty collection means the JSON root' in confirmations[0]
+    assert page.evaluate("requests.filter(x=>x.type==='profileSave').length")==before
+    # Mode switching must not silently resolve an ambiguous schema.
+    page.locator('#profileJsonMode').click()
+    page.locator('#profileFormMode').click()
+    page.locator('#profileSave').click()
+    assert len(confirmations)==2
+    assert page.evaluate("requests.filter(x=>x.type==='profileSave').length")==before
+    page.remove_listener('dialog',dismiss_manual)
+    # Explicit manual resolution remains possible.
+    page.locator('#profileFields').get_by_label('JSON collection path (dots)',exact=True).fill('manual.collection')
+    def accept_manual(dialog):
+        confirmations.append(dialog.message)
+        dialog.accept()
+    page.once('dialog',accept_manual)
+    page.locator('#profileSave').click()
+    page.wait_for_function("mockSnapshot.profiles.some(x=>x.github.collection==='manual.collection')")
+    assert len(confirmations)==3
+    print('PASS: unresolved collection cannot silently save as root; explicit manual mapping can save')
+    page.reload(); page.evaluate('window.twoCollections=true')
+    page.locator('#prefixSuggestionsList button').first.wait_for()
+    page.locator('#profiles').click()
+    page.locator('#profileNew').click()
+    page.locator('#profileDiscover').click()
+    selector=page.locator('#profileDiscoveryResults').get_by_label('Choose a verified configuration',exact=True)
+    selector.wait_for()
+    selector.select_option('1')
+    page.locator('#profileSave').click()
+    page.wait_for_function("mockSnapshot.profiles.some(x=>x.github.collection==='requirements')")
+    page.evaluate('window.twoCollections=false')
+    print('PASS: explicitly selected collection saves without extra confirmation')
+    page.reload()
+    page.locator('#prefixSuggestionsList button').first.wait_for()
+    page.locator('#profiles').click()
     page.locator('#profileNew').click()
     page.evaluate('window.hold=true; window.releaseRequest=null')
     page.locator('#profileDiscover').click()

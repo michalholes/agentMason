@@ -60,7 +60,7 @@ export async function searchProfile({draft,ids=[],hint,prefix,request,active=()=
       }
     }catch(e){
       if(!active()||isRateError(e))throw e;
-      errors.push({repo:repo.repo,message:e.message});continue;
+      incomplete=true;errors.push({repo:repo.repo,message:e.message});continue;
     }
     paths=[...new Set(paths)].sort((a,b)=>queueOrder(a)-queueOrder(b)||a.localeCompare(b));
     for(let i=0;i<paths.length;i++){
@@ -71,7 +71,7 @@ export async function searchProfile({draft,ids=[],hint,prefix,request,active=()=
         candidates.push(...schemas.map(schema=>({...repo,path,...schema})));
       }catch(e){
         if(!active()||isRateError(e))throw e;
-        errors.push({repo:repo.repo,path,message:e.message});
+        incomplete=true;errors.push({repo:repo.repo,path,message:e.message});
       }
     }
   }
@@ -85,4 +85,13 @@ export function proposedProfile(draft,candidate,choices={}){
     dependencyField:choices.dependency??''};
   p.roleField=choices.role??'';p.issueField=choices.issue??'';
   return p;
+}
+
+// Only an independently validated sole field or a demonstrated conventional
+// role-code mapping is automatic. Remaining optional choices are independent.
+export function discoveryMappings(candidate){
+  const one=fields=>fields.length===1?fields[0]:'';
+  return {dependency:one(candidate.dependencyFields),
+    role:one(candidate.roleFields)||(candidate.roleFields.includes(candidate.preferredRoleField)?candidate.preferredRoleField:''),
+    issue:one(candidate.issueFields)};
 }

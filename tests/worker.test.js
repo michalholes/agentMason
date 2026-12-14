@@ -319,3 +319,134 @@ test('explicit profile discovery respects permission and does not change configu
   assert.equal(discoveryReads,count+1);
   assert.deepEqual(store.watchdog,before);
 });
+
+async function withBulkFixture(run){
+ const oldStore=store,oldTabs=copy(tabs),oldFetch=globalThis.fetch;
+ const p=profile({...PROFILE_TEMPLATE,id:'bulk-fixture',name:'Bulk fixture',project:'g-p-bulkfixture',autoRegister:true,autoStart:true,github:{...PROFILE_TEMPLATE.github,repo:'fixture/bulk'}});
+ const rows=[
+  {id:'EX-101',status:'READY',issue:101,role:'A01',dependencies:[]},
+  {id:'EX-102',status:'WAITING',issue:102,role:'A02',dependencies:['EX-101']},
+  {id:'EX-103',status:'PARTIAL',issue:103,role:'A03',dependencies:[]},
+  {id:'EX-104',status:'READY',issue:104,role:'A04',dependencies:[]},
+  {id:'EX-105',status:'READY',issue:105,role:'A05',dependencies:[]},
+  {id:'EX-106',status:'CUSTOM',issue:106,role:'A06',dependencies:[]},
+  {id:'EX-107',status:'DONE',issue:107,role:'A07',dependencies:[]}
+ ];
+ const control={queueUnavailable:false,mutate:null};
+ const baseTabs=rows.map((r,i)=>({id:7100+i,title:'Fixture '+r.id,url:'https://chatgpt.com/g/g-p-bulkfixture/c/bulk-'+i,status:'complete'}));
+ store={watchdog:{agents:[],history:[],language:'en',theme:'system',token:'test-token',profiles:[p],automationEnabled:true}};
+ tabs.splice(0,tabs.length,...baseTabs);
+ const before=submitted.length;
+ globalThis.fetch=async (url,options)=>{
+  assert.equal(options.method,'GET');
+  if(url.includes('/contents/')){
+   if(control.queueUnavailable)throw Error('fixture network unavailable');
+   return {ok:true,json:async()=>({type:'file',encoding:'base64',content:Buffer.from(JSON.stringify({tasks:rows})).toString('base64')})};
+  }
+  const id=Number(url.split('/').at(-1));
+  if(control.mutate)control.mutate(id);
+  if(id===104)throw Error('fixture issue unavailable');
+  return {ok:true,json:async()=>({state:id===105?'closed':'open',labels:[]})};
+ };
+ const scan=()=>rpc('discover',{profileId:p.id});
+ const add=(rs)=>rpc('bulkAdd',{profileId:p.id,tabIds:rs.map(r=>r.tabId),selections:rs.map(({tabId,key,packageId,config,scanMapping})=>({tabId,key,packageId,config,scanMapping}))});
+ try{await run({p,rows,control,scan,add,baseTabs});assert.equal(submitted.length,before,'bulk addition must not dispatch a prompt');}
+ finally{store=oldStore;tabs.splice(0,tabs.length,...oldTabs);globalThis.fetch=oldFetch;}
+}
+
+test('explicit bulk add starts monitoring ready, waiting, partial, unknown and failed-check packages without dispatch',async()=>{
+ await withBulkFixture(async ({scan,add})=>{
+  const rs=await scan();
+  const result=await add(rs);
+  assert.deepEqual({count:result.count,started:result.started,stopped:result.stopped,skipped:result.skipped},{count:6,started:5,stopped:1,skipped:1});
+  const agents=store.watchdog.agents;
+  for(const id of ['EX-101','EX-102','EX-103','EX-104','EX-106'])assert.equal(agents.find(a=>a.config.packageId===id).mode,'running',id);
+  assert.equal(agents.find(a=>a.config.packageId==='EX-102').reason,'DEPENDENCIES');
+  assert.equal(agents.find(a=>a.config.packageId==='EX-103').state,'WAITING');
+  assert.match(agents.find(a=>a.config.packageId==='EX-104').reason,/^GH_ERROR:/);
+  assert.equal(agents.find(a=>a.config.packageId==='EX-106').reason,'GH_UNKNOWN');
+  assert.equal(agents.find(a=>a.config.packageId==='EX-105').mode,'stopped');
+  assert.equal(result.results.find(r=>r.packageId==='EX-105').reason,'ISSUE_CLOSED');
+  assert.equal(result.results.find(r=>r.packageId==='EX-107').reason,'TERMINAL');
+  assert.ok(agents.every(a=>a.cycles===0&&a.dispatch===null));
+ });
+});
+
+test('bulk add honors profile autoStart off, global off and individual add remains stopped',async()=>{
+ await withBulkFixture(async ({p,scan,add,baseTabs})=>{
+  await rpc('profileSave',{profile:{...p,autoStart:false}});
+  const r1=await add((await scan()).slice(0,1));
+  assert.equal(r1.started,0);assert.equal(r1.results[0].reason,'BULK_AUTOSTART_OFF');
+  await rpc('profileSave',{profile:p});
+  await rpc('settings',{automationEnabled:false});
+  const r2=await add((await scan()).filter(r=>r.packageId==='EX-102'));
+  assert.equal(r2.started,0);assert.equal(r2.results[0].reason,'BULK_GLOBAL_OFF');
+  const r3=(await scan()).find(r=>r.packageId==='EX-103');
+  await rpc('settings',{automationEnabled:true});
+  await rpc('add',{tabId:baseTabs[2].id,config:r3.config});
+  assert.equal(store.watchdog.agents.find(a=>a.tabId===baseTabs[2].id).mode,'stopped');
+  assert.ok(store.watchdog.agents.every(a=>a.mode==='stopped'));
+ });
+});
+
+test('bulk add rechecks current identity and all duplicate conversations after scan and GitHub reads',async()=>{
+ await withBulkFixture(async ({scan,add,baseTabs,control})=>{
+  const rs=await scan();
+  baseTabs[0].url='https://chatgpt.com/g/g-p-bulkfixture/c/different';
+  tabs.push({...baseTabs[1],id:7990,url:'https://chatgpt.com/g/g-p-bulkfixture/c/duplicate'});
+  control.mutate=id=>{if(id===103)baseTabs[2].title='Fixture EX-107';};
+  const r=await add(rs.slice(0,3));
+  assert.equal(r.count,0);assert.equal(r.skipped,3);
+  assert.deepEqual(r.results.map(x=>x.reason),['BULK_STALE_TAB','PACKAGE_DUPLICATE','BULK_STALE_TAB']);
+  assert.equal(store.watchdog.agents.length,0);
+ });
+});
+
+test('bulk add after successful scan starts monitoring if the fresh queue read fails, but never uses old readiness',async()=>{
+ await withBulkFixture(async ({scan,add,control})=>{
+  const rs=await scan();
+  control.queueUnavailable=true;
+  const r=await add(rs.slice(0,1));
+  assert.equal(r.started,1);
+  const a=store.watchdog.agents[0];
+  assert.equal(a.mode,'running');assert.equal(a.state,'WAITING');assert.equal(a.githubState.kind,'unknown');
+  assert.equal(a.lastGithubSuccess,null);assert.equal(a.config.github.issue,'101');assert.equal(a.dispatch,null);
+  assert.match(a.reason,/^GH_ERROR:/);
+ });
+});
+
+test('bulk add cannot use prior queue metadata when saved configuration changed',async()=>{
+ await withBulkFixture(async ({p,scan,add,control})=>{
+  const rs=await scan();
+  await rpc('profileSave',{profile:{...p,github:{...p.github,path:'different.json'}}});
+  control.queueUnavailable=true;
+  const r=await add(rs.slice(0,1));
+  assert.equal(r.count,0);assert.equal(r.results[0].reason,'PROFILE_READ_FAILED');
+ });
+});
+
+test('bulk add fallback respects a changed issue or role field mapping',async()=>{
+ await withBulkFixture(async ({p,scan,add,control})=>{
+  const rs=await scan();
+  await rpc('profileSave',{profile:{...p,issueField:'different.issue'}});
+  control.queueUnavailable=true;
+  const r=await add(rs.slice(0,1));
+  assert.equal(r.count,0);assert.equal(r.results[0].reason,'PROFILE_READ_FAILED');
+ });
+});
+
+test('bulk-started waiting and failed-check agents do not dispatch in the next ordinary check',async()=>{
+ await withBulkFixture(async ({scan,add})=>{
+  const rs=(await scan()).filter(r=>['EX-102','EX-104'].includes(r.packageId));
+  tabs.splice(0,tabs.length,...tabs.filter(t=>rs.some(r=>r.tabId===t.id)));
+  for(const r of rs)probes.set(r.tabId,{kind:'idle',signalId:'bulk-fixture-signal-'+r.tabId});
+  try{
+   assert.equal((await add(rs)).started,2);
+   await rpc('check');
+   const a=store.watchdog.agents;
+   assert.ok(a.every(x=>x.mode==='running'&&x.state==='WAITING'&&x.cycles===0&&x.dispatch===null));
+   assert.equal(a.find(x=>x.config.packageId==='EX-102').reason,'DEPENDENCIES');
+   assert.match(a.find(x=>x.config.packageId==='EX-104').reason,/^GH_ERROR:/);
+  }finally{for(const r of rs)probes.delete(r.tabId);}
+ });
+});
