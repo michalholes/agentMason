@@ -1011,7 +1011,13 @@
         "SK/EN, themes, native and synthetic browser regressions"
       ],
       "output": "Feature branch, PR and exact-head test evidence.",
-      "remaining": "Combined regression and owner PC live discovery retest outstanding."
+      "remaining": "Combined regression and owner PC retest outstanding. Owner found extra Use proposal step; confirmed source-level UX gap; follow-up pending until AM-025 releases shared dashboard ownership.",
+      "followup": {
+        "status": "WAITING",
+        "reason": "AM-025 owns shared dashboard files; coordinate after handoff/integration",
+        "scope": "Automatically prefill editable draft on unambiguous verified discovery; retain explicit Save and ambiguity handling.",
+        "source": "https://github.com/michalholes/agentMason/issues/33#issuecomment-7701248894"
+      }
     },
     {
       "id": "AM-024",
