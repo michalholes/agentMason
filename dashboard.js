@@ -445,6 +445,8 @@ const cloudCategoryIds={githubToken:'Token',inventory:'Inventory',history:'Histo
 const cloudCategoryLabels={githubToken:'cloudToken',inventory:'cloudInventory',history:'cloudHistory',statistics:'cloudStatistics'};
 Object.assign(sk,{cloudRememberHeading:'Heslo zálohy na tomto zariadení',cloudRememberPassword:'Zapamätať heslo na tomto zariadení',cloudRememberHint:'Heslo sa po úspešnej operácii uloží lokálne v profile Chrome bez ochrany systémovým trezorom. Pri kompromitácii profilu môže byť čitateľné. Do záloh ani na Drive sa neukladá. Po reštarte znova potvrďte účet; synchronizácia sa nezapne sama.',cloudForgetPassword:'Zabudnúť heslo',cloudRemembered:'Heslo je uložené. Prázdne pole použije uložené heslo.',cloudRememberNext:'Heslo sa uloží po úspešnej operácii.',cloudNotRemembered:'Heslo nie je uložené.',cloudForgot:'Heslo odstránené; automatická synchronizácia vypnutá.',cloudExportProgress:'Šifrujem a ukladám zálohu…',cloudListProgress:'Načítavam zálohy…',cloudListDone:'Zálohy načítané. Vyberte zálohu.',cloudPreviewProgress:'Sťahujem a dešifrujem zálohu…',cloudPreviewReady:'Náhľad je pripravený. Skontrolujte údaje a potvrďte obnovu.',cloudPreviewCancelled:'Náhľad zrušený. Vytvorte nový náhľad.',cloudApplyProgress:'Obnovujem potvrdenú zálohu…',cloudBadPassword:'Nesprávne heslo alebo poškodená záloha. Skontrolujte heslo a skúste znova.',cloudNetworkError:'Pripojenie k Drive zlyhalo. Skontrolujte sieť a skúste znova.',cloudReconnectError:'Pripojenie k účtu Drive nie je platné. Pripojte a potvrďte účet znova.',cloudPreviewExpired:'Náhľad už nie je platný. Vytvorte nový náhľad.',cloudInvalidBackup:'Neplatná alebo nepodporovaná záloha. Vyberte inú zálohu.',cloudOperationError:'Operácia zlyhala. Skontrolujte pripojenie a nastavenia a skúste znova.'});
 Object.assign(en,{cloudRememberHeading:'Backup password on this device',cloudRememberPassword:'Remember password on this device',cloudRememberHint:'After a successful operation the password is saved locally in the Chrome profile, without OS credential vault protection. A compromised profile may expose it. It is not included in backups or sent to Drive. Confirm the account again after browser restart; synchronization is not enabled automatically.',cloudForgetPassword:'Forget password',cloudRemembered:'Password saved. Leave the field blank to use it.',cloudRememberNext:'Password will be saved after a successful operation.',cloudNotRemembered:'Password is not saved.',cloudForgot:'Password removed; automatic synchronization disabled.',cloudExportProgress:'Encrypting and saving backup…',cloudListProgress:'Loading backups…',cloudListDone:'Backups loaded. Select a backup.',cloudPreviewProgress:'Downloading and decrypting backup…',cloudPreviewReady:'Preview ready. Review the data and confirm restore.',cloudPreviewCancelled:'Preview cancelled. Create a new preview.',cloudApplyProgress:'Restoring confirmed backup…',cloudBadPassword:'Incorrect password or damaged backup. Check the password and try again.',cloudNetworkError:'Drive connection failed. Check your network and try again.',cloudReconnectError:'Drive account connection is no longer valid. Reconnect and confirm the account.',cloudPreviewExpired:'Preview is no longer valid. Create a new preview.',cloudInvalidBackup:'Invalid or unsupported backup. Select another backup.',cloudOperationError:'Operation failed. Check the connection and settings and try again.'});
+Object.assign(sk,{cloudCredentialWarning:'Operácia bola úspešná, ale nové heslo sa nepodarilo uložiť. Pred ďalšou operáciou skontrolujte stav hesla.',cloudCredentialUnavailable:'Lokálne úložisko hesla nie je dostupné. Zadajte heslo ručne.',cloudForgetFailed:'Heslo sa nepodarilo úplne odstrániť. Skúste zabudnutie zopakovať.'});
+Object.assign(en,{cloudCredentialWarning:'Operation succeeded, but the new password could not be saved. Check the password status before the next operation.',cloudCredentialUnavailable:'Local password storage is unavailable. Enter the password manually.',cloudForgetFailed:'Password removal did not fully succeed. Try forgetting it again.'});
 let cloudState={configured:false,account:null,candidate:null},cloudBusy=false,cloudPending=null,cloudGeneration=0,cloudStatusGeneration=0;
 let rememberOptIn=false,rememberFeedback=null,cloudApplying=false;
 const cloudFeedback={};
@@ -452,6 +454,7 @@ function feedback(id,key){cloudFeedback[id]=key;$(id).textContent=key?tr(key):''
 function cloudErrorKey(error){
   const message=String(error?.message||'');
   if(message===tr('cloudMissingPermission'))return 'cloudMissingPermission';
+  if(/Local password removal failed/i.test(message))return 'cloudForgetFailed';
   if(/Incorrect password/i.test(message))return 'cloudBadPassword';
   if(/Password must contain|Password required/i.test(message))return 'cloudPasswordHint';
   if(/preview cancelled/i.test(message))return 'cloudPreviewCancelled';
@@ -473,8 +476,8 @@ function renderCloudState(){
   $('cloudControls').hidden=!account;
   $('cloudRememberPassword').checked=rememberOptIn;
   $('cloudRememberPassword').disabled=cloudBusy||!account;
-  $('cloudForgetPassword').disabled=cloudBusy||!account||(!cloudState.remembered&&!rememberOptIn&&!cloudState.automatic?.enabled);
-  $('cloudRememberStatus').textContent=tr(rememberFeedback||(cloudState.remembered?'cloudRemembered':rememberOptIn?'cloudRememberNext':'cloudNotRemembered'));
+  $('cloudForgetPassword').disabled=cloudBusy||!account||(!cloudState.remembered&&!rememberOptIn&&!cloudState.automatic?.enabled&&!cloudState.credentialUnavailable&&rememberFeedback!=='cloudForgetFailed');
+  $('cloudRememberStatus').textContent=tr(rememberFeedback||(cloudState.credentialUnavailable?'cloudCredentialUnavailable':cloudState.remembered?'cloudRemembered':rememberOptIn?'cloudRememberNext':'cloudNotRemembered'));
   for(const id of ['cloudExport','cloudList','cloudPreview'])$(id).disabled=cloudBusy;
   renderSyncControls();
   $('cloudApply').disabled=cloudBusy||!cloudPending;
@@ -512,7 +515,7 @@ async function cloudRun(fn,feedbackId='cloudError',progress=null){
 function passwordOptions(password){return {password,remember:rememberOptIn,accountId:cloudState.account?.id};}
 async function forgetCloudPassword(){
   clearCloudPreview();clearSyncReview();clearCloudPasswords();
-  await call('cloudForgetPassword');
+  try{await call('cloudForgetPassword');}catch(e){rememberFeedback='cloudForgetFailed';throw e;}
   cloudState={...cloudState,remembered:false,automatic:{enabled:false,status:'disabled'}};
   rememberOptIn=false;rememberFeedback='cloudForgot';
   feedback('cloudRestoreFeedback',null);
@@ -545,8 +548,8 @@ $('cloudExport').onclick=()=>cloudRun(async()=>{
   const password=$('cloudExportPassword').value,confirmPassword=$('cloudExportConfirm').value;
   $('cloudExportPassword').value='';$('cloudExportConfirm').value='';
   if(password!==confirmPassword){feedback('cloudExportFeedback','backupPasswordMismatch');return;}
-  await call('cloudExport',{...passwordOptions(password),selection:cloudSelection('cloudExport')});
-  rememberFeedback=null;feedback('cloudExportFeedback','cloudExportDone');
+  const result=await call('cloudExport',{...passwordOptions(password),selection:cloudSelection('cloudExport')});
+  rememberFeedback=result?.credentialWarning?'cloudCredentialWarning':null;feedback('cloudExportFeedback','cloudExportDone');
 },'cloudExportFeedback','cloudExportProgress');
 function cancelCloudPreview(showFeedback=true){
   clearCloudPreview();if(showFeedback)feedback('cloudRestoreFeedback','cloudPreviewCancelled');
@@ -582,7 +585,7 @@ $('cloudPreview').onclick=()=>cloudRun(async()=>{
     const preview=cloudPreviewText(result);
     cloudPending={previewId:result.previewId,restoreToken:selection.githubToken};
     $('cloudPreviewText').textContent=preview;
-    rememberFeedback=null;feedback('cloudRestoreFeedback','cloudPreviewReady');
+    rememberFeedback=result.credentialWarning?'cloudCredentialWarning':null;feedback('cloudRestoreFeedback','cloudPreviewReady');
   }catch(error){
     if(generation===cloudGeneration){clearCloudPreview();await call('cloudCancel').catch(()=>{});throw error;}
   }
@@ -660,7 +663,7 @@ async function runSync(decisions,command='cloudSyncRun'){
   const result=await call(command,{...passwordOptions(password),selection:cloudSelection('cloudSync'),...decisions});
   if(generation!==syncGeneration){await call('cloudSyncCancel');return;}
   if(result.status==='synchronized'){
-    rememberFeedback=null;
+    rememberFeedback=result.credentialWarning?'cloudCredentialWarning':null;
     $('cloudSyncStatus').textContent=tr('cloudSyncDone');await refresh();return;
   }
   if(result.status==='conflict'||result.status==='initial-conflict'||result.status==='fork-conflict'){showSyncReview(result);return;}

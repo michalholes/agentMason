@@ -57,9 +57,14 @@ export function createCloudBridge({account,readState,commitState,createSyncAdapt
   }
   async function status(){
     const current=account.status();
-    if(!current.account&&automatic.status().enabled)await automatic.stop('disconnected');
-    const remembered=!!(current.account&&await rememberedStore?.has(current.account.id));
-    return {...current,remembered,automatic:automatic.status()};
+    if(!current.account&&workflow){
+      invalidatePreview();workflow=null;syncSession?.runner.cancelReview();syncSession=null;
+      await automatic.stop('disconnected');await accountSession?.clear();
+    }else if(!current.account&&automatic.status().enabled)await automatic.stop('disconnected');
+    let remembered=false,credentialUnavailable=false;
+    try{remembered=!!(current.account&&await rememberedStore?.has(current.account.id));}
+    catch{credentialUnavailable=true;}
+    return {...current,remembered,credentialUnavailable,automatic:automatic.status()};
   }
   // Only successful explicit operations may replace a remembered password.
   // Empty fields request the stored credential; never return it to the UI.
@@ -72,8 +77,14 @@ export function createCloudBridge({account,readState,commitState,createSyncAdapt
     const result=await operation(password);
     if(m.previewGeneration!==undefined&&m.previewGeneration!==previewGeneration)throw Error('Backup preview cancelled');
     if(m.remember===true&&accepted(result)&&account.status().account?.id===accountId){
-      if(!rememberedStore)throw Error('Local password storage unavailable');
-      await rememberedStore.save(accountId,password);
+      try{
+        if(!rememberedStore)throw Error('Local password storage unavailable');
+        await rememberedStore.save(accountId,password);
+      }catch{
+        // The backup/preview/sync already succeeded. Do not misreport it as
+        // failed or encourage a duplicate remote write.
+        return {...result,credentialWarning:true};
+      }
     }
     return result;
   }
@@ -89,8 +100,10 @@ export function createCloudBridge({account,readState,commitState,createSyncAdapt
       }
       case 'cloudDisconnect':await reset();await rememberedStore?.clear();return account.disconnect();
       case 'cloudForgetPassword':{
-        await automatic.stop();workflow?.cancel();syncSession?.runner.cancelReview();syncSession=null;
-        await rememberedStore?.clear();return true;
+        const stopping=automatic.stop();workflow?.cancel();syncSession?.runner.cancelReview();syncSession=null;
+        const outcomes=await Promise.allSettled([stopping,rememberedStore?.clear()]);
+        if(outcomes.some(x=>x.status==='rejected'))throw Error('Local password removal failed');
+        return true;
       }
       case 'cloudList':return active().list();
       case 'cloudExport':return withPassword(m,password=>active().exportCloudBackup(password,m.selection));

@@ -189,3 +189,31 @@ test('failed new preview invalidates prior successful preview',async()=>{
   await assert.rejects(s.call('cloudApply',{previewId:p.previewId}),/expired/);
   assert.equal(s.writes,0);
 });
+
+test('failed local password save reports a warning without misreporting successful export or preview',async()=>{
+  const s=setup({persist:true}),a=await s.call('cloudBegin');
+  await s.call('cloudConfirm',{accountId:a.id});
+  s.local.set=async()=>{throw Error('synthetic storage failure');};
+  const exported=await s.call('cloudExport',{password:'fictional-password',remember:true});
+  assert.equal(exported.credentialWarning,true);
+  assert.equal(s.fileCount(),1);
+  assert.equal((await s.call('cloudStatus')).remembered,false);
+  const p=await s.call('cloudPreview',{backupId:exported.id,password:'fictional-password',remember:true});
+  assert.equal(p.credentialWarning,true);
+  assert.equal(s.writes,0);
+  await s.call('cloudApply',{previewId:p.previewId});
+  assert.equal(s.writes,1);
+});
+test('failed forget still attempts clearing both stores; retry clears remaining credential',async()=>{
+  const s=setup({persist:true}),a=await s.call('cloudBegin');
+  await s.call('cloudConfirm',{accountId:a.id});
+  await s.call('cloudExport',{password:'fictional-password',remember:true});
+  const remove=s.local.remove;
+  s.local.remove=async()=>{throw Error('synthetic removal failure');};
+  await assert.rejects(s.call('cloudForgetPassword'),/removal failed/);
+  assert.equal((await s.call('cloudStatus')).remembered,true);
+  assert.equal((await s.call('cloudStatus')).automatic.enabled,false);
+  s.local.remove=remove;
+  await s.call('cloudForgetPassword');
+  assert.equal((await s.call('cloudStatus')).remembered,false);
+});
