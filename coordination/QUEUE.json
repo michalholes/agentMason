@@ -1091,15 +1091,15 @@
       "issue": 37,
       "role": "A03",
       "role_name": "Distribution and update UX",
-      "status": "PARTIAL",
+      "status": "READY",
       "dependencies": [
         "AM-024"
       ],
-      "base": "6f493c6bba6ec2faf2a0b6c447277d134bdf2729",
-      "branch": "am-025",
-      "scope": "Owner-approved user-initiated dashboard update, no background updates. Preserve stable release check and identify approved exact-commit test builds separately. Implement actionable manual check/download and supported installation within existing permissions; report required native updater or new permissions to A06 for separate approval. Preserve identity, OAuth manifest and local state. D-013 unchanged.",
-      "pr": 38,
-      "head": "f58808417fb4133613216be03e5c9e596d3c2205",
+      "base": "66cef647218bb648125ce26029e4bde0338acfd6",
+      "branch": "am-025-native",
+      "scope": "Owner-approved user-initiated dashboard update, no background updates. Preserve stable release check and identify approved exact-commit test builds separately. Implement actionable manual check/download and supported installation within existing permissions; report required native updater or new permissions to A06 for separate approval. Preserve identity, OAuth manifest and local state. D-013 unchanged. Owner-approved user-level Windows native updater follow-up: nativeMessaging permission and HKCU registration only, explicit click, approved package validation, original directory/identity/OAuth preservation, rollback; no elevation, background execution or policy bypass.",
+      "pr": null,
+      "head": null,
       "evidence": [
         {
           "type": "owner_approved_assignment",
@@ -1132,21 +1132,28 @@
           "head": "f58808417fb4133613216be03e5c9e596d3c2205",
           "merge": "4a981568da0e1826e8311be71ce3f5fa977fcbfc",
           "source": "https://github.com/michalholes/agentMason/pull/38"
+        },
+        {
+          "type": "owner_approved_followup",
+          "base": "66cef647218bb648125ce26029e4bde0338acfd6",
+          "source": "https://github.com/michalholes/agentMason/issues/37#issuecomment-7700524109"
         }
       ],
       "target": "0.4.0",
       "ownership": [
         "Version-check/update modules",
         "Updates dashboard UI",
-        "related tests and documentation"
+        "related tests and documentation",
+        "Dedicated Windows user-level updater and installer modules/tests; scoped nativeMessaging manifest permission"
       ],
       "acceptance": [
         "Explicit user action, approved source/build identity and accurate check/download/install feedback",
         "Preserve original installation and local data; no background update or new permissions without approval",
-        "Native and synthetic browser tests; document installation limitations"
+        "Native and synthetic browser tests; document installation limitations",
+        "User-level installation and update without administrator rights; verify actual Windows evidence or report NOT RUN/BLOCKED; preserve policy and manual fallback."
       ],
       "output": "Exact-head PR, test evidence and any installation prerequisites.",
-      "remaining": "Verified check/download component integrated. Direct installation awaits owner approval of native integration; completed download and Windows/Drive acceptance unverified. No approved catalog entry."
+      "remaining": "Resume existing A03 claim on new follow-up branch; implement and independently verify user-level updater. Windows live verification outstanding; D-013 unchanged."
     }
   ],
   "requirements": [
