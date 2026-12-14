@@ -32,7 +32,7 @@ export function unknownPrefixSuggestions(tabs,profiles,dismissed=[]){
 export function suggestedProfile(suggestion){
   const p=structuredClone(PROFILE_TEMPLATE);
   p.name='';p.pattern=patternForPrefix(suggestion.prefix);p.project=suggestion.project||'';
-  p.autoRegister=false;p.autoStart=false;p.github.repo='';p.github.path='';
+  p.autoRegister=false;p.autoStart=false;p.github.repo='';p.github.branch='';p.github.path='';
   return p;
 }
 
@@ -42,7 +42,7 @@ export function newProfileDraft(tabs,profiles){
   const suggestions=unknownPrefixSuggestions(tabs,profiles);
   if(suggestions.length===1)return suggestedProfile(suggestions[0]);
   const p=structuredClone(PROFILE_TEMPLATE);
-  p.pattern='';p.github.repo='';p.github.path='';
+  p.pattern='';p.github.repo='';p.github.branch='';p.github.path='';
   return p;
 }
 
