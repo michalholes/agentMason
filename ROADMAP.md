@@ -49,6 +49,9 @@ Owner priority: deliver the consolidated AM-008 portability package early, after
 
 | [AM-023](../../issues/33) | Assisted prefix, repository and queue schema discovery (D-015) | High |
 
+| [AM-024](../../issues/35) | Local backup password remembrance and restore feedback (D-016) | High |
+| [AM-025](../../issues/37) | User-initiated dashboard updates (D-017) | High |
+
 ## 0.5.0 — Reserved
 
 Project Intelligence (AM-007/009/012/014) moved into 0.4.0 by owner approval; no separate features currently assigned.
