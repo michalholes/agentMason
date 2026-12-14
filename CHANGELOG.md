@@ -2,6 +2,9 @@
 
 The authoritative historical version notes through 0.3.14 remain in [README.md](README.md#version-history). This file records release history without asserting unverified acceptance.
 
+## 0.3.17 — Development build (not released)
+- Integrate AM-023 profile prefill and bulk-add monitoring initialization fixes (PR #40). Independent focused offline QA passed; owner PC retest pending. No stable release or approved update catalog entry.
+
 ## 0.3.16 — Development build (not released)
 - Integrate AM-025 native update component (PR #39), with independent offline QA. Windows acceptance and combined regression pending. No release or approved update catalog entry.
 

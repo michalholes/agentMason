@@ -232,6 +232,10 @@ Official Web Store identity, distribution configuration, migration and supervise
 
 ## Version history
 
+### 0.3.17 — Profile setup and bulk monitoring development build (not released)
+
+- Integrate AM-023 verified draft prefill and selected bulk-add monitoring preference correction. Independent focused offline QA passed on PR #40; owner PC and combined regression remain outstanding. No approved update catalog entry or stable release.
+
 ### 0.3.16 — Native updater development build (not released)
 
 - Integrate the independently reviewed Windows user-level updater (AM-025). Offline QA passed at the recorded PR head; actual standard-user Windows installation, update and rollback remain unverified. No approved update catalog entry or stable release. D-013 remains blocked.

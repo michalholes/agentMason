@@ -211,8 +211,9 @@
         "package": "AM-023",
         "pr": 40,
         "candidate": "8ed7152f143a394a36fac34cafce38a09621b5aa",
-        "status": "pending",
-        "source": "https://github.com/michalholes/agentMason/issues/18#issuecomment-7703814404"
+        "status": "completed",
+        "disposition": "offline PASS; integrated",
+        "source": "https://github.com/michalholes/agentMason/issues/18#issuecomment-7706250674"
       }
     },
     {
@@ -953,7 +954,7 @@
       "issue": 33,
       "role": "A05",
       "role_name": "Profile discovery and configuration UX",
-      "status": "REVIEW",
+      "status": "INTEGRATED",
       "dependencies": [
         "AM-008"
       ],
@@ -1022,6 +1023,20 @@
           "type": "qa_assignment",
           "head": "8ed7152f143a394a36fac34cafce38a09621b5aa",
           "source": "https://github.com/michalholes/agentMason/issues/18#issuecomment-7703814404"
+        },
+        {
+          "type": "independent_qa",
+          "head": "8ed7152f143a394a36fac34cafce38a09621b5aa",
+          "source": "https://github.com/michalholes/agentMason/issues/18#issuecomment-7706250674",
+          "native": "90/90 PASS",
+          "browser": "35/35 PASS",
+          "acceptance": "offline PASS; owner PC NOT RUN"
+        },
+        {
+          "type": "integration",
+          "head": "8ed7152f143a394a36fac34cafce38a09621b5aa",
+          "merge": "e0b73fb765791e5df2bdb73ddf2420123a6ba27b",
+          "source": "https://github.com/michalholes/agentMason/pull/40"
         }
       ],
       "target": "0.4.0",
@@ -1039,9 +1054,9 @@
         "SK/EN, themes, native and synthetic browser regressions"
       ],
       "output": "Feature branch, PR and exact-head test evidence.",
-      "remaining": "Independent A02 exact-head review of prefill and bulk-add monitoring initialization. Owner PC retest and broader monitoring lifecycle clarification outstanding; existing REVIEW/BLOCKED stop mappings and background registration unchanged. Mergeability not yet established.",
+      "remaining": "Owner PC retest and full combined regression outstanding; broader monitoring lifecycle policy not included.",
       "followup": {
-        "status": "REVIEW",
+        "status": "INTEGRATED",
         "reason": "AM-025 source integrated; ownership released",
         "scope": "Automatic verified draft prefill plus bulk-add monitoring initialization respecting existing profile/global settings and eligibility.",
         "source": "https://github.com/michalholes/agentMason/issues/33#issuecomment-7702727323"
