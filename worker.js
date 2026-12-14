@@ -9,6 +9,8 @@ import {prepareCloudRestore} from './cloud-restore.js';
 import {createDriveAccount} from './drive-account.js';
 import {createCloudBridge,CLOUD_COMMANDS} from './cloud-bridge.js';
 import {createCloudUnlockStore} from './cloud-unlock-store.js';
+import {createRememberedPasswordStore} from './cloud-remembered-password.js';
+import {createCloudAccountSession} from './cloud-account-session.js';
 import {createLocalBackup,readLocalBackup,previewLocalBackup,applyLocalBackup} from './local-backup.js';
 import {exportConfiguration,previewConfiguration,applyConfiguration} from './portability.js';
 import {chatKey,config,newAgent,transition,advance,reserveSignal,settleSignal,upgradeAgent,isGithubStopped,canReopen,reopenAgent} from './core.js';
@@ -110,6 +112,8 @@ const driveAccount=createDriveAccount({identity:chrome.identity,manifest:chrome.
 // and sync-origin storage commits never recursively schedule another sync.
 const cloudBridge=createCloudBridge({
  account:driveAccount,unlockStore:createCloudUnlockStore(chrome.storage.session),
+ rememberedStore:createRememberedPasswordStore(chrome.storage.local),
+ accountSession:createCloudAccountSession(chrome.storage.session,chrome.storage.local),
  createSyncAdapter:(accountId,selection)=>createLocalSyncAdapter({
    accountId,
    project:state=>projectCloudConfiguration(state,selection),
