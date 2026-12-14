@@ -208,22 +208,11 @@
       "output": "Independent evidence in Issue #18; explicit live status.",
       "remaining": "Original pending-discovery browser checks passed on combined AM-003 candidate. Supervised real Chrome observation and final combined release acceptance remain outstanding; no repetition of completed tests.",
       "review_assignment": {
-        "status": "completed",
-        "source": "https://github.com/michalholes/agentMason/issues/18#issuecomment-7669356510",
-        "candidates": [
-          {
-            "package": "AM-007",
-            "pr": 29,
-            "head": "187ad535b233eaac0420ebc9178b2ccd21e8fbae",
-            "disposition": "offline PASS"
-          },
-          {
-            "package": "AM-020",
-            "pr": 28,
-            "head": "b65df1714bbb1340e1222b97761f4b6cf4a2777a",
-            "disposition": "receiver offline PASS; overall acceptance withheld"
-          }
-        ]
+        "package": "AM-023",
+        "pr": 34,
+        "candidate": "b26cd09e368f81315f6f8a7d26c6809936a05d90",
+        "status": "pending",
+        "source": "https://github.com/michalholes/agentMason/issues/18#issuecomment-7690609072"
       }
     },
     {
@@ -963,20 +952,32 @@
       "issue": 33,
       "role": "A05",
       "role_name": "Profile discovery and configuration UX",
-      "status": "READY",
+      "status": "REVIEW",
       "dependencies": [
         "AM-008"
       ],
       "base": "662e06e5efc022935da094a27e423ebe5a09e4d9",
       "branch": "am-023",
       "scope": "Owner-approved explicit read-only assisted setup: fix prefix prefill, discover and validate GitHub repository, branch, JSON queue path and schema/field mappings; present editable evidence-backed profile for confirmation. Handle ambiguity and errors; preserve permissions and existing continuation behavior.",
-      "pr": null,
-      "head": null,
+      "pr": 34,
+      "head": "b26cd09e368f81315f6f8a7d26c6809936a05d90",
       "evidence": [
         {
           "type": "owner_approved_assignment",
           "base": "662e06e5efc022935da094a27e423ebe5a09e4d9",
           "source": "https://github.com/michalholes/agentMason/issues/33"
+        },
+        {
+          "type": "developer_handoff",
+          "head": "b26cd09e368f81315f6f8a7d26c6809936a05d90",
+          "source": "https://github.com/michalholes/agentMason/issues/33#issuecomment-7690528934",
+          "native": "276/276 full reported PASS",
+          "browser": "9/9 profile, 6/6 dashboard and smoke reported PASS"
+        },
+        {
+          "type": "qa_assignment",
+          "source": "https://github.com/michalholes/agentMason/issues/18#issuecomment-7690609072",
+          "head": "b26cd09e368f81315f6f8a7d26c6809936a05d90"
         }
       ],
       "target": "0.4.0",
@@ -993,7 +994,7 @@
         "SK/EN, themes, native and synthetic browser regressions"
       ],
       "output": "Feature branch, PR and exact-head test evidence.",
-      "remaining": "Await A05 claim and implementation."
+      "remaining": "Independent A02 exact-head review and owner PC retest outstanding; no merge yet."
     },
     {
       "id": "AM-024",
