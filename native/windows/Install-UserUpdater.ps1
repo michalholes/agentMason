@@ -41,7 +41,15 @@ $local = [Environment]::GetFolderPath('LocalApplicationData')
 Assert-NoReparse $local
 $homePath = Join-Path $local 'AgentMasonUpdater'
 if ($homePath.StartsWith($target+'\',[StringComparison]::OrdinalIgnoreCase) -or $target.StartsWith($homePath+'\',[StringComparison]::OrdinalIgnoreCase) -or $homePath -eq $target) { throw 'Host and extension must use separate directories' }
-if (Test-Path -LiteralPath $homePath) { throw 'Existing updater directory: inspect or uninstall the current registration before setup' }
+$reuseHome = Test-Path -LiteralPath $homePath
+if ($reuseHome) {
+  Assert-NoReparse $homePath
+  $saved = Join-Path $homePath 'config.json'
+  Assert-NoReparse $saved
+  $prior = Get-Content -LiteralPath $saved -Raw | ConvertFrom-Json
+  if ($prior.extensionId -cne $ExtensionId -or $prior.target -ine $target) { throw 'Existing recovery records belong to another installation' }
+  if ((Test-Path -LiteralPath (Join-Path $homePath 'AgentMasonUpdater.exe')) -or (Test-Path -LiteralPath (Join-Path $homePath 'host.json'))) { throw 'Existing updater files: inspect or unregister before setup' }
+}
 $csc = Join-Path $env:WINDIR 'Microsoft.NET\Framework\v4.0.30319\csc.exe'
 if (-not (Test-Path -LiteralPath $csc -PathType Leaf)) { throw '.NET Framework C# compiler unavailable; use manual update path' }
 # Check both user registry views without modifying system or policy keys.
@@ -57,14 +65,14 @@ foreach ($view in $views) {
 Write-Host "Registering only $hostName for chrome-extension://$ExtensionId/"
 Write-Host "Target: $target"
 if ((Read-Host 'Type INSTALL to continue') -cne 'INSTALL') { throw 'Setup cancelled' }
-New-Item -ItemType Directory -Path $homePath | Out-Null
+if (-not $reuseHome) { New-Item -ItemType Directory -Path $homePath | Out-Null }
 $registered = $false
 try {
   $exe = Join-Path $homePath 'AgentMasonUpdater.exe'
   & $csc '/nologo' '/target:exe' '/langversion:5' "/out:$exe" "/win32manifest:$PSScriptRoot\asInvoker.manifest" '/r:System.Web.Extensions.dll' '/r:System.IO.Compression.dll' '/r:System.IO.Compression.FileSystem.dll' "$PSScriptRoot\UpdaterCore.cs" "$PSScriptRoot\UpdateTransaction.cs" "$PSScriptRoot\Host.cs"
   if ($LASTEXITCODE -ne 0 -or -not (Test-Path -LiteralPath $exe -PathType Leaf)) { throw 'Local compilation failed; no registration created' }
   $utf8 = New-Object Text.UTF8Encoding($false)
-  [IO.File]::WriteAllText((Join-Path $homePath 'config.json'),(@{extensionId=$ExtensionId;target=$target}|ConvertTo-Json -Compress),$utf8)
+  if (-not $reuseHome) { [IO.File]::WriteAllText((Join-Path $homePath 'config.json'),(@{extensionId=$ExtensionId;target=$target}|ConvertTo-Json -Compress),$utf8) }
   $hostManifest = Join-Path $homePath 'host.json'
   [IO.File]::WriteAllText($hostManifest,(@{name=$hostName;description='AgentMason explicit user updater';path=$exe;type='stdio';allowed_origins=@("chrome-extension://$ExtensionId/")}|ConvertTo-Json -Compress),$utf8)
   $root = [Microsoft.Win32.RegistryKey]::OpenBaseKey([Microsoft.Win32.RegistryHive]::CurrentUser,[Microsoft.Win32.RegistryView]::Registry32)

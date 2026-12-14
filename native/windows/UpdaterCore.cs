@@ -78,7 +78,7 @@ namespace AgentMason.Update {
         public static string DeclaredCommit(Dictionary<string,object> m){
             string v=Str(m,"version"),n=Str(m,"version_name");
             if(n==null||v==null)return null;
-            var match=Regex.Match(n,@"\A"+Regex.Escape(v)+@" \(test ([a-f0-9]{40})\)\z");
+            var match=Regex.Match(n,@"\A"+Regex.Escape(v)+@" \((?:test|stable) ([a-f0-9]{40})\)\z");
             return match.Success?match.Groups[1].Value:null;
         }
         public static Dictionary<string,object> PrepareManifest(Dictionary<string,object> candidate,Dictionary<string,object> installed,string id,string sha,string version,bool test){
@@ -107,8 +107,7 @@ namespace AgentMason.Update {
             } else if(Get(candidate,"oauth2")!=null) {
                 throw new InvalidDataException("New OAuth configuration requires manual review");
             }
-            if(test)candidate["version_name"]=version+" (test "+sha+")";
-            else if(DeclaredCommit(candidate)!=null)candidate.Remove("version_name");
+            candidate["version_name"]=version+" ("+(test?"test":"stable")+" "+sha+")";
             ValidateManifest(candidate,id);return candidate;
         }
         // Only extension runtime source files, not tests, tools, local files or OS executables.
@@ -124,7 +123,16 @@ namespace AgentMason.Update {
             if(entries==null)throw new InvalidDataException("Invalid commit tree");
             foreach(var e in entries){
                 var d=Obj(e);string path=Str(d,"path");
-                if(path==null||!RuntimePath(path))continue;
+                if(path==null)throw new InvalidDataException("Missing commit tree path");
+                if(!RuntimePath(path)){
+                    // Current repository separates its runtime from documentation, tests,
+                    // coordination, helper source and the independent server.
+                    // Unknown layout needs manual review rather than silently omitting files.
+                    string top=path.Split('/')[0];
+                    if(new[]{".gitignore","AGENTS.md","AGENT_PROTOCOL.md","BRANDING.md","CHANGELOG.md","DECISIONS.md","LICENSE","README.md","ROADMAP.md","approved-test-build.json","package.json","coordination","native","scripts","server","tests"}.Contains(top)||
+                       (path=="assets"&&Str(d,"type")=="tree"))continue;
+                    throw new InvalidDataException("Unsupported source layout: "+path);
+                }
                 if(Str(d,"type")!="blob"||Str(d,"mode")!="100644"||!IsSha(Str(d,"sha"))||result.ContainsKey(path))throw new InvalidDataException("Invalid runtime tree entry");
                 result.Add(path,Str(d,"sha"));
             }
@@ -174,6 +182,24 @@ namespace AgentMason.Update {
             }
             foreach(string d in Directory.GetDirectories(source)){
                 NoLinks(d);CopyTree(d,Path.Combine(destination,Path.GetFileName(d)));
+            }
+        }
+        public static void PruneObsoleteRuntime(string stage,Dictionary<string,byte[]> files,Func<Dictionary<string,string>> previousTree){
+            var paths=Directory.GetFiles(stage).Select(p=>Path.GetFileName(p)).Where(RuntimePath).ToList();
+            string assets=Path.Combine(stage,"assets");
+            if(Directory.Exists(assets))paths.AddRange(Directory.GetFiles(assets).Select(p=>"assets/"+Path.GetFileName(p)).Where(RuntimePath));
+            var obsolete=paths.Where(p=>!files.ContainsKey(p)).ToArray();
+            if(obsolete.Length==0)return;
+            if(previousTree==null)throw new InvalidDataException("Unidentified prior runtime files; use manual update");
+            var prior=previousTree();
+            foreach(string path in obsolete){
+                string expected;
+                string local=Path.Combine(stage,path.Replace('/',Path.DirectorySeparatorChar));
+                if(!prior.TryGetValue(path,out expected)||!prior.Keys.Contains(path,StringComparer.Ordinal)||BlobSha(File.ReadAllBytes(local))!=expected)
+                    throw new InvalidDataException("Local or modified runtime-shaped file requires manual review: "+path);
+                // Delete only the verified obsolete source from the staged copy.
+                // The original file survives in the full backup.
+                File.Delete(local);
             }
         }
         public static void WriteRuntime(string stage,Dictionary<string,byte[]> files,Dictionary<string,object> manifest){

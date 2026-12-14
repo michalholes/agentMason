@@ -82,12 +82,53 @@ public static class CoreTests {
             Check(Core.DeclaredCommit(tx.Installed())==A,"original preserved");
             Pass("interrupted journal blocks further mutation and preserves original");
         }finally{Directory.Delete(root,true);}
+        // Fault injection: a lost approval and each directory-rename failure.
+        foreach(string fault in new[]{"approval","firstMove","secondMove","rollbackMove"}){
+            string dir=Path.Combine(Path.GetTempPath(),"am025-fault-"+Guid.NewGuid().ToString("N"));
+            string target=Path.Combine(dir,"extension"),host=Path.Combine(dir,"host");
+            Directory.CreateDirectory(target);Directory.CreateDirectory(host);
+            try{
+                File.WriteAllText(Path.Combine(target,"manifest.json"),Core.Serialize(old));
+                File.WriteAllText(Path.Combine(target,"local.txt"),"keep");
+                int moves=0;bool inject=fault!="rollbackMove";
+                var tx=new Transaction(target,Path.Combine(host,"transaction.json"),Id,(a,b)=>{
+                    moves++;
+                    if(inject&&((fault=="firstMove"&&moves==1)||(fault=="secondMove"&&moves==2)||(fault=="rollbackMove"&&moves==2)))throw new IOException("fixture rename failure");
+                    Directory.Move(a,b);
+                });
+                if(fault=="rollbackMove"){
+                    tx.Apply(files,prepared,"0.3.14",B);
+                    moves=0;inject=true;Reject(()=>tx.Rollback());
+                    Check(Core.DeclaredCommit(tx.Installed())==B,"failed rollback retained candidate");
+                }else{
+                    Reject(()=>tx.Apply(files,prepared,"0.3.14",B,()=>{if(fault=="approval")throw new IOException("fixture approval withdrawn");}));
+                    Check(Core.DeclaredCommit(tx.Installed())==A,"failed update retained original");
+                    if(fault=="approval")Check(moves==0,"approval withdrawn before mutation");
+                }
+                Check(File.ReadAllText(Path.Combine(target,"local.txt"))=="keep","local data retained");
+                Check(Core.Str(tx.Status(),"status")=="recoveryRequired","explicit recovery state");
+            }finally{Directory.Delete(dir,true);}
+        }
+        Pass("withdrawn approval and failed directory swaps restore or retain the prior source, with recovery journal");
+        string stale=Path.Combine(Path.GetTempPath(),"am025-stale-"+Guid.NewGuid().ToString("N"));Directory.CreateDirectory(stale);
+        try{
+            string file=Path.Combine(stale,"obsolete.js");File.WriteAllText(file,"old");
+            var previous=new Dictionary<string,string>{{"obsolete.js",Core.BlobSha(File.ReadAllBytes(file))}};
+            Reject(()=>Core.PruneObsoleteRuntime(stale,files,null));
+            Reject(()=>Core.PruneObsoleteRuntime(stale,files,()=>new Dictionary<string,string>()));
+            Check(File.Exists(file),"unidentified file retained");
+            Core.PruneObsoleteRuntime(stale,files,()=>previous);
+            Check(!File.Exists(file),"verified obsolete staged file removed");
+            var unsupported=Fixture();unsupported["nested/module.js"]=Bytes("fixture");
+            Reject(()=>Tree(unsupported));
+        }finally{Directory.Delete(stale,true);}
+        Pass("verified obsolete runtime removed only from stage; unidentified file and unsupported layout require manual review");
         using(var stream=new MemoryStream()){
             Host.WriteMessage(stream,new Dictionary<string,object>{{"protocol",1},{"action","status"}});
             stream.Position=0;Check(Core.Str(Host.ReadMessage(stream),"action")=="status","protocol framing");
         }
         using(var stream=new MemoryStream(new byte[]{1,0,0,0}))Reject(()=>Host.ReadMessage(stream));
         Pass("Chrome native message framing and truncated message rejection");
-        Console.WriteLine(count+"/6 PASS");return 0;
+        Console.WriteLine(count+"/8 PASS");return 0;
     }
 }

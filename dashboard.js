@@ -7,6 +7,7 @@ import {patternForPrefix,prefixFromPattern,unknownPrefixSuggestions,suggestedPro
 import {projectNameHint,searchProfile,proposedProfile} from './profile-discovery-flow.js';
 import {isEncryptedBackup} from './encrypted-backup.js';
 import {checkRelease,checkTestBuild,installedBuild,downloadCandidate} from './version-check.js';
+import {nativeRequest,nativeAvailable,buildMatches} from './native-update.js';
 import {PROFILE_FIELDS,fieldValues,editProfileFields} from './profile-editor.js';
 import {chatKey,config,isGithubStopped} from './core.js';
 import {profile,projectId} from './profiles.js';
@@ -379,32 +380,35 @@ $('configurationApply').onclick=async()=>{
 Object.assign(sk,{
   versionHeading:'Aktualizácie',versionCheck:'Skontrolovať verziu',versionHint:'Ručná kontrola verejných vydaní a schválených testovacích zostáv na GitHube. Bez tokenu a aktualizácií na pozadí.',
   versionLink:'Otvoriť vydania na GitHube',versionStable:'Stabilné vydanie',versionTest:'Schválená testovacia zostava',versionApproval:'Záznam schválenia',versionUpdate:'Aktualizovať – stiahnuť zdrojový ZIP',
-  versionInstalled:'Nainštalovaná verzia',versionUnknownCommit:'Presný commit neznámy',versionDeclaredCommit:'Deklarovaný testovací commit',versionIdle:'Zatiaľ neskontrolované',versionChecking:'Kontrolujem…',
+  versionInstalled:'Nainštalovaná verzia',versionUnknownCommit:'Presný commit neznámy',versionDeclaredCommit:'Deklarovaný commit',versionIdle:'Zatiaľ neskontrolované',versionChecking:'Kontrolujem…',
   versionAvailable:'Dostupná novšia stabilná verzia',versionCurrent:'Nie je dostupná novšia stabilná verzia',versionNoRelease:'Verejné stabilné vydanie nenájdené',
   versionNoApproved:'Žiadna schválená testovacia zostava',versionCatalogMissing:'Zoznam schválených zostáv nie je dostupný',versionSameBuild:'Zhodný deklarovaný testovací commit',
   versionDifferentBuild:'Dostupný iný schválený testovací commit (nie nutne novší)',versionUnknownBuild:'Schválená testovacia zostava je dostupná; nainštalovaný commit nepoznáme',
   versionFailed:'Kontrola zlyhala',versionRecheck:'Znova overujem vybranú zostavu…',versionChanged:'Ponuka sa zmenila. Skontrolujte nový výsledok a vyberte znova.',
   versionDownloadRequested:'Stiahnutie vyžiadané v Chrome. Dokončenie alebo chybu overte v Stiahnutých súboroch. Aktualizácia ešte nie je nainštalovaná.',
   versionDownloadFailed:'Stiahnutie sa nepodarilo spustiť',versionExtensions:'Otvoriť správu rozšírení',
-  versionInstallHint:'Rozbalená inštalácia: zálohujte pôvodný priečinok a konfiguráciu, rozbaľte schválený ZIP mimo neho, aktualizujte súbory v pôvodnom priečinku so zachovaním identity a lokálnej OAuth konfigurácie. Potom v správe rozšírení kliknite na Znova načítať a overte verziu, ID a dáta. Rozšírenie neodinštalujte. Priama inštalácia tlačidlom nie je dostupná; stiahnutie ani načítanie nie je dôkazom úspešnej inštalácie. Inštalácie z Chrome Web Store aktualizuje Chrome samostatne.',
+  versionInstallHint:'Rozbalená inštalácia: zálohujte pôvodný priečinok a konfiguráciu, rozbaľte schválený ZIP mimo neho, aktualizujte súbory v pôvodnom priečinku so zachovaním identity a lokálnej OAuth konfigurácie. Potom v správe rozšírení kliknite na Znova načítať a overte verziu, ID a dáta. Rozšírenie neodinštalujte. Priama inštalácia vyžaduje nastavený používateľský host vo Windows; stiahnutie ani načítanie nie je dôkazom úspešnej inštalácie. Inštalácie z Chrome Web Store aktualizuje Chrome samostatne.',
   versionOpenFailed:'Nepodarilo sa otvoriť správu rozšírení'
 });
 Object.assign(en,{
   versionHeading:'Updates',versionCheck:'Check version',versionHint:'Manual check of public releases and approved test builds on GitHub. No token or background updating.',
   versionLink:'Open GitHub releases',versionStable:'Stable release',versionTest:'Approved test build',versionApproval:'Approval record',versionUpdate:'Update – download source ZIP',
-  versionInstalled:'Installed version',versionUnknownCommit:'Exact commit unknown',versionDeclaredCommit:'Declared test commit',versionIdle:'Not checked yet',versionChecking:'Checking…',
+  versionInstalled:'Installed version',versionUnknownCommit:'Exact commit unknown',versionDeclaredCommit:'Declared commit',versionIdle:'Not checked yet',versionChecking:'Checking…',
   versionAvailable:'Newer stable version available',versionCurrent:'No newer stable version available',versionNoRelease:'No public stable release found',
   versionNoApproved:'No approved test build',versionCatalogMissing:'Approved build catalog unavailable',versionSameBuild:'Matching declared test commit',
   versionDifferentBuild:'Different approved test commit available (not necessarily newer)',versionUnknownBuild:'Approved test build available; installed commit unknown',
   versionFailed:'Check failed',versionRecheck:'Rechecking selected build…',versionChanged:'Offer changed. Review the new result and select again.',
   versionDownloadRequested:'Download requested in Chrome. Check Downloads for completion or failure. Update is not installed.',
   versionDownloadFailed:'Could not initiate download',versionExtensions:'Open extensions manager',
-  versionInstallHint:'Unpacked installation: back up the original folder and configuration, extract the approved ZIP elsewhere, update files in the original folder while retaining identity and local OAuth configuration. Then click Reload in the extensions manager and verify version, ID and data. Do not uninstall. Direct installation from this button is unavailable; download or reload alone does not establish successful installation. Chrome Web Store installations are updated separately by Chrome.',
+  versionInstallHint:'Unpacked installation: back up the original folder and configuration, extract the approved ZIP elsewhere, update files in the original folder while retaining identity and local OAuth configuration. Then click Reload in the extensions manager and verify version, ID and data. Do not uninstall. Direct installation requires a configured Windows user host; download or reload alone does not establish successful installation. Chrome Web Store installations are updated separately by Chrome.',
   versionOpenFailed:'Could not open extensions manager'
 });
-const updateState={stable:null,test:null,busy:false,feedback:null};
+Object.assign(sk,{versionNativeHeading:'Priama aktualizácia vo Windows',versionNativeInstall:'Aktualizovať',versionNativeStatus:'Overiť lokálny aktualizátor',versionNativeRollback:'Vrátiť predchádzajúce súbory',versionNativeReload:'Znova načítať rozšírenie',versionNativeHint:'Vyžaduje jednorazovú používateľskú registráciu hosta (pozri README). Pred výmenou súborov ukončite prebiehajúcu prácu. Chrome môže požiadať o voliteľné oprávnenie. Ak host nie je dostupný, použite ZIP. Po načítaní znovu otvorte dashboard a overte hosta a dáta.',versionNativeChecking:'Overujem lokálny stav…',versionNativeInstalling:'Host overuje a inštaluje súbory…',versionNativeRolling:'Host obnovuje zálohu…',versionNativeReady:'Host dostupný; deklarovaná verzia na disku a v Chrome sa zhodujú. Overte aj svoje dáta.',versionNativeVersionOnly:'Host dostupný; číselné verzie sa zhodujú, presný commit nepoznáme.',versionNativeMismatch:'Súbory na disku a bežiaca verzia sa nezhodujú. Načítajte rozšírenie až po overení zálohy a výsledku.',versionNativeRecovery:'Nedokončená transakcia. Nepokračujte v inštalácii ani načítaní; pozri postup obnovy v README.',versionNativeFiles:'Súbory nainštalované podľa hosta. Načítanie a funkčnosť ešte neoverené.',versionNativeRolled:'Súbory obnovené podľa hosta. Načítanie a dáta ešte neoverené.',versionNativeError:'Host nedostupný alebo výsledok neoverený. Overte lokálny stav pred opakovaním alebo načítaním.',versionNativeReloadFailed:'Načítanie sa nepodarilo vyžiadať',versionNativeBackup:'Záloha',versionNativeStage:'Pripravené súbory',versionNativeDisplaced:'Odložené súbory',versionNativeRollbackQ:'Obnoviť predchádzajúce súbory? Návrat zdrojov nemusí vrátiť zmeny schémy lokálnych dát.'});
+Object.assign(en,{versionNativeHeading:'Direct Windows update',versionNativeInstall:'Update',versionNativeStatus:'Check local updater',versionNativeRollback:'Restore previous files',versionNativeReload:'Reload extension',versionNativeHint:'Requires one-time user-level host registration (see README). Finish ongoing work before replacing files. Chrome may request optional permission. Use ZIP if the host is unavailable. After reload, reopen the dashboard and check the host and your data.',versionNativeChecking:'Checking local state…',versionNativeInstalling:'Host is verifying and installing files…',versionNativeRolling:'Host is restoring the backup…',versionNativeReady:'Host available; declared on-disk and Chrome builds match. Verify your data as well.',versionNativeVersionOnly:'Host available; numeric versions match, exact commit unknown.',versionNativeMismatch:'On-disk and running builds differ. Reload only after reviewing the backup and result.',versionNativeRecovery:'Incomplete transaction. Do not install or reload; see recovery instructions in README.',versionNativeFiles:'Files installed according to host. Reload and functionality not verified yet.',versionNativeRolled:'Files restored according to host. Reload and data not verified yet.',versionNativeError:'Host unavailable or outcome unverified. Check local state before retrying or reloading.',versionNativeReloadFailed:'Could not request reload',versionNativeBackup:'Backup',versionNativeStage:'Staged files',versionNativeDisplaced:'Displaced files',versionNativeRollbackQ:'Restore the previous source files? Source rollback may not undo local data schema changes.'});
+const updateState={stable:null,test:null,busy:false,feedback:null,native:null,nativeFeedback:null,nativeUncertain:false};
 const updateLabels={available:'versionAvailable',current:'versionCurrent',noRelease:'versionNoRelease',noApproved:'versionNoApproved',catalogMissing:'versionCatalogMissing',sameBuild:'versionSameBuild',differentBuild:'versionDifferentBuild',unknownBuild:'versionUnknownBuild',error:'versionFailed',checking:'versionChecking'};
 function currentBuild(){try{return installedBuild(chrome.runtime.getManifest?.());}catch{return {version:null,commit:null};}}
+function nativeMutationBlocked(installed){const n=updateState.native;return updateState.nativeUncertain||!!n&&(n.status!=='ready'||!buildMatches(installed,n));}
 function renderUpdates(){
   const installed=currentBuild();
   $('versionInstalled').textContent=tr('versionInstalled')+': '+(installed.version||'—')+' · '+(installed.commit?tr('versionDeclaredCommit')+': '+installed.commit:tr('versionUnknownCommit'));
@@ -413,10 +417,23 @@ function renderUpdates(){
     const result=updateState[kind],link=$(linkId),button=$(buttonId);
     $(statusId).textContent=result?tr(updateLabels[result.status])+(result.latest?' · '+result.latest:'')+(result.commit?' · '+result.commit:'')+(result.error?': '+result.error:''):tr('versionIdle');
     button.hidden=!downloadCandidate(kind,result);button.disabled=updateState.busy;
+    const nativeButton=$(buttonId+'Native');
+    nativeButton.hidden=button.hidden||!nativeAvailable(chrome.runtime.getManifest?.());
+    nativeButton.disabled=updateState.busy||nativeMutationBlocked(installed);
     const url=kind==='stable'?result?.url:result?.approval;
     link.hidden=!url;
     if(url)link.href=url;else link.removeAttribute('href');
   }
+  const native=updateState.native,feedback=updateState.nativeFeedback;
+  $('versionNativePanel').hidden=!nativeAvailable(chrome.runtime.getManifest?.());
+  $('versionNativeStatus').disabled=updateState.busy;
+  const matching=native?.status==='ready'&&buildMatches(installed,native);
+  $('versionNativeRollback').hidden=!matching||native.canRollback!==true;
+  $('versionNativeRollback').disabled=updateState.busy;
+  $('versionNativeReload').hidden=!(native?.status==='ready'&&!matching||['filesInstalled','filesRolledBack'].includes(native?.status));
+  $('versionNativeReload').disabled=updateState.busy;
+  $('versionNativeResult').textContent=feedback?tr(feedback.key)+(feedback.error?': '+feedback.error:''):'';
+  $('versionNativeDetails').textContent=native?[native.version,native.commit,...[['backup','versionNativeBackup'],['stage','versionNativeStage'],['displaced','versionNativeDisplaced']].filter(([k])=>native[k]).map(([k,label])=>tr(label)+': '+native[k])].filter(Boolean).join(' · '):'';
   $('versionFeedback').textContent=updateState.feedback?tr(updateState.feedback.key)+(updateState.feedback.error?': '+updateState.feedback.error:''):'';
 }
 async function readUpdate(kind){
@@ -451,6 +468,40 @@ async function requestUpdate(kind){
   }catch(e){updateState.feedback={key:'versionDownloadFailed',error:e.message};}
   finally{updateState.busy=false;renderUpdates();}
 }
+async function runNative(action,kind){
+  if(updateState.busy)return;
+  const current=currentBuild(), prior=updateState.native;
+  let offer=null;
+  if(action==='install'){
+    const result=updateState[kind];
+    if(!downloadCandidate(kind,result)||nativeMutationBlocked(current))return;
+    offer=kind==='test'?{kind,version:result.latest,commit:result.commit,approval:result.approval}:{kind,version:result.latest.replace(/^v/,''),tag:result.latest};
+  }
+  if(action==='rollback'&&(!prior?.canRollback||!buildMatches(current,prior)||!confirm(tr('versionNativeRollbackQ'))))return;
+  updateState.busy=true;updateState.native=null;
+  updateState.nativeFeedback={key:action==='status'?'versionNativeChecking':action==='install'?'versionNativeInstalling':'versionNativeRolling'};renderUpdates();
+  try{
+    // The host independently revalidates the selected offer and package. Do not
+    // request GitHub permission or make a second permission prompt before this call.
+    const result=await nativeRequest(chrome,action,current,offer);
+    updateState.native=result;updateState.nativeUncertain=false;
+    if(action==='status')updateState.nativeFeedback={key:result.status==='recoveryRequired'?'versionNativeRecovery':buildMatches(current,result)?(current.commit?'versionNativeReady':'versionNativeVersionOnly'):'versionNativeMismatch'};
+    else{
+      updateState.nativeFeedback={key:action==='install'?'versionNativeFiles':'versionNativeRolled'};
+      updateState.stable=updateState.test=null;
+    }
+  }catch(e){updateState.nativeUncertain=true;updateState.nativeFeedback={key:'versionNativeError',error:e.message};}
+  finally{updateState.busy=false;renderUpdates();}
+}
+$('versionNativeStatus').onclick=()=>runNative('status');
+$('versionUpdateNative').onclick=()=>runNative('install','stable');
+$('versionTestUpdateNative').onclick=()=>runNative('install','test');
+$('versionNativeRollback').onclick=()=>runNative('rollback');
+$('versionNativeReload').onclick=()=>{
+  if(updateState.busy||$('versionNativeReload').hidden)return;
+  try{chrome.runtime.reload();}
+  catch(e){updateState.nativeFeedback={key:'versionNativeReloadFailed',error:e.message};renderUpdates();}
+};
 $('versionUpdate').onclick=()=>requestUpdate('stable');
 $('versionTestUpdate').onclick=()=>requestUpdate('test');
 $('versionExtensions').onclick=async()=>{

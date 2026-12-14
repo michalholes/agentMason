@@ -55,12 +55,16 @@ namespace AgentMason.Update {
             var commit=JsonGet("commits/"+Uri.EscapeDataString(tag));
             string sha=Core.Str(commit,"sha");if(!Core.IsSha(sha))throw new InvalidDataException("Invalid release commit");return sha;
         }
-        static Dictionary<string,byte[]> Package(string sha){
+        static Dictionary<string,string> CommitTree(string sha){
+            if(!Core.IsSha(sha))throw new InvalidDataException("Invalid commit");
             var commit=JsonGet("git/commits/"+sha);
             if(Core.Str(commit,"sha")!=sha)throw new InvalidDataException("Commit identity mismatch");
             string tree=Core.Str(Core.Obj(Core.Get(commit,"tree")),"sha");
             if(!Core.IsSha(tree))throw new InvalidDataException("Invalid commit tree hash");
-            var expected=Core.RuntimeTree(JsonGet("git/trees/"+tree+"?recursive=1"),tree);
+            return Core.RuntimeTree(JsonGet("git/trees/"+tree+"?recursive=1"),tree);
+        }
+        static Dictionary<string,byte[]> Package(string sha){
+            var expected=CommitTree(sha);
             using(var r=Get(Core.ArchiveBase+sha,"application/zip"))
             using(var zip=new MemoryStream()){
                 r.GetResponseStream().CopyTo(zip);zip.Position=0;return Core.VerifyArchive(zip,sha,expected);
@@ -81,16 +85,18 @@ namespace AgentMason.Update {
             if(kind=="test"){
                 if(!Core.IsSha(sha)||sha==Core.DeclaredCommit(installed))throw new InvalidDataException("Invalid or already installed test commit");
                 approval=ApprovedTest(sha,version);
+                if(Core.Str(m,"approval")!=approval)throw new InvalidDataException("Approval changed since dashboard check");
             }else if(kind=="stable"){
                 if(tag!=version&&tag!="v"+version)throw new InvalidDataException("Invalid stable tag");
                 sha=StableCommit(tag,version,Core.Str(installed,"version"));
             }else throw new InvalidDataException("Unknown update channel");
             var files=Package(sha);
             var manifest=Core.PrepareManifest(Core.Parse(Utf8.GetString(files["manifest.json"])),installed,id,sha,version,kind=="test");
-            // Revalidate the authoritative offer after retrieving and verifying bytes.
-            if(kind=="test"&&ApprovedTest(sha,version)!=approval)throw new InvalidDataException("Approval changed");
-            if(kind=="stable"&&StableCommit(tag,version,Core.Str(installed,"version"))!=sha)throw new InvalidDataException("Release commit changed");
-            return tx.Apply(files,manifest,version,sha);
+            // Revalidate immediately before the directory swap, after staging.
+            return tx.Apply(files,manifest,version,sha,()=>{
+                if(kind=="test"&&ApprovedTest(sha,version)!=approval)throw new InvalidDataException("Approval changed");
+                if(kind=="stable"&&StableCommit(tag,version,Core.Str(installed,"version"))!=sha)throw new InvalidDataException("Release commit changed");
+            },Core.DeclaredCommit(installed)==null?null:(Func<Dictionary<string,string>>)(()=>CommitTree(Core.DeclaredCommit(installed))));
         }
         public static int Main(string[] args){
             var output=Console.OpenStandardOutput();

@@ -7,7 +7,10 @@ using System.Text;
 namespace AgentMason.Update {
     public sealed class Transaction {
         readonly string target, parent, state, id;
-        public Transaction(string targetPath,string statePath,string extensionId){
+        readonly Action<string,string> moveDirectory;
+        public Transaction(string targetPath,string statePath,string extensionId):this(targetPath,statePath,extensionId,Directory.Move){}
+        internal Transaction(string targetPath,string statePath,string extensionId,Action<string,string> move){
+            moveDirectory=move;
             target=Core.FullDirectory(targetPath);parent=Path.GetDirectoryName(target);
             state=Path.GetFullPath(statePath);id=extensionId;
             Core.CheckAncestors(parent);Core.CheckAncestors(Path.GetDirectoryName(state));
@@ -42,7 +45,8 @@ namespace AgentMason.Update {
             bool recovery=File.Exists(state+".new") || (j!=null && phase!="committed" && phase!="rolledBack") ||
                 (phase=="committed" && (!backup || stage || displaced)) ||
                 (phase=="rolledBack" && (backup || stage));
-            var m=Directory.Exists(target)?Installed():null;
+            Dictionary<string,object> m=null;
+            try{if(Directory.Exists(target))m=Installed();}catch{recovery=true;}
             if(phase=="committed"&&m!=null&&(Core.Str(m,"version")!=Core.Str(j,"newVersion")||Core.DeclaredCommit(m)!=Core.Str(j,"newDeclared")))recovery=true;
             return new Dictionary<string,object>{
                 {"status",recovery||m==null?"recoveryRequired":"ready"},
@@ -52,7 +56,7 @@ namespace AgentMason.Update {
                 {"displaced",displaced?Failed(tx):null}
             };
         }
-        public Dictionary<string,object> Apply(Dictionary<string,byte[]> files,Dictionary<string,object> newManifest,string version,string commit){
+        public Dictionary<string,object> Apply(Dictionary<string,byte[]> files,Dictionary<string,object> newManifest,string version,string commit,Action beforeSwap=null,Func<Dictionary<string,string>> previousTree=null){
             var status=Status();
             if(Core.Str(status,"status")!="ready")throw new IOException("Unfinished transaction: manual recovery required");
             var installed=Installed();
@@ -65,15 +69,16 @@ namespace AgentMason.Update {
             var journal=new Dictionary<string,object>{{"tx",tx},{"phase","staging"},{"oldVersion",Core.Str(installed,"version")},{"oldCommit",Core.DeclaredCommit(installed)},{"newVersion",version},{"newCommit",commit},{"newDeclared",Core.DeclaredCommit(newManifest)}};
             Save(journal);
             try {
-                Core.CopyTree(target,stage);Core.WriteRuntime(stage,files,newManifest);
+                Core.CopyTree(target,stage);Core.PruneObsoleteRuntime(stage,files,previousTree);Core.WriteRuntime(stage,files,newManifest);
                 var staged=Core.Parse(File.ReadAllText(Path.Combine(stage,"manifest.json")));Core.ValidateManifest(staged,id);
                 if(Core.Str(staged,"version")!=version||Core.DeclaredCommit(staged)!=Core.DeclaredCommit(newManifest))throw new InvalidDataException("Staged manifest mismatch");
                 foreach(var f in files)if(f.Key!="manifest.json"&&Core.BlobSha(File.ReadAllBytes(Path.Combine(stage,f.Key.Replace('/',Path.DirectorySeparatorChar))))!=Core.BlobSha(f.Value))throw new InvalidDataException("Staged runtime mismatch");
+                if(beforeSwap!=null)beforeSwap();
                 journal["phase"]="swapping";Save(journal);
-                Directory.Move(target,backup);
-                try {Directory.Move(stage,target);}
+                moveDirectory(target,backup);
+                try {moveDirectory(stage,target);}
                 catch {
-                    if(!Directory.Exists(target)&&Directory.Exists(backup))Directory.Move(backup,target);
+                    if(!Directory.Exists(target)&&Directory.Exists(backup))moveDirectory(backup,target);
                     throw;
                 }
                 journal["phase"]="committed";Save(journal);
@@ -93,10 +98,10 @@ namespace AgentMason.Update {
             if(Core.Str(prior,"version")!=Core.Str(j,"oldVersion")||Core.DeclaredCommit(prior)!=Core.Str(j,"oldCommit"))throw new InvalidDataException("Backup manifest mismatch");
             if(Directory.Exists(displaced))throw new IOException("Displaced path already exists");
             j["phase"]="rollingBack";Save(j);
-            Directory.Move(target,displaced);
-            try {Directory.Move(backup,target);}
+            moveDirectory(target,displaced);
+            try {moveDirectory(backup,target);}
             catch {
-                if(!Directory.Exists(target)&&Directory.Exists(displaced))Directory.Move(displaced,target);
+                if(!Directory.Exists(target)&&Directory.Exists(displaced))moveDirectory(displaced,target);
                 throw;
             }
             j["phase"]="rolledBack";Save(j);
