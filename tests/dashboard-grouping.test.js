@@ -11,7 +11,8 @@ test('dashboard groups tracked rows without changing agents, history or actions'
     contains(){return false;},
     append(...children){this.children.push(...children);},
     replaceChildren(...children){this.children=children;},
-    setAttribute(key,value){this.attrs[key]=value;}
+    setAttribute(key,value){this.attrs[key]=value;},
+    removeAttribute(key){delete this.attrs[key];}
   });
   const nodes=new Map();
   const byId=id=>{if(!nodes.has(id))nodes.set(id,makeNode());return nodes.get(id);};
