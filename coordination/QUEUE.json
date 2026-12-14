@@ -574,7 +574,8 @@
         "AM-020",
         "AM-007",
         "AM-023",
-        "AM-024"
+        "AM-024",
+        "AM-025"
       ],
       "base": null,
       "branch": null,
@@ -1084,6 +1085,41 @@
       ],
       "output": "Exact-head PR and test evidence",
       "remaining": "Owner PC live restore, remembrance/forget and combined regression outstanding; original preview failure cause unconfirmed. Trusted-context local storage is not OS-backed vault. Durable disconnect cannot be guaranteed if both cleanup marker persistence and stale-session deletion fail; explicit warning implemented."
+    },
+    {
+      "id": "AM-025",
+      "issue": 37,
+      "role": "A03",
+      "role_name": "Distribution and update UX",
+      "status": "READY",
+      "dependencies": [
+        "AM-024"
+      ],
+      "base": "6f493c6bba6ec2faf2a0b6c447277d134bdf2729",
+      "branch": "am-025",
+      "scope": "Owner-approved user-initiated dashboard update, no background updates. Preserve stable release check and identify approved exact-commit test builds separately. Implement actionable manual check/download and supported installation within existing permissions; report required native updater or new permissions to A06 for separate approval. Preserve identity, OAuth manifest and local state. D-013 unchanged.",
+      "pr": null,
+      "head": null,
+      "evidence": [
+        {
+          "type": "owner_approved_assignment",
+          "base": "6f493c6bba6ec2faf2a0b6c447277d134bdf2729",
+          "source": "https://github.com/michalholes/agentMason/issues/37"
+        }
+      ],
+      "target": "0.4.0",
+      "ownership": [
+        "Version-check/update modules",
+        "Updates dashboard UI",
+        "related tests and documentation"
+      ],
+      "acceptance": [
+        "Explicit user action, approved source/build identity and accurate check/download/install feedback",
+        "Preserve original installation and local data; no background update or new permissions without approval",
+        "Native and synthetic browser tests; document installation limitations"
+      ],
+      "output": "Exact-head PR, test evidence and any installation prerequisites.",
+      "remaining": "Await A03 claim and implementation."
     }
   ],
   "requirements": [
