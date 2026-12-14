@@ -240,6 +240,10 @@ Official Web Store identity, distribution configuration, migration and supervise
 
 ## Version history
 
+### 0.3.18 — General profiles and updater diagnostics development build (not released)
+
+- Integrate general conversation profiles without mandatory GitHub configuration (AM-026) and Native Messaging API availability diagnostics (AM-025). Independent focused QA passed on both recorded PR heads. Combined full regression, owner PC acceptance and Windows native updater installation/rollback remain outstanding. No stable release or approved update catalog entry.
+
 ### 0.3.17 — Profile setup and bulk monitoring development build (not released)
 
 - Integrate AM-023 verified draft prefill and selected bulk-add monitoring preference correction. Independent focused offline QA passed on PR #40; owner PC and combined regression remain outstanding. No approved update catalog entry or stable release.
