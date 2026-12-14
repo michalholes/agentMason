@@ -2,6 +2,9 @@
 
 The authoritative historical version notes through 0.3.14 remain in [README.md](README.md#version-history). This file records release history without asserting unverified acceptance.
 
+## 0.3.16 — Development build (not released)
+- Integrate AM-025 native update component (PR #39), with independent offline QA. Windows acceptance and combined regression pending. No release or approved update catalog entry.
+
 ## 0.3.15 — Development build (not released)
 - Integrated AM-001, AM-002, AM-003, AM-007, AM-008, AM-016, AM-023, AM-024 and the AM-025 check/download component; version metadata synchronized. Full combined acceptance remains outstanding. No stable release or approved update catalog entry.
 

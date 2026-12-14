@@ -209,11 +209,11 @@
       "remaining": "Original pending-discovery browser checks passed on combined AM-003 candidate. Supervised real Chrome observation and final combined release acceptance remain outstanding; no repetition of completed tests.",
       "review_assignment": {
         "package": "AM-025",
-        "pr": 38,
-        "candidate": "f58808417fb4133613216be03e5c9e596d3c2205",
+        "pr": 39,
+        "candidate": "7397ba7c88d14712ed19b4a8e52ab922970814fc",
         "status": "completed",
-        "disposition": "offline check/download PASS; component integrated",
-        "source": "https://github.com/michalholes/agentMason/issues/18#issuecomment-7700326421"
+        "disposition": "offline PASS; integrated; Windows NOT RUN",
+        "source": "https://github.com/michalholes/agentMason/issues/18#issuecomment-7701582091"
       }
     },
     {
@@ -1097,15 +1097,15 @@
       "issue": 37,
       "role": "A03",
       "role_name": "Distribution and update UX",
-      "status": "READY",
+      "status": "PARTIAL",
       "dependencies": [
         "AM-024"
       ],
       "base": "66cef647218bb648125ce26029e4bde0338acfd6",
       "branch": "am-025-native",
       "scope": "Owner-approved user-initiated dashboard update, no background updates. Preserve stable release check and identify approved exact-commit test builds separately. Implement actionable manual check/download and supported installation within existing permissions; report required native updater or new permissions to A06 for separate approval. Preserve identity, OAuth manifest and local state. D-013 unchanged. Owner-approved user-level Windows native updater follow-up: nativeMessaging permission and HKCU registration only, explicit click, approved package validation, original directory/identity/OAuth preservation, rollback; no elevation, background execution or policy bypass.",
-      "pr": null,
-      "head": null,
+      "pr": 39,
+      "head": "7397ba7c88d14712ed19b4a8e52ab922970814fc",
       "evidence": [
         {
           "type": "owner_approved_assignment",
@@ -1143,6 +1143,26 @@
           "type": "owner_approved_followup",
           "base": "66cef647218bb648125ce26029e4bde0338acfd6",
           "source": "https://github.com/michalholes/agentMason/issues/37#issuecomment-7700524109"
+        },
+        {
+          "type": "developer_handoff",
+          "head": "7397ba7c88d14712ed19b4a8e52ab922970814fc",
+          "source": "https://github.com/michalholes/agentMason/issues/37#issuecomment-7701175900",
+          "native": "311/311 Node, 8/8 C# reported PASS"
+        },
+        {
+          "type": "independent_qa",
+          "head": "7397ba7c88d14712ed19b4a8e52ab922970814fc",
+          "source": "https://github.com/michalholes/agentMason/issues/18#issuecomment-7701582091",
+          "native": "19/19 Node and 8/8 C# PASS",
+          "browser": "5/5 native DOM, 6/6 manual DOM, 2/2 isolated manual lifecycle PASS",
+          "acceptance": "offline PASS; Windows NOT RUN"
+        },
+        {
+          "type": "integration",
+          "head": "7397ba7c88d14712ed19b4a8e52ab922970814fc",
+          "merge": "64f6ae955246cc50f4f613b3cc66766fdc80df5a",
+          "source": "https://github.com/michalholes/agentMason/pull/39"
         }
       ],
       "target": "0.4.0",
@@ -1159,7 +1179,7 @@
         "User-level installation and update without administrator rights; verify actual Windows evidence or report NOT RUN/BLOCKED; preserve policy and manual fallback."
       ],
       "output": "Exact-head PR, test evidence and any installation prerequisites.",
-      "remaining": "Resume existing A03 claim on new follow-up branch; implement and independently verify user-level updater. Windows live verification outstanding; D-013 unchanged."
+      "remaining": "Native updater integrated after independent offline QA; actual standard-user Windows setup, host invocation, installation/reload/rollback and owner data verification NOT RUN. No approved catalog entry."
     }
   ],
   "requirements": [

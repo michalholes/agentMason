@@ -226,6 +226,10 @@ Official Web Store identity, distribution configuration, migration and supervise
 
 ## Version history
 
+### 0.3.16 — Native updater development build (not released)
+
+- Integrate the independently reviewed Windows user-level updater (AM-025). Offline QA passed at the recorded PR head; actual standard-user Windows installation, update and rollback remain unverified. No approved update catalog entry or stable release. D-013 remains blocked.
+
 ### 0.3.15 — Integrated development test build (not released)
 
 - Consolidated dashboard, diagnostics, portability, project intelligence, assisted profile discovery, backup-password remembrance and manual update-check improvements integrated into main.
