@@ -211,8 +211,9 @@
         "package": "AM-025",
         "pr": 38,
         "candidate": "f58808417fb4133613216be03e5c9e596d3c2205",
-        "status": "pending",
-        "source": "https://github.com/michalholes/agentMason/issues/18#issuecomment-7700262441"
+        "status": "completed",
+        "disposition": "offline check/download PASS; component integrated",
+        "source": "https://github.com/michalholes/agentMason/issues/18#issuecomment-7700326421"
       }
     },
     {
@@ -1090,7 +1091,7 @@
       "issue": 37,
       "role": "A03",
       "role_name": "Distribution and update UX",
-      "status": "REVIEW",
+      "status": "PARTIAL",
       "dependencies": [
         "AM-024"
       ],
@@ -1117,6 +1118,20 @@
           "type": "qa_assignment",
           "head": "f58808417fb4133613216be03e5c9e596d3c2205",
           "source": "https://github.com/michalholes/agentMason/issues/18#issuecomment-7700262441"
+        },
+        {
+          "type": "independent_qa",
+          "head": "f58808417fb4133613216be03e5c9e596d3c2205",
+          "source": "https://github.com/michalholes/agentMason/issues/18#issuecomment-7700326421",
+          "native": "13/13 PASS",
+          "browser": "6/6 update DOM, 2/2 isolated manual update/rollback PASS",
+          "acceptance": "check/download offline PASS; direct installation NOT IMPLEMENTED"
+        },
+        {
+          "type": "integration",
+          "head": "f58808417fb4133613216be03e5c9e596d3c2205",
+          "merge": "4a981568da0e1826e8311be71ce3f5fa977fcbfc",
+          "source": "https://github.com/michalholes/agentMason/pull/38"
         }
       ],
       "target": "0.4.0",
@@ -1131,7 +1146,7 @@
         "Native and synthetic browser tests; document installation limitations"
       ],
       "output": "Exact-head PR, test evidence and any installation prerequisites.",
-      "remaining": "Independent A02 exact-head review of check/download UX; completed download and owner Windows/Drive acceptance unverified. Direct one-click installation BLOCKED pending owner decision on supported native integration. No native helper or permissions approved; catalog empty."
+      "remaining": "Verified check/download component integrated. Direct installation awaits owner approval of native integration; completed download and Windows/Drive acceptance unverified. No approved catalog entry."
     }
   ],
   "requirements": [
