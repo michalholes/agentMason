@@ -66,9 +66,14 @@ export async function pollOnce(client,store,config,adapters){
           else throw error; // Do not advance the offset after a storage failure.
         }
       }
-      if(status!=='recorded')
+      if(status!=='recorded'){
+        const labels=(typeof update.message?.text==='string'
+          ?update.message.text.replace(/\r\n/g,'\n').trim().split('\n')
+          :[]).map(line=>{const colon=line.indexOf(':');
+            return (colon>0?line.slice(0,colon):line).trim().slice(0,24)||'(empty)';});
         console.error('Group report not recorded: update '+update.update_id+
-          ' status '+status);
+          ' status '+status+' lines '+labels.length+' ['+labels.join(' | ')+']');
+      }
       await saveBotReportOutcome(store,update,status);
       unattendedPass=true;
       continue; // Never answer a bot report or dispatch it as an owner command.
