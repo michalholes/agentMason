@@ -954,15 +954,15 @@
       "issue": 33,
       "role": "A05",
       "role_name": "Profile discovery and configuration UX",
-      "status": "READY",
+      "status": "ACTIVE",
       "dependencies": [
         "AM-008"
       ],
       "base": "8a2f0945a686945489af0867238b738c7ea89883",
       "branch": "am-023-prefill",
-      "scope": "Owner-approved explicit read-only assisted setup: fix prefix prefill, discover and validate GitHub repository, branch, JSON queue path and schema/field mappings; present editable evidence-backed profile for confirmation. Handle ambiguity and errors; preserve permissions and existing continuation behavior.",
-      "pr": null,
-      "head": null,
+      "scope": "Owner-approved explicit read-only assisted setup: fix prefix prefill, discover and validate GitHub repository, branch, JSON queue path and schema/field mappings; present editable evidence-backed profile for confirmation. Handle ambiguity and errors; preserve permissions and existing continuation behavior. Owner-approved additional PC-test correction (2026-12-14): manual bulk-add via the Auto-add dialog currently creates stopped records even when the selected profile has autoStart enabled. Make the explicit Add selected operation respect the saved profile's monitoring-start preference and global automation setting. Reuse existing monitoring registration and GitHub readiness semantics, including actual current readiness/dependency checks, duplicate and tab identity checks. Start monitoring only for eligible selected records under the existing controls; otherwise retain stopped/waiting behavior and show the actual reason. Preserve manual single-add behavior, disabled profiles and existing stop/pause behavior. Monitoring start is not permission to submit a prompt: no changes to continuation/dispatch logic, execution permissions, or platform controls. Add focused worker and synthetic dashboard regressions for enabled/disabled autoStart, global off, ready versus non-ready/failed GitHub check, duplicate/stale tabs, and actual reported start outcome. Use fictional data; no live account actions. Existing prefill fixes remain in scope. Retain the current branch and claim, update PR #40, and hand off exact new head for independent A02 review. A06 owns version bump and integration.",
+      "pr": 40,
+      "head": "35fd16c1832b32732fa6c3f08365cf9ae7347582",
       "evidence": [
         {
           "type": "owner_approved_assignment",
@@ -1000,6 +1000,11 @@
           "type": "coordinator_followup_activation",
           "base": "8a2f0945a686945489af0867238b738c7ea89883",
           "source": "https://github.com/michalholes/agentMason/issues/33#issuecomment-7701700373"
+        },
+        {
+          "type": "owner_approved_followup",
+          "head": "35fd16c1832b32732fa6c3f08365cf9ae7347582",
+          "source": "https://github.com/michalholes/agentMason/issues/33#issuecomment-7702727323"
         }
       ],
       "target": "0.4.0",
@@ -1007,7 +1012,8 @@
         "Profile discovery/editor modules",
         "dashboard UI",
         "read-only GitHub discovery interface",
-        "targeted tests and documentation"
+        "targeted tests and documentation",
+        "worker.js (bulkAdd monitoring initialization only)"
       ],
       "acceptance": [
         "Prefix and project context prefilled in profile setup",
@@ -1016,12 +1022,12 @@
         "SK/EN, themes, native and synthetic browser regressions"
       ],
       "output": "Feature branch, PR and exact-head test evidence.",
-      "remaining": "Resume A05 claim on follow-up branch for automatic draft prefill; targeted independent QA and owner PC retest outstanding.",
+      "remaining": "Implement owner-approved bulk-add monitoring-start correction in existing PR #40, then independent exact-head QA of both follow-ups; owner PC retest outstanding.",
       "followup": {
-        "status": "READY",
+        "status": "ACTIVE",
         "reason": "AM-025 source integrated; ownership released",
-        "scope": "Automatically prefill editable draft on unambiguous verified discovery; retain explicit Save and ambiguity handling.",
-        "source": "https://github.com/michalholes/agentMason/issues/33#issuecomment-7701700373"
+        "scope": "Automatic verified draft prefill plus bulk-add monitoring initialization respecting existing profile/global settings and eligibility.",
+        "source": "https://github.com/michalholes/agentMason/issues/33#issuecomment-7702727323"
       }
     },
     {
