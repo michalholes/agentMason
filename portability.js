@@ -1,4 +1,4 @@
-import {profile} from './profiles.js';
+import {profile,isGeneralProfile} from './profiles.js';
 
 export const FORMAT = 'agentmason.configuration';
 export const VERSION = 1;
@@ -12,7 +12,7 @@ function cleanProfile(raw) {
   requireObject(raw.defaults,'profile defaults');
   requireObject(raw.github,'profile GitHub settings');
   const p = profile(raw);
-  return {id:p.id,name:p.name,project:p.project,pattern:p.pattern,
+  return {...(isGeneralProfile(p)?{kind:p.kind}:{}),id:p.id,name:p.name,project:p.project,pattern:p.pattern,
     roleField:p.roleField,issueField:p.issueField,autoRegister:p.autoRegister,
     autoStart:p.autoStart,defaults:p.defaults,github:p.github};
 }
@@ -40,7 +40,8 @@ function validateInputProfile(p) {
   if(typeof defaults.prompt!=='string'||!defaults.prompt.trim()||typeof defaults.autoContinue!=='boolean')throw Error('Invalid profile defaults');
   for(const [key,min] of [['interval',30],['delay',0],['maxCycles',0]])if(!Number.isSafeInteger(defaults[key])||defaults[key]<min)throw Error('Invalid '+key);
   for(const key of ['repo','branch','path','collection','idField','statusField','dependencyField'])if(typeof g[key]!=='string')throw Error('Invalid GitHub '+key);
-  if(typeof g.autoResume!=='boolean'||g.enabled!==true)throw Error('Invalid GitHub settings');
+  if(typeof g.autoResume!=='boolean'||g.enabled!==!isGeneralProfile(p))throw Error('Invalid GitHub settings');
+  if(isGeneralProfile(p)&&(p.autoRegister||p.autoStart||defaults.autoContinue||p.project||p.pattern||p.roleField||p.issueField||g.repo||g.path||g.issue||g.autoResume))throw Error('Invalid general profile settings');
   for(const key of ['ready','wait','stop'])if(!Array.isArray(map[key])||map[key].some(v=>typeof v!=='string'))throw Error('Invalid status map '+key);
   return p;
 }
