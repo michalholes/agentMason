@@ -210,9 +210,10 @@
       "review_assignment": {
         "package": "AM-024",
         "pr": 36,
-        "candidate": "f3a82b97a53418b6c554ea6b8e1c7cda04d5c097",
-        "status": "pending",
-        "source": "https://github.com/michalholes/agentMason/issues/18#issuecomment-7693303108"
+        "candidate": "59b1b29de1fed8112af00b29a45ac8fc58b4f090",
+        "status": "completed",
+        "disposition": "offline PASS; integrated",
+        "source": "https://github.com/michalholes/agentMason/issues/18#issuecomment-7698331988"
       }
     },
     {
@@ -1016,7 +1017,7 @@
       "issue": 35,
       "role": "A05",
       "role_name": "Cloud portability UX",
-      "status": "REVIEW",
+      "status": "INTEGRATED",
       "dependencies": [
         "AM-023",
         "AM-008"
@@ -1025,7 +1026,7 @@
       "branch": "am-024",
       "scope": "Owner-approved persistent opt-in local backup password with forget control; investigate missing restore preview and improve adjacent feedback. Preserve encryption, explicit restore and permissions; do not export remembered password.",
       "pr": 36,
-      "head": "f3a82b97a53418b6c554ea6b8e1c7cda04d5c097",
+      "head": "59b1b29de1fed8112af00b29a45ac8fc58b4f090",
       "evidence": [
         {
           "type": "owner_live_test",
@@ -1049,6 +1050,27 @@
           "type": "qa_assignment",
           "head": "f3a82b97a53418b6c554ea6b8e1c7cda04d5c097",
           "source": "https://github.com/michalholes/agentMason/issues/18#issuecomment-7693303108"
+        },
+        {
+          "type": "developer_repair",
+          "head": "59b1b29de1fed8112af00b29a45ac8fc58b4f090",
+          "source": "https://github.com/michalholes/agentMason/issues/35#issuecomment-7698180745",
+          "native": "298/298 full reported PASS"
+        },
+        {
+          "type": "independent_retest",
+          "head": "59b1b29de1fed8112af00b29a45ac8fc58b4f090",
+          "source": "https://github.com/michalholes/agentMason/issues/18#issuecomment-7698331988",
+          "native": "45/45 targeted, 2/2 extra fault injection PASS",
+          "browser": "7/7 cloud DOM, 2/2 synthetic actual extension restart PASS",
+          "acceptance": "offline PASS",
+          "live": "NOT RUN"
+        },
+        {
+          "type": "integration",
+          "head": "59b1b29de1fed8112af00b29a45ac8fc58b4f090",
+          "merge": "3474885fc9f882d490b12f9956b1517a0100c142",
+          "source": "https://github.com/michalholes/agentMason/pull/36"
         }
       ],
       "target": "0.4.0",
@@ -1061,7 +1083,7 @@
         "SK/EN, native and synthetic browser tests, independent QA and owner live retest"
       ],
       "output": "Exact-head PR and test evidence",
-      "remaining": "Independent A02 exact-head review; owner PC restore and combined regression outstanding. Actual storage is trusted-context chrome.storage.local, not OS vault; original PC preview failure cause unconfirmed."
+      "remaining": "Owner PC live restore, remembrance/forget and combined regression outstanding; original preview failure cause unconfirmed. Trusted-context local storage is not OS-backed vault. Durable disconnect cannot be guaranteed if both cleanup marker persistence and stale-session deletion fail; explicit warning implemented."
     }
   ],
   "requirements": [
