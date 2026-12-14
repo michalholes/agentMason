@@ -443,9 +443,27 @@ Object.assign(sk,{cloudHeading:'Google Drive',cloudHint:'Voliteľné šifrované
 Object.assign(en,{cloudHeading:'Google Drive',cloudHint:'Optional encrypted backups in application storage. Manual export and restore are independent of automatic synchronization.',cloudUnavailable:'The OAuth client is not configured in this build.',cloudDisconnected:'Google Drive is not connected.',cloudCandidate:'Confirm account:',cloudConnected:'Connected account:',cloudConnect:'Connect Google Drive',cloudConfirm:'Confirm this account',cloudDisconnect:'Disconnect',cloudExport:'Save encrypted backup to Drive',cloudRestore:'Restore backup from Drive',cloudPasswordHint:'Keep your backup password safe. Minimum eight characters.',cloudToken:'GitHub token',cloudInventory:'Conversation inventory',cloudHistory:'Event history',cloudStatistics:'Statistics',cloudList:'List backups',cloudBackup:'Backup',cloudExportDone:'Encrypted backup saved',cloudRestoreDone:'Backup restored',cloudChooseBackup:'Select a backup.',cloudNoBackup:'No backups.',cloudOptionalAvailable:'Available optional data',cloudOptionalChanges:'Selected optional data',cloudRestoreHint:'Changing the selection requires a new preview. Review before applying.',cloudTokenReplace:'Replace stored token',cloudTokenAdd:'Add token',cloudTokenRemove:'Remove stored token',cloudTokenUnchanged:'Token unchanged',cloudTokenExcluded:'Token excluded',cloudMissingPermission:'Drive access was not granted.',cancel:'Cancel'});
 const cloudCategoryIds={githubToken:'Token',inventory:'Inventory',history:'History',statistics:'Statistics'};
 const cloudCategoryLabels={githubToken:'cloudToken',inventory:'cloudInventory',history:'cloudHistory',statistics:'cloudStatistics'};
-let cloudState={configured:false,account:null,candidate:null},cloudBusy=false,cloudPending=null,cloudGeneration=0;
+Object.assign(sk,{cloudRememberHeading:'Heslo zálohy na tomto zariadení',cloudRememberPassword:'Zapamätať heslo na tomto zariadení',cloudRememberHint:'Heslo sa po úspešnej operácii uloží lokálne v profile Chrome bez ochrany systémovým trezorom. Pri kompromitácii profilu môže byť čitateľné. Do záloh ani na Drive sa neukladá. Po reštarte znova potvrďte účet; synchronizácia sa nezapne sama.',cloudForgetPassword:'Zabudnúť heslo',cloudRemembered:'Heslo je uložené. Prázdne pole použije uložené heslo.',cloudRememberNext:'Heslo sa uloží po úspešnej operácii.',cloudNotRemembered:'Heslo nie je uložené.',cloudForgot:'Heslo odstránené; automatická synchronizácia vypnutá.',cloudExportProgress:'Šifrujem a ukladám zálohu…',cloudListProgress:'Načítavam zálohy…',cloudListDone:'Zálohy načítané. Vyberte zálohu.',cloudPreviewProgress:'Sťahujem a dešifrujem zálohu…',cloudPreviewReady:'Náhľad je pripravený. Skontrolujte údaje a potvrďte obnovu.',cloudPreviewCancelled:'Náhľad zrušený. Vytvorte nový náhľad.',cloudApplyProgress:'Obnovujem potvrdenú zálohu…',cloudBadPassword:'Nesprávne heslo alebo poškodená záloha. Skontrolujte heslo a skúste znova.',cloudNetworkError:'Pripojenie k Drive zlyhalo. Skontrolujte sieť a skúste znova.',cloudReconnectError:'Pripojenie k účtu Drive nie je platné. Pripojte a potvrďte účet znova.',cloudPreviewExpired:'Náhľad už nie je platný. Vytvorte nový náhľad.',cloudInvalidBackup:'Neplatná alebo nepodporovaná záloha. Vyberte inú zálohu.',cloudOperationError:'Operácia zlyhala. Skontrolujte pripojenie a nastavenia a skúste znova.'});
+Object.assign(en,{cloudRememberHeading:'Backup password on this device',cloudRememberPassword:'Remember password on this device',cloudRememberHint:'After a successful operation the password is saved locally in the Chrome profile, without OS credential vault protection. A compromised profile may expose it. It is not included in backups or sent to Drive. Confirm the account again after browser restart; synchronization is not enabled automatically.',cloudForgetPassword:'Forget password',cloudRemembered:'Password saved. Leave the field blank to use it.',cloudRememberNext:'Password will be saved after a successful operation.',cloudNotRemembered:'Password is not saved.',cloudForgot:'Password removed; automatic synchronization disabled.',cloudExportProgress:'Encrypting and saving backup…',cloudListProgress:'Loading backups…',cloudListDone:'Backups loaded. Select a backup.',cloudPreviewProgress:'Downloading and decrypting backup…',cloudPreviewReady:'Preview ready. Review the data and confirm restore.',cloudPreviewCancelled:'Preview cancelled. Create a new preview.',cloudApplyProgress:'Restoring confirmed backup…',cloudBadPassword:'Incorrect password or damaged backup. Check the password and try again.',cloudNetworkError:'Drive connection failed. Check your network and try again.',cloudReconnectError:'Drive account connection is no longer valid. Reconnect and confirm the account.',cloudPreviewExpired:'Preview is no longer valid. Create a new preview.',cloudInvalidBackup:'Invalid or unsupported backup. Select another backup.',cloudOperationError:'Operation failed. Check the connection and settings and try again.'});
+let cloudState={configured:false,account:null,candidate:null},cloudBusy=false,cloudPending=null,cloudGeneration=0,cloudStatusGeneration=0;
+let rememberOptIn=false,rememberFeedback=null,cloudApplying=false;
+const cloudFeedback={};
+function feedback(id,key){cloudFeedback[id]=key;$(id).textContent=key?tr(key):'';}
+function cloudErrorKey(error){
+  const message=String(error?.message||'');
+  if(message===tr('cloudMissingPermission'))return 'cloudMissingPermission';
+  if(/Incorrect password/i.test(message))return 'cloudBadPassword';
+  if(/Password must contain|Password required/i.test(message))return 'cloudPasswordHint';
+  if(/preview cancelled/i.test(message))return 'cloudPreviewCancelled';
+  if(/preview expired|preview again|Configuration changed/i.test(message))return 'cloudPreviewExpired';
+  if(/authorization expired|account changed|confirm a Drive account|confirm a drive|reconnect|HTTP (401|403)/i.test(message))return 'cloudReconnectError';
+  if(/network|fetch|HTTP [45][0-9][0-9]/i.test(message))return 'cloudNetworkError';
+  if(/invalid .*backup|unsupported .*backup|not found/i.test(message))return 'cloudInvalidBackup';
+  return 'cloudOperationError';
+}
 function cloudSelection(prefix){return Object.fromEntries(Object.entries(cloudCategoryIds).map(([k,v])=>[k,$(prefix+v).checked]));}
 function clearCloudPreview(){cloudGeneration++;cloudPending=null;$('cloudPreviewText').textContent='';$('cloudApply').disabled=true;}
+function clearCloudPasswords(){for(const id of ['cloudExportPassword','cloudExportConfirm','cloudRestorePassword','cloudSyncPassword'])$(id).value='';}
 function renderCloudState(){
   const {configured,account,candidate}=cloudState;
   $('cloudStatus').textContent=!configured?tr('cloudUnavailable'):account?tr('cloudConnected')+' '+account.email:candidate?tr('cloudCandidate')+' '+candidate.email:tr('cloudDisconnected');
@@ -453,28 +471,62 @@ function renderCloudState(){
   $('cloudConfirm').hidden=!candidate;$('cloudConfirm').disabled=cloudBusy;
   $('cloudDisconnect').hidden=!account&&!candidate;$('cloudDisconnect').disabled=cloudBusy;
   $('cloudControls').hidden=!account;
+  $('cloudRememberPassword').checked=rememberOptIn;
+  $('cloudRememberPassword').disabled=cloudBusy||!account;
+  $('cloudForgetPassword').disabled=cloudBusy||!account||(!cloudState.remembered&&!rememberOptIn&&!cloudState.automatic?.enabled);
+  $('cloudRememberStatus').textContent=tr(rememberFeedback||(cloudState.remembered?'cloudRemembered':rememberOptIn?'cloudRememberNext':'cloudNotRemembered'));
   for(const id of ['cloudExport','cloudList','cloudPreview'])$(id).disabled=cloudBusy;
   renderSyncControls();
   $('cloudApply').disabled=cloudBusy||!cloudPending;
-  $('cloudCancel').disabled=!account;
+  $('cloudCancel').disabled=!account||cloudApplying;
+  $('cloudBackupChoice').disabled=cloudApplying;
+  for(const suffix of Object.values(cloudCategoryIds))$('cloudRestore'+suffix).disabled=cloudApplying;
+  for(const [id,key] of Object.entries(cloudFeedback))$(id).textContent=key?tr(key):'';
 }
 async function refreshCloudStatus(){
   if(cloudBusy)return;
+  const generation=++cloudStatusGeneration;
   try{
     const next=await call('cloudStatus');
-    if(cloudBusy)return;
+    if(cloudBusy||generation!==cloudStatusGeneration)return;
     if(next?.configured!==undefined){
-      if(cloudState.account?.id!==next.account?.id){clearSyncReview();clearCloudPreview();$('cloudBackupChoice').replaceChildren();}
+      if(cloudState.account?.id!==next.account?.id){
+        clearSyncReview();clearCloudPreview();clearCloudPasswords();$('cloudBackupChoice').replaceChildren();
+        rememberOptIn=next.remembered===true;rememberFeedback=null;
+        if(!next.account&&cloudState.account)feedback('cloudError','cloudReconnectError');
+        feedback('cloudRestoreFeedback',null);
+      }else if(next.remembered===true)rememberOptIn=true;
+      else if(cloudState.remembered===true)rememberOptIn=false;
       cloudState=next;renderCloudState();
     }
   }catch{/* Offline local configuration remains available. */}
 }
-async function cloudRun(fn){
+async function cloudRun(fn,feedbackId='cloudError',progress=null){
   if(cloudBusy)return;
-  cloudBusy=true;$('cloudError').textContent='';renderCloudState();
-  try{await fn();}catch(e){$('cloudError').textContent=e.message;}
+  cloudStatusGeneration++;cloudBusy=true;feedback('cloudError',null);
+  if(progress)feedback(feedbackId,progress);
+  renderCloudState();
+  try{await fn();}catch(e){feedback(feedbackId,cloudErrorKey(e));}
   finally{cloudBusy=false;renderCloudState();await refreshCloudStatus();}
 }
+function passwordOptions(password){return {password,remember:rememberOptIn,accountId:cloudState.account?.id};}
+async function forgetCloudPassword(){
+  clearCloudPreview();clearSyncReview();clearCloudPasswords();
+  await call('cloudForgetPassword');
+  cloudState={...cloudState,remembered:false,automatic:{enabled:false,status:'disabled'}};
+  rememberOptIn=false;rememberFeedback='cloudForgot';
+  feedback('cloudRestoreFeedback',null);
+}
+$('cloudRememberPassword').onchange=()=>{
+  rememberFeedback=null;
+  if(!$('cloudRememberPassword').checked){
+    rememberOptIn=false;
+    if(cloudState.remembered||cloudState.automatic?.enabled)return cloudRun(forgetCloudPassword);
+    clearCloudPasswords();
+  }else rememberOptIn=true;
+  renderCloudState();
+};
+$('cloudForgetPassword').onclick=()=>cloudRun(forgetCloudPassword);
 $('cloudConnect').onclick=()=>cloudRun(async()=>{
   if(!await chrome.permissions.contains({origins:[DRIVE_ORIGIN]})&&!await chrome.permissions.request({origins:[DRIVE_ORIGIN]}))throw Error(tr('cloudMissingPermission'));
   const candidate=await call('cloudBegin');
@@ -482,26 +534,29 @@ $('cloudConnect').onclick=()=>cloudRun(async()=>{
 });
 $('cloudConfirm').onclick=()=>cloudRun(async()=>{
   const account=await call('cloudConfirm',{accountId:cloudState.candidate?.id});
-  cloudState={configured:true,account,candidate:null};clearSyncReview();clearCloudPreview();$('cloudBackupChoice').replaceChildren();
+  cloudState={configured:true,account,candidate:null};clearSyncReview();clearCloudPreview();clearCloudPasswords();$('cloudBackupChoice').replaceChildren();
+  rememberOptIn=false;rememberFeedback=null;
 });
 $('cloudDisconnect').onclick=()=>cloudRun(async()=>{
-  await call('cloudDisconnect');clearSyncReview();cloudState={...cloudState,account:null,candidate:null};clearCloudPreview();
-  $('cloudBackupChoice').replaceChildren();
-  for(const id of ['cloudExportPassword','cloudExportConfirm','cloudRestorePassword'])$(id).value='';
+  await call('cloudDisconnect');clearSyncReview();cloudState={...cloudState,account:null,candidate:null,remembered:false};clearCloudPreview();
+  $('cloudBackupChoice').replaceChildren();clearCloudPasswords();rememberOptIn=false;rememberFeedback=null;
 });
 $('cloudExport').onclick=()=>cloudRun(async()=>{
   const password=$('cloudExportPassword').value,confirmPassword=$('cloudExportConfirm').value;
   $('cloudExportPassword').value='';$('cloudExportConfirm').value='';
-  if(password!==confirmPassword)throw Error(tr('backupPasswordMismatch'));
-  await call('cloudExport',{password,selection:cloudSelection('cloudExport')});
-  notice(tr('cloudExportDone'));
-});
-function cancelCloudPreview(){clearCloudPreview();call('cloudCancel').catch(()=>{});}
+  if(password!==confirmPassword){feedback('cloudExportFeedback','backupPasswordMismatch');return;}
+  await call('cloudExport',{...passwordOptions(password),selection:cloudSelection('cloudExport')});
+  rememberFeedback=null;feedback('cloudExportFeedback','cloudExportDone');
+},'cloudExportFeedback','cloudExportProgress');
+function cancelCloudPreview(showFeedback=true){
+  clearCloudPreview();if(showFeedback)feedback('cloudRestoreFeedback','cloudPreviewCancelled');
+  call('cloudCancel').catch(()=>{});
+}
 $('cloudList').onclick=()=>cloudRun(async()=>{
-  cancelCloudPreview();const files=await call('cloudList');const select=$('cloudBackupChoice');
+  cancelCloudPreview(false);const files=await call('cloudList');const select=$('cloudBackupChoice');
   select.replaceChildren(...files.map(file=>{const option=node('option',file.name||file.createdTime||file.id);option.value=file.id;return option;}));
-  if(!files.length)$('cloudPreviewText').textContent=tr('cloudNoBackup');
-});
+  feedback('cloudRestoreFeedback',files.length?'cloudListDone':'cloudNoBackup');
+},'cloudRestoreFeedback','cloudListProgress');
 function cloudPreviewText(result){
   const c=result.changes.configuration||result.changes;
   const groups=[['configurationAdded',c.added],['configurationUpdated',c.updated],['configurationUnchanged',c.unchanged]];
@@ -519,22 +574,29 @@ function cloudPreviewText(result){
 $('cloudPreview').onclick=()=>cloudRun(async()=>{
   const backupId=$('cloudBackupChoice').value,password=$('cloudRestorePassword').value;
   $('cloudRestorePassword').value='';clearCloudPreview();const generation=cloudGeneration;
-  if(!backupId)throw Error(tr('cloudChooseBackup'));
+  if(!backupId){feedback('cloudRestoreFeedback','cloudChooseBackup');return;}
   const selection=cloudSelection('cloudRestore');
-  const result=await call('cloudPreview',{backupId,password,selection});
-  if(generation!==cloudGeneration){await call('cloudCancel');return;}
-  cloudPending={previewId:result.previewId,restoreToken:selection.githubToken};
-  $('cloudPreviewText').textContent=cloudPreviewText(result);
-});
+  try{
+    const result=await call('cloudPreview',{backupId,...passwordOptions(password),selection});
+    if(generation!==cloudGeneration){await call('cloudCancel');return;}
+    const preview=cloudPreviewText(result);
+    cloudPending={previewId:result.previewId,restoreToken:selection.githubToken};
+    $('cloudPreviewText').textContent=preview;
+    rememberFeedback=null;feedback('cloudRestoreFeedback','cloudPreviewReady');
+  }catch(error){
+    if(generation===cloudGeneration){clearCloudPreview();await call('cloudCancel').catch(()=>{});throw error;}
+  }
+},'cloudRestoreFeedback','cloudPreviewProgress');
 $('cloudApply').onclick=()=>cloudRun(async()=>{
   if(!cloudPending)return;
-  const pending=cloudPending;clearCloudPreview();
-  await call('cloudApply',pending);
-  notice(tr('cloudRestoreDone'));await refresh();
-});
-$('cloudCancel').onclick=cancelCloudPreview;
-$('cloudBackupChoice').onchange=cancelCloudPreview;
-for(const suffix of Object.values(cloudCategoryIds))$('cloudRestore'+suffix).onchange=cancelCloudPreview;
+  const pending=cloudPending;clearCloudPreview();cloudApplying=true;renderCloudState();
+  try{await call('cloudApply',pending);
+    feedback('cloudRestoreFeedback','cloudRestoreDone');await refresh();
+  }finally{cloudApplying=false;}
+},'cloudRestoreFeedback','cloudApplyProgress');
+$('cloudCancel').onclick=()=>cancelCloudPreview();
+$('cloudBackupChoice').onchange=()=>cancelCloudPreview();
+for(const suffix of Object.values(cloudCategoryIds))$('cloudRestore'+suffix).onchange=()=>cancelCloudPreview();
 
 Object.assign(sk,{cloudSyncHeading:'Synchronizácia konfigurácie',cloudSyncHint:'Manuálna synchronizácia môže zmeniť miestne aj cloudové nastavenia. Voliteľné kategórie vyberte samostatne. Automatickú synchronizáciu zapnite pre túto reláciu prehliadača. Po reštarte prehliadača alebo rozšírenia ju znova odomknite.',cloudSyncRun:'Synchronizovať teraz',cloudSyncResolve:'Použiť vybrané rozhodnutia',cloudSyncLocal:'Použiť miestne',cloudSyncRemote:'Použiť cloudové',cloudSyncSelect:'Vyberte rozhodnutie',cloudSyncInitial:'Prvé pripojenie – rozdielne konfigurácie',cloudSyncMissing:'Cloudová kategória chýba. Skontrolujte výber a začnite nový pokus.',cloudSyncDone:'Synchronizácia dokončená',cloudSyncConflict:'Vyriešte konflikty',cloudSyncFork:'Súbežné cloudové revízie zostali zachované. Spustite synchronizáciu znova a skontrolujte prípadné konflikty.',cloudSyncRetry:'Údaje sa zmenili. Spustite nový náhľad.',cloudSyncFailed:'Synchronizácia sa nedokončila',cloudSyncRevision:'Cloudová revízia',cloudSyncLocalValue:'Miestne údaje',cloudSyncRemoteValue:'Cloudové údaje'});
 Object.assign(en,{cloudSyncHeading:'Configuration synchronization',cloudSyncHint:'Manual synchronization can change local and cloud settings. Select optional categories separately. Enable automatic synchronization for this browser session. Unlock it again after restarting the browser or extension.',cloudSyncRun:'Synchronize now',cloudSyncResolve:'Apply selected decisions',cloudSyncLocal:'Use local',cloudSyncRemote:'Use cloud',cloudSyncSelect:'Select a decision',cloudSyncInitial:'First connection – differing configurations',cloudSyncMissing:'Cloud category is missing. Review selection and start again.',cloudSyncDone:'Synchronization completed',cloudSyncConflict:'Resolve conflicts',cloudSyncFork:'Concurrent cloud revisions were preserved. Synchronize again and review any conflicts.',cloudSyncRetry:'Data changed. Start a new review.',cloudSyncFailed:'Synchronization did not complete',cloudSyncRevision:'Cloud revision',cloudSyncLocalValue:'Local data',cloudSyncRemoteValue:'Cloud data'});
@@ -592,12 +654,13 @@ function cancelSyncReview(){
 async function runSync(decisions,command='cloudSyncRun'){
   const password=$('cloudSyncPassword').value;
   $('cloudSyncPassword').value='';
-  if(!password&&!(command==='cloudSyncRun'&&cloudState.automatic?.enabled))throw Error(tr('cloudPasswordHint'));
+  if(!password&&!cloudState.remembered&&!(command==='cloudSyncRun'&&cloudState.automatic?.enabled))throw Error('Password required');
   clearSyncReview();
   const generation=syncGeneration;
-  const result=await call(command,{password,selection:cloudSelection('cloudSync'),...decisions});
+  const result=await call(command,{...passwordOptions(password),selection:cloudSelection('cloudSync'),...decisions});
   if(generation!==syncGeneration){await call('cloudSyncCancel');return;}
   if(result.status==='synchronized'){
+    rememberFeedback=null;
     $('cloudSyncStatus').textContent=tr('cloudSyncDone');await refresh();return;
   }
   if(result.status==='conflict'||result.status==='initial-conflict'||result.status==='fork-conflict'){showSyncReview(result);return;}
