@@ -47,6 +47,9 @@ export async function pollOnce(client,store,config,adapters){
     if(!Number.isSafeInteger(update?.update_id)||update.update_id<(store.snapshot().telegramOffset??0))continue;
     if(isReportSource(update,config)){
       const reportOutcome=await receiveBotReport(store,update,config,new Date().toISOString());
+      if(reportOutcome.status!=='recorded')
+        console.error('Bot report not recorded: update '+update.update_id+
+          ' status '+reportOutcome.status);
       await saveBotReportOutcome(store,update,reportOutcome.status);
       unattendedPass=true;
       continue; // Never answer a bot report or dispatch it as an owner command.
@@ -63,10 +66,16 @@ export async function pollOnce(client,store,config,adapters){
           else throw error; // Do not advance the offset after a storage failure.
         }
       }
+      if(status!=='recorded')
+        console.error('Group report not recorded: update '+update.update_id+
+          ' status '+status);
       await saveBotReportOutcome(store,update,status);
       unattendedPass=true;
       continue; // Never answer a bot report or dispatch it as an owner command.
     }
+    if(update?.message&&String(update.message.chat?.id)===String(config.reportGroup?.chatId))
+      console.error('Non-report message in report group: update '+update.update_id+
+        ' sender '+(update.message.from?.id??'unknown'));
     const outcome=await handleOwnerUpdate(store,update,config,adapters);
     if(!['ignored','duplicate'].includes(outcome.status)){
       try{await client.sendReply(config.owner.chatId,summarize(outcome));}
