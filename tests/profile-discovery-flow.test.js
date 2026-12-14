@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {projectNameHint,matchingRepositories,searchProfile,proposedProfile} from '../profile-discovery-flow.js';
+import {projectNameHint,matchingRepositories,searchProfile,proposedProfile,discoveryMappings} from '../profile-discovery-flow.js';
 import {suggestedProfile} from '../profile-prefixes.js';
 const draft=suggestedProfile({prefix:'AU',project:'g-p-example'});
 const repo={repo:'fictional/AudioExample',name:'AudioExample',branch:'trunk'};
@@ -76,4 +76,11 @@ test('404 and malformed JSON remain visible while other candidates can be valida
     return [schema];
   }});
   assert.equal(r.incomplete,true);assert.equal(r.candidates.length,1);assert.equal(r.errors.length,2);
+});
+
+test('verified optional mappings resolve independently of genuinely ambiguous fields',()=>{
+  const canonical={...schema,roleFields:['role','role_name'],preferredRoleField:'role'};
+  assert.deepEqual(discoveryMappings(canonical),{dependency:'deps',role:'role',issue:'ticket'});
+  assert.deepEqual(discoveryMappings({...schema,roleFields:['agent','role'],issueFields:[]}),{dependency:'deps',role:'',issue:''});
+  assert.equal(discoveryMappings({...canonical,preferredRoleField:'nonexistent'}).role,'');
 });

@@ -86,3 +86,12 @@ export function proposedProfile(draft,candidate,choices={}){
   p.roleField=choices.role??'';p.issueField=choices.issue??'';
   return p;
 }
+
+// Only an independently validated sole field or a demonstrated conventional
+// role-code mapping is automatic. Remaining optional choices are independent.
+export function discoveryMappings(candidate){
+  const one=fields=>fields.length===1?fields[0]:'';
+  return {dependency:one(candidate.dependencyFields),
+    role:one(candidate.roleFields)||(candidate.roleFields.includes(candidate.preferredRoleField)?candidate.preferredRoleField:''),
+    issue:one(candidate.issueFields)};
+}
