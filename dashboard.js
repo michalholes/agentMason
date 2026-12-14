@@ -6,7 +6,7 @@ import {DRIVE_ORIGIN} from './drive-account.js';
 import {patternForPrefix,prefixFromPattern,unknownPrefixSuggestions,suggestedProfile,newProfileDraft,observedPackageIds} from './profile-prefixes.js';
 import {projectNameHint,searchProfile,proposedProfile} from './profile-discovery-flow.js';
 import {isEncryptedBackup} from './encrypted-backup.js';
-import {checkRelease} from './version-check.js';
+import {checkRelease,checkTestBuild,installedBuild,downloadCandidate} from './version-check.js';
 import {PROFILE_FIELDS,fieldValues,editProfileFields} from './profile-editor.js';
 import {chatKey,config,isGithubStopped} from './core.js';
 import {profile,projectId} from './profiles.js';
@@ -131,7 +131,7 @@ function render(){document.documentElement.lang=snapshot.language;document.docum
 async function refresh(){if(loading)return;loading=true;try{snapshot=await call('list');
 if(!titleCacheLoaded){try{titleCache=(await chrome.storage.local.get(TITLE_CACHE_KEY))[TITLE_CACHE_KEY]||{};}catch{titleCache={};}titleCacheLoaded=true;}
 if(!dismissedPrefixesLoaded){try{const stored=(await chrome.storage.local.get(DISMISSED_PREFIXES_KEY))[DISMISSED_PREFIXES_KEY];dismissedPrefixes=Array.isArray(stored)?stored:[];}catch{dismissedPrefixes=[];}dismissedPrefixesLoaded=true;}
-const next=updateTitleCache(snapshot.agents,snapshot.tabs,titleCache),changed=JSON.stringify(next)!==JSON.stringify(titleCache);titleCache=next;render();refreshIntelligence(snapshot);renderPrefixSuggestions();renderRestoredStatistics();renderPortableInventory();refreshCloudStatus();
+const next=updateTitleCache(snapshot.agents,snapshot.tabs,titleCache),changed=JSON.stringify(next)!==JSON.stringify(titleCache);titleCache=next;render();refreshIntelligence(snapshot);renderPrefixSuggestions();renderRestoredStatistics();renderPortableInventory();renderUpdates();refreshCloudStatus();
 if(changed){try{await chrome.storage.local.set({[TITLE_CACHE_KEY]:titleCache});}catch{/* titles remain available in memory */}}}finally{loading=false;}}
 function edit(a){editing=a?.id||null;const f=$('agentForm'),c=a?.config||config({autoContinue:true});f.reset();$('editorTitle').textContent=tr(a?'edit':'add');$('tabField').hidden=!!a;$('tabField').style.display=a?'none':'';$('tabList').replaceChildren(...snapshot.tabs.filter(t=>!snapshot.agents.some(x=>x.key===chatKey(t.url))).map(t=>{const o=node('option',t.title||t.url);o.value=t.id;return o;}));if(!a&&!$('tabList').options.length){notice(tr('noTabs'));return;}for(const [k,v] of Object.entries(c))if(k!=='github'&&f.elements.namedItem(k)){const el=f.elements.namedItem(k);if(el.type==='checkbox')el.checked=!!v;else el.value=v;}for(const [k,v] of Object.entries(c.github)){const el=f.elements.namedItem(k);if(el){if(el.type==='checkbox')el.checked=v;else el.value=v;}}for(const k of ['ready','wait','stop'])f.elements.namedItem(k).value=c.github.map[k].join(', ');$('formError').textContent='';$('editor').showModal();}
 $('agentForm').onsubmit=async e=>{e.preventDefault();const f=e.currentTarget,d=new FormData(f),v=k=>d.get(k)||'',checked=k=>f.elements.namedItem(k).checked;const cfg={autoContinue:checked('autoContinue'),name:v('name'),packageId:v('packageId'),prompt:v('prompt'),interval:v('interval'),delay:v('delay'),maxCycles:v('maxCycles'),github:{enabled:checked('enabled'),repo:v('repo'),branch:v('branch'),issue:v('issue'),path:v('path'),collection:v('collection'),idField:v('idField'),statusField:v('statusField'),dependencyField:v('dependencyField'),autoResume:checked('autoResume'),map:Object.fromEntries(['ready','wait','stop'].map(k=>[k,v(k).split(',')]))}};try{config(cfg);if(cfg.github.enabled&&!await chrome.permissions.contains({origins:['https://api.github.com/*']})){if(!await chrome.permissions.request({origins:['https://api.github.com/*']}))throw Error('GitHub permission denied');}await call(editing?'edit':'add',{id:editing,tabId:Number(v('tabId')),config:cfg});$('editor').close();await refresh();}catch(e){$('formError').textContent=e.message;}};
@@ -376,18 +376,86 @@ $('configurationApply').onclick=async()=>{
   finally{$('configurationFile').disabled=false;$('configurationClose').disabled=false;}
 };
 
-Object.assign(sk,{versionHeading:'Aktualizácie',versionCheck:'Skontrolovať verziu',versionHint:'Voliteľná kontrola verejného vydania na GitHube. Bez tokenu a automatickej inštalácie.',versionLink:'Otvoriť vydania na GitHube',versionChecking:'Kontrolujem…',versionAvailable:'Dostupná novšia verzia',versionCurrent:'Nie je dostupná novšia stabilná verzia',versionNoRelease:'Verejné stabilné vydanie nenájdené',versionFailed:'Kontrola zlyhala'});
-Object.assign(en,{versionHeading:'Updates',versionCheck:'Check version',versionHint:'Optional public GitHub release check. No token or automatic installation.',versionLink:'Open GitHub releases',versionChecking:'Checking…',versionAvailable:'Newer version available',versionCurrent:'No newer stable version available',versionNoRelease:'No public stable release found',versionFailed:'Version check failed'});
+Object.assign(sk,{
+  versionHeading:'Aktualizácie',versionCheck:'Skontrolovať verziu',versionHint:'Ručná kontrola verejných vydaní a schválených testovacích zostáv na GitHube. Bez tokenu a aktualizácií na pozadí.',
+  versionLink:'Otvoriť vydania na GitHube',versionStable:'Stabilné vydanie',versionTest:'Schválená testovacia zostava',versionApproval:'Záznam schválenia',versionUpdate:'Aktualizovať – stiahnuť zdrojový ZIP',
+  versionInstalled:'Nainštalovaná verzia',versionUnknownCommit:'Presný commit neznámy',versionDeclaredCommit:'Deklarovaný testovací commit',versionIdle:'Zatiaľ neskontrolované',versionChecking:'Kontrolujem…',
+  versionAvailable:'Dostupná novšia stabilná verzia',versionCurrent:'Nie je dostupná novšia stabilná verzia',versionNoRelease:'Verejné stabilné vydanie nenájdené',
+  versionNoApproved:'Žiadna schválená testovacia zostava',versionCatalogMissing:'Zoznam schválených zostáv nie je dostupný',versionSameBuild:'Zhodný deklarovaný testovací commit',
+  versionDifferentBuild:'Dostupný iný schválený testovací commit (nie nutne novší)',versionUnknownBuild:'Schválená testovacia zostava je dostupná; nainštalovaný commit nepoznáme',
+  versionFailed:'Kontrola zlyhala',versionRecheck:'Znova overujem vybranú zostavu…',versionChanged:'Ponuka sa zmenila. Skontrolujte nový výsledok a vyberte znova.',
+  versionDownloadRequested:'Stiahnutie vyžiadané v Chrome. Dokončenie alebo chybu overte v Stiahnutých súboroch. Aktualizácia ešte nie je nainštalovaná.',
+  versionDownloadFailed:'Stiahnutie sa nepodarilo spustiť',versionExtensions:'Otvoriť správu rozšírení',
+  versionInstallHint:'Rozbalená inštalácia: zálohujte pôvodný priečinok a konfiguráciu, rozbaľte schválený ZIP mimo neho, aktualizujte súbory v pôvodnom priečinku so zachovaním identity a lokálnej OAuth konfigurácie. Potom v správe rozšírení kliknite na Znova načítať a overte verziu, ID a dáta. Rozšírenie neodinštalujte. Priama inštalácia tlačidlom nie je dostupná; stiahnutie ani načítanie nie je dôkazom úspešnej inštalácie. Inštalácie z Chrome Web Store aktualizuje Chrome samostatne.',
+  versionOpenFailed:'Nepodarilo sa otvoriť správu rozšírení'
+});
+Object.assign(en,{
+  versionHeading:'Updates',versionCheck:'Check version',versionHint:'Manual check of public releases and approved test builds on GitHub. No token or background updating.',
+  versionLink:'Open GitHub releases',versionStable:'Stable release',versionTest:'Approved test build',versionApproval:'Approval record',versionUpdate:'Update – download source ZIP',
+  versionInstalled:'Installed version',versionUnknownCommit:'Exact commit unknown',versionDeclaredCommit:'Declared test commit',versionIdle:'Not checked yet',versionChecking:'Checking…',
+  versionAvailable:'Newer stable version available',versionCurrent:'No newer stable version available',versionNoRelease:'No public stable release found',
+  versionNoApproved:'No approved test build',versionCatalogMissing:'Approved build catalog unavailable',versionSameBuild:'Matching declared test commit',
+  versionDifferentBuild:'Different approved test commit available (not necessarily newer)',versionUnknownBuild:'Approved test build available; installed commit unknown',
+  versionFailed:'Check failed',versionRecheck:'Rechecking selected build…',versionChanged:'Offer changed. Review the new result and select again.',
+  versionDownloadRequested:'Download requested in Chrome. Check Downloads for completion or failure. Update is not installed.',
+  versionDownloadFailed:'Could not initiate download',versionExtensions:'Open extensions manager',
+  versionInstallHint:'Unpacked installation: back up the original folder and configuration, extract the approved ZIP elsewhere, update files in the original folder while retaining identity and local OAuth configuration. Then click Reload in the extensions manager and verify version, ID and data. Do not uninstall. Direct installation from this button is unavailable; download or reload alone does not establish successful installation. Chrome Web Store installations are updated separately by Chrome.',
+  versionOpenFailed:'Could not open extensions manager'
+});
+const updateState={stable:null,test:null,busy:false,feedback:null};
+const updateLabels={available:'versionAvailable',current:'versionCurrent',noRelease:'versionNoRelease',noApproved:'versionNoApproved',catalogMissing:'versionCatalogMissing',sameBuild:'versionSameBuild',differentBuild:'versionDifferentBuild',unknownBuild:'versionUnknownBuild',error:'versionFailed',checking:'versionChecking'};
+function currentBuild(){try{return installedBuild(chrome.runtime.getManifest?.());}catch{return {version:null,commit:null};}}
+function renderUpdates(){
+  const installed=currentBuild();
+  $('versionInstalled').textContent=tr('versionInstalled')+': '+(installed.version||'—')+' · '+(installed.commit?tr('versionDeclaredCommit')+': '+installed.commit:tr('versionUnknownCommit'));
+  $('versionCheck').disabled=updateState.busy;
+  for(const [kind,statusId,buttonId,linkId] of [['stable','versionStatus','versionUpdate','versionLink'],['test','versionTestStatus','versionTestUpdate','versionApproval']]){
+    const result=updateState[kind],link=$(linkId),button=$(buttonId);
+    $(statusId).textContent=result?tr(updateLabels[result.status])+(result.latest?' · '+result.latest:'')+(result.commit?' · '+result.commit:'')+(result.error?': '+result.error:''):tr('versionIdle');
+    button.hidden=!downloadCandidate(kind,result);button.disabled=updateState.busy;
+    const url=kind==='stable'?result?.url:result?.approval;
+    link.hidden=!url;
+    if(url)link.href=url;else link.removeAttribute('href');
+  }
+  $('versionFeedback').textContent=updateState.feedback?tr(updateState.feedback.key)+(updateState.feedback.error?': '+updateState.feedback.error:''):'';
+}
+async function readUpdate(kind){
+  try{
+    const installed=currentBuild();
+    if(!installed.version)throw Error('Installed version unavailable');
+    return await (kind==='stable'?checkRelease(installed.version):checkTestBuild(installed));
+  }catch(e){return {status:'error',error:e.message};}
+}
 $('versionCheck').onclick=async()=>{
-  $('versionCheck').disabled=true;$('versionLink').hidden=true;$('versionStatus').textContent=tr('versionChecking');
+  if(updateState.busy)return;
+  updateState.busy=true;updateState.feedback=null;updateState.stable=updateState.test={status:'checking'};renderUpdates();
   try{
     await grantGithub();
-    const result=await checkRelease(chrome.runtime.getManifest().version);
-    const label=result.status==='available'?'versionAvailable':result.status==='current'?'versionCurrent':'versionNoRelease';
-    $('versionStatus').textContent=tr(label)+(result.latest?' ('+result.current+' → '+result.latest+')':'');
-    $('versionLink').href=result.url;$('versionLink').hidden=false;
-  }catch(e){$('versionStatus').textContent=tr('versionFailed')+': '+e.message;}
-  finally{$('versionCheck').disabled=false;}
+    [updateState.stable,updateState.test]=await Promise.all([readUpdate('stable'),readUpdate('test')]);
+  }catch(e){updateState.stable=updateState.test={status:'error',error:e.message};}
+  finally{updateState.busy=false;renderUpdates();}
+};
+async function requestUpdate(kind){
+  if(updateState.busy)return;
+  const offered=downloadCandidate(kind,updateState[kind]);
+  if(!offered)return;
+  updateState.busy=true;updateState.feedback={key:'versionRecheck'};renderUpdates();
+  try{
+    await grantGithub();
+    const latest=await readUpdate(kind);updateState[kind]=latest;
+    const verified=downloadCandidate(kind,latest);
+    if(latest.status==='error')throw Error(latest.error);
+    if(!verified||offered.identity!==verified.identity){updateState.feedback={key:'versionChanged'};return;}
+    await chrome.tabs.create({url:verified.url});
+    updateState.feedback={key:'versionDownloadRequested'};
+  }catch(e){updateState.feedback={key:'versionDownloadFailed',error:e.message};}
+  finally{updateState.busy=false;renderUpdates();}
+}
+$('versionUpdate').onclick=()=>requestUpdate('stable');
+$('versionTestUpdate').onclick=()=>requestUpdate('test');
+$('versionExtensions').onclick=async()=>{
+  try{await chrome.tabs.create({url:'chrome://extensions/'});}
+  catch(e){updateState.feedback={key:'versionOpenFailed',error:e.message};renderUpdates();}
 };
 
 Object.assign(sk,{configurationBefore:'Pred importom',configurationAfter:'Po importe'});
