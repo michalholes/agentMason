@@ -447,6 +447,8 @@ Object.assign(sk,{cloudRememberHeading:'Heslo zálohy na tomto zariadení',cloud
 Object.assign(en,{cloudRememberHeading:'Backup password on this device',cloudRememberPassword:'Remember password on this device',cloudRememberHint:'After a successful operation the password is saved locally in the Chrome profile, without OS credential vault protection. A compromised profile may expose it. It is not included in backups or sent to Drive. Confirm the account again after browser restart; synchronization is not enabled automatically.',cloudForgetPassword:'Forget password',cloudRemembered:'Password saved. Leave the field blank to use it.',cloudRememberNext:'Password will be saved after a successful operation.',cloudNotRemembered:'Password is not saved.',cloudForgot:'Password removed; automatic synchronization disabled.',cloudExportProgress:'Encrypting and saving backup…',cloudListProgress:'Loading backups…',cloudListDone:'Backups loaded. Select a backup.',cloudPreviewProgress:'Downloading and decrypting backup…',cloudPreviewReady:'Preview ready. Review the data and confirm restore.',cloudPreviewCancelled:'Preview cancelled. Create a new preview.',cloudApplyProgress:'Restoring confirmed backup…',cloudBadPassword:'Incorrect password or damaged backup. Check the password and try again.',cloudNetworkError:'Drive connection failed. Check your network and try again.',cloudReconnectError:'Drive account connection is no longer valid. Reconnect and confirm the account.',cloudPreviewExpired:'Preview is no longer valid. Create a new preview.',cloudInvalidBackup:'Invalid or unsupported backup. Select another backup.',cloudOperationError:'Operation failed. Check the connection and settings and try again.'});
 Object.assign(sk,{cloudCredentialWarning:'Operácia bola úspešná, ale nové heslo sa nepodarilo uložiť. Pred ďalšou operáciou skontrolujte stav hesla.',cloudCredentialUnavailable:'Lokálne úložisko hesla nie je dostupné. Zadajte heslo ručne.',cloudForgetFailed:'Heslo sa nepodarilo úplne odstrániť. Skúste zabudnutie zopakovať.'});
 Object.assign(en,{cloudCredentialWarning:'Operation succeeded, but the new password could not be saved. Check the password status before the next operation.',cloudCredentialUnavailable:'Local password storage is unavailable. Enter the password manually.',cloudForgetFailed:'Password removal did not fully succeed. Try forgetting it again.'});
+Object.assign(sk,{cloudPasswordSavedOffline:'Heslo je uložené na tomto zariadení. Môžete ho zabudnúť aj bez pripojenia k Drive.',cloudDisconnectCleanup:'Odpojenie nebolo úplne dokončené. Zopakujte odpojenie.',cloudConfirmStorageFailed:'Účet sa nepodarilo potvrdiť pre chybu lokálneho úložiska. Skúste pripojenie znova.'});
+Object.assign(en,{cloudPasswordSavedOffline:'A password is saved on this device. You can forget it without connecting to Drive.',cloudDisconnectCleanup:'Disconnect cleanup did not fully complete. Retry disconnect.',cloudConfirmStorageFailed:'Account confirmation failed due to local storage. Reconnect and try again.'});
 let cloudState={configured:false,account:null,candidate:null},cloudBusy=false,cloudPending=null,cloudGeneration=0,cloudStatusGeneration=0;
 let rememberOptIn=false,rememberFeedback=null,cloudApplying=false;
 const cloudFeedback={};
@@ -454,6 +456,8 @@ function feedback(id,key){cloudFeedback[id]=key;$(id).textContent=key?tr(key):''
 function cloudErrorKey(error){
   const message=String(error?.message||'');
   if(message===tr('cloudMissingPermission'))return 'cloudMissingPermission';
+  if(/Drive (disconnect|session) cleanup failed/i.test(message))return 'cloudDisconnectCleanup';
+  if(/Drive account confirmation storage failed/i.test(message))return 'cloudConfirmStorageFailed';
   if(/Local password removal failed/i.test(message))return 'cloudForgetFailed';
   if(/Incorrect password/i.test(message))return 'cloudBadPassword';
   if(/Password must contain|Password required/i.test(message))return 'cloudPasswordHint';
@@ -472,12 +476,12 @@ function renderCloudState(){
   $('cloudStatus').textContent=!configured?tr('cloudUnavailable'):account?tr('cloudConnected')+' '+account.email:candidate?tr('cloudCandidate')+' '+candidate.email:tr('cloudDisconnected');
   $('cloudConnect').disabled=!configured||cloudBusy||!!account||!!candidate;
   $('cloudConfirm').hidden=!candidate;$('cloudConfirm').disabled=cloudBusy;
-  $('cloudDisconnect').hidden=!account&&!candidate;$('cloudDisconnect').disabled=cloudBusy;
+  $('cloudDisconnect').hidden=!account&&!candidate&&!cloudState.cleanupRequired;$('cloudDisconnect').disabled=cloudBusy;
   $('cloudControls').hidden=!account;
   $('cloudRememberPassword').checked=rememberOptIn;
   $('cloudRememberPassword').disabled=cloudBusy||!account;
-  $('cloudForgetPassword').disabled=cloudBusy||!account||(!cloudState.remembered&&!rememberOptIn&&!cloudState.automatic?.enabled&&!cloudState.credentialUnavailable&&rememberFeedback!=='cloudForgetFailed');
-  $('cloudRememberStatus').textContent=tr(rememberFeedback||(cloudState.credentialUnavailable?'cloudCredentialUnavailable':cloudState.remembered?'cloudRemembered':rememberOptIn?'cloudRememberNext':'cloudNotRemembered'));
+  $('cloudForgetPassword').disabled=cloudBusy||(!cloudState.localPasswordSaved&&!cloudState.remembered&&!rememberOptIn&&!cloudState.automatic?.enabled&&!cloudState.credentialUnavailable&&rememberFeedback!=='cloudForgetFailed');
+  $('cloudRememberStatus').textContent=tr(rememberFeedback||(cloudState.credentialUnavailable?'cloudCredentialUnavailable':cloudState.remembered?'cloudRemembered':cloudState.localPasswordSaved?'cloudPasswordSavedOffline':rememberOptIn?'cloudRememberNext':'cloudNotRemembered'));
   for(const id of ['cloudExport','cloudList','cloudPreview'])$(id).disabled=cloudBusy;
   renderSyncControls();
   $('cloudApply').disabled=cloudBusy||!cloudPending;
@@ -496,7 +500,7 @@ async function refreshCloudStatus(){
       if(cloudState.account?.id!==next.account?.id){
         clearSyncReview();clearCloudPreview();clearCloudPasswords();$('cloudBackupChoice').replaceChildren();
         rememberOptIn=next.remembered===true;rememberFeedback=null;
-        if(!next.account&&cloudState.account)feedback('cloudError','cloudReconnectError');
+        if(!next.account&&cloudState.account&&!cloudFeedback.cloudError)feedback('cloudError','cloudReconnectError');
         feedback('cloudRestoreFeedback',null);
       }else if(next.remembered===true)rememberOptIn=true;
       else if(cloudState.remembered===true)rememberOptIn=false;
@@ -516,7 +520,7 @@ function passwordOptions(password){return {password,remember:rememberOptIn,accou
 async function forgetCloudPassword(){
   clearCloudPreview();clearSyncReview();clearCloudPasswords();
   try{await call('cloudForgetPassword');}catch(e){rememberFeedback='cloudForgetFailed';throw e;}
-  cloudState={...cloudState,remembered:false,automatic:{enabled:false,status:'disabled'}};
+  cloudState={...cloudState,remembered:false,localPasswordSaved:false,automatic:{enabled:false,status:'disabled'}};
   rememberOptIn=false;rememberFeedback='cloudForgot';
   feedback('cloudRestoreFeedback',null);
 }
@@ -541,7 +545,7 @@ $('cloudConfirm').onclick=()=>cloudRun(async()=>{
   rememberOptIn=false;rememberFeedback=null;
 });
 $('cloudDisconnect').onclick=()=>cloudRun(async()=>{
-  await call('cloudDisconnect');clearSyncReview();cloudState={...cloudState,account:null,candidate:null,remembered:false};clearCloudPreview();
+  await call('cloudDisconnect');clearSyncReview();cloudState={...cloudState,account:null,candidate:null,remembered:false,localPasswordSaved:false,cleanupRequired:false};clearCloudPreview();
   $('cloudBackupChoice').replaceChildren();clearCloudPasswords();rememberOptIn=false;rememberFeedback=null;
 });
 $('cloudExport').onclick=()=>cloudRun(async()=>{

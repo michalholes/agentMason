@@ -13,7 +13,26 @@ export function createCloudBridge({account,readState,commitState,createSyncAdapt
   let queue=Promise.resolve(),workflow=null,syncSession=null,initialized=!unlockStore&&!accountSession,generation=0,previewGeneration=0;
   function invalidatePreview(){previewGeneration++;workflow?.cancel();}
   function connectWorkflow(){workflow=manualDriveWorkflow({drive:manualDriveBackups(account.authorizedFetch),readState,commitState});}
-  async function reset(){const clearing=automatic.stop();workflow?.cancel();workflow=null;syncSession?.runner.cancelReview();syncSession=null;await clearing;await accountSession?.clear();}
+  let cleanupRequired=false;
+  async function reset(reason='disabled'){
+    invalidatePreview();workflow=null;syncSession?.runner.cancelReview();syncSession=null;
+    const outcomes=await Promise.allSettled([
+      automatic.stop(reason),Promise.resolve().then(()=>accountSession?.clear())
+    ]);
+    if(outcomes.some(x=>x.status==='rejected'))throw Error('Drive session cleanup failed');
+  }
+  async function disconnect({forget=false}={}){
+    // Attempt every cleanup independently. The account adapter clears its
+    // active grant before awaiting cache eviction.
+    const [session,grant,credential]=await Promise.allSettled([
+      reset(),Promise.resolve().then(()=>account.disconnect()),
+      forget?Promise.resolve().then(()=>rememberedStore?.clear()):Promise.resolve()
+    ]);
+    cleanupRequired=session.status==='rejected'||grant.status==='rejected';
+    if(cleanupRequired)throw Error('Drive disconnect cleanup failed');
+    if(credential.status==='rejected')throw Error('Local password removal failed');
+    return true;
+  }
   function active(){
     if(!account.status().account||!workflow)throw Error('Connect and confirm a Drive account first');
     return workflow;
@@ -50,21 +69,22 @@ export function createCloudBridge({account,readState,commitState,createSyncAdapt
       }
     }catch(error){
       if(current===generation){
-        await automatic.stop('reconnect-required');
-        await accountSession?.clear();
+        try{await disconnect();}catch{/* status exposes incomplete cleanup */}
       }
     }finally{initialized=true;}
   }
   async function status(){
     const current=account.status();
     if(!current.account&&workflow){
-      invalidatePreview();workflow=null;syncSession?.runner.cancelReview();syncSession=null;
-      await automatic.stop('disconnected');await accountSession?.clear();
+      try{await reset('disconnected');}catch{cleanupRequired=true;}
     }else if(!current.account&&automatic.status().enabled)await automatic.stop('disconnected');
-    let remembered=false,credentialUnavailable=false;
-    try{remembered=!!(current.account&&await rememberedStore?.has(current.account.id));}
-    catch{credentialUnavailable=true;}
-    return {...current,remembered,credentialUnavailable,automatic:automatic.status()};
+    let remembered=false,localPasswordSaved=false,credentialUnavailable=false;
+    try{
+      const presence=await rememberedStore?.presence(current.account?.id);
+      remembered=presence?.matching===true;
+      localPasswordSaved=presence?.saved===true;
+    }catch{credentialUnavailable=true;}
+    return {...current,account:workflow?current.account:null,remembered,localPasswordSaved,credentialUnavailable,cleanupRequired,automatic:automatic.status()};
   }
   // Only successful explicit operations may replace a remembered password.
   // Empty fields request the stored credential; never return it to the UI.
@@ -90,15 +110,25 @@ export function createCloudBridge({account,readState,commitState,createSyncAdapt
   }
   async function handle(m){
     switch(m.type){
-      case 'cloudBegin':await reset();return account.begin();
+      case 'cloudBegin':{
+        try{await reset();cleanupRequired=false;}catch{try{await disconnect();}catch{}throw Error('Drive session cleanup failed');}
+        return account.begin();
+      }
       case 'cloudConfirm':{
         const confirmed=account.confirm(m.accountId);
-        await rememberedStore?.confirmAccount(confirmed.id);
-        await accountSession?.save(confirmed.id);
-        connectWorkflow();
-        return confirmed;
+        try{
+          await rememberedStore?.confirmAccount(confirmed.id);
+          await accountSession?.save(confirmed.id);
+          connectWorkflow();cleanupRequired=false;
+          return confirmed;
+        }catch{
+          // Confirmation is not complete until local session persistence
+          // succeeds. Roll back the active grant and any partial session.
+          try{await disconnect();}catch{/* cleanupRequired remains visible */}
+          throw Error('Drive account confirmation storage failed');
+        }
       }
-      case 'cloudDisconnect':await reset();await rememberedStore?.clear();return account.disconnect();
+      case 'cloudDisconnect':return disconnect({forget:true});
       case 'cloudForgetPassword':{
         const stopping=automatic.stop();workflow?.cancel();syncSession?.runner.cancelReview();syncSession=null;
         const outcomes=await Promise.allSettled([stopping,rememberedStore?.clear()]);
@@ -132,8 +162,10 @@ export function createCloudBridge({account,readState,commitState,createSyncAdapt
     }
     if(m.type==='cloudBegin'||m.type==='cloudDisconnect'){
       invalidatePreview();generation++;initialized=true;
-      const clearing=automatic.stop();
-      return enqueue(async()=>{await clearing;return handle(m);});
+      // Stop scheduling immediately, but do not let an unlock-store failure
+      // skip the independent cleanup in handle().
+      automatic.stop().catch(()=>{});
+      return enqueue(()=>handle(m));
     }
     if(m.type==='cloudCancel'){invalidatePreview();return Promise.resolve(true);}
     if(m.type==='cloudPreview'){
@@ -141,7 +173,10 @@ export function createCloudBridge({account,readState,commitState,createSyncAdapt
       const attempt=previewGeneration;
       return enqueue(async()=>{await initialize();return handle({...m,previewGeneration:attempt});});
     }
-    if(m.type==='cloudForgetPassword')invalidatePreview();
+    if(m.type==='cloudForgetPassword'){
+      invalidatePreview();
+      return enqueue(()=>handle(m)); // Local removal needs no Drive authorization.
+    }
     return enqueue(async()=>{await initialize();return handle(m);});
   }
   return {dispatch,settingsChanged:()=>{

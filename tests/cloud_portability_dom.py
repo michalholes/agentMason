@@ -10,14 +10,14 @@ const snapshot={language:'en',theme:'dark',hasToken:false,history:[],profiles:[]
 const ok=data=>({ok:true,data});
 const error=error=>({ok:false,error});
 const account={id:'fictional-account',email:'fictional@example.invalid'};
-let connected=true;
+let connected=true;window.goOffline=()=>{connected=false;enabled=false;};
 window.chrome={runtime:{sendMessage:async m=>{
   requests.push({...m});
   if(m.type==='list')return ok(structuredClone(snapshot));
   if(m.type==='settings'){Object.assign(snapshot,m);return ok(true);}
-  if(m.type==='cloudStatus')return ok({configured:true,account:connected?account:null,candidate:null,remembered,automatic:{enabled,status:'disabled'}});
+  if(m.type==='cloudStatus')return ok({configured:true,account:connected?account:null,candidate:null,remembered:connected&&remembered,localPasswordSaved:remembered,automatic:{enabled,status:'disabled'}});
   if(m.type==='cloudList')return ok([{id:'fictional-backup',name:'Fictional backup'}]);
-  if(m.type==='cloudForgetPassword'){remembered=false;enabled=false;pending=false;return ok(true);}
+  if(m.type==='cloudForgetPassword'){if(window.failForget)return error('Local password removal failed');remembered=false;enabled=false;pending=false;return ok(true);}
   if(m.type==='cloudExport'||m.type==='cloudSyncEnable'||m.type==='cloudSyncRun'){
     if(!m.password&&!remembered)return error('Password must contain at least 8 characters');
     if(m.remember)remembered=true;
@@ -116,6 +116,25 @@ with sync_playwright() as p:
     loc('cloudRestorePassword').fill('incorrect-password')
     loc('cloudPreview').click()
     expect(loc('cloudRestoreFeedback')).to_contain_text('Nesprávne heslo')
+    page.evaluate('window.previewError=null')
+    loc('cloudRememberPassword').check()
+    loc('cloudRestorePassword').fill('fictional-password')
+    loc('cloudPreview').click()
+    expect(loc('cloudRememberStatus')).to_contain_text('Heslo je uložené')
+    page.evaluate('window.goOffline()')
+    page.wait_for_function("document.getElementById('cloudControls').hidden",timeout=15000)
+    expect(loc('cloudForgetPassword')).to_be_visible()
+    expect(loc('cloudForgetPassword')).to_be_enabled()
+    page.evaluate('window.failForget=true')
+    loc('cloudForgetPassword').click()
+    expect(loc('cloudRememberStatus')).to_contain_text('nepodarilo úplne odstrániť')
+    expect(loc('cloudForgetPassword')).to_be_enabled()
+    page.evaluate('window.failForget=false')
+    loc('cloudForgetPassword').click()
+    expect(loc('cloudRememberStatus')).to_contain_text('Heslo odstránené')
+    expect(loc('cloudForgetPassword')).to_be_disabled()
+    assert page.evaluate("requests.filter(m=>m.type==='cloudBegin').length") == 0
+    print('PASS: offline forget remains visible, failure is retryable, no authorization')
     assert not errors,errors
     print('PASS: Slovak/English and dark/light/system themes')
     browser.close()

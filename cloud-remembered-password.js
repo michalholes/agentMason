@@ -13,12 +13,16 @@ export function createRememberedPasswordStore(storage){
     })();
   }
   async function clear(){await trusted();await storage.remove(KEY);}
-  async function read(accountId){
+  async function record(){
     await trusted();
     const value=(await storage.get(KEY))[KEY];
     if(value===undefined)return null;
     if(!valid(value)){await clear();return null;}
-    return value.accountId===accountId?value.password:null;
+    return value;
+  }
+  async function read(accountId){
+    const value=await record();
+    return value&&value.accountId===accountId?value.password:null;
   }
   async function save(accountId,password){
     const value={accountId,password};
@@ -33,5 +37,8 @@ export function createRememberedPasswordStore(storage){
     const value=(await storage.get(KEY))[KEY];
     if(value!==undefined&&(!valid(value)||value.accountId!==accountId))await clear();
   }
-  return {read,save,clear,confirmAccount,has:async accountId=>(await read(accountId))!==null};
+  return {read,save,clear,confirmAccount,presence:async accountId=>{
+    const value=await record();
+    return {saved:!!value,matching:!!value&&value.accountId===accountId};
+  },has:async accountId=>(await read(accountId))!==null};
 }

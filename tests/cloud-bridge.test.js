@@ -16,12 +16,12 @@ function fixtureStorage(){
     set:async v=>{Object.assign(data,structuredClone(v));},remove:async k=>{delete data[k];}};
 }
 function setup({persist=false}={}){
-  let state={profiles:[],language:'sk',theme:'system',token:'SYNTHETIC_OWN',agents:[],history:[],autoSync:false},writes=0,person='first',files=new Map();
+  let state={profiles:[],language:'sk',theme:'system',token:'SYNTHETIC_OWN',agents:[],history:[],autoSync:false},writes=0,person='first',files=new Map(),revocations=0,authRequests=0;
   const response=data=>({ok:true,status:200,json:async()=>structuredClone(data)});
   const makeAccount=()=>createDriveAccount({
     manifest:{oauth2:{client_id:'fictional-client',scopes:[DRIVE_SCOPE]},permissions:['identity'],host_permissions:[DRIVE_ORIGIN]},
     permissions:{contains:async()=>true},
-    identity:{getAuthToken:async()=>({token:'synthetic-'+person,grantedScopes:[DRIVE_SCOPE]}),removeCachedAuthToken:async()=>{}},
+    identity:{getAuthToken:async()=>{authRequests++;return {token:'synthetic-'+person,grantedScopes:[DRIVE_SCOPE]};},removeCachedAuthToken:async()=>{revocations++;}},
     fetcher:async(url,options)=>{
       const user=options.headers.get('Authorization').split('synthetic-')[1],u=new URL(url);
       if(u.pathname.endsWith('/about'))return response({user:{permissionId:user,emailAddress:user+'@example.invalid'}});
@@ -42,7 +42,7 @@ function setup({persist=false}={}){
       applyPayload:(state,payload)=>applyResolvedSyncState({state,payload,prepareRestore:prepareCloudRestore}),
       transaction:fn=>fn(state,async next=>{state=next;writes++;})})});
   let bridge=makeBridge();
-  return {local,session,restartWorker:()=>{bridge=makeBridge();},
+  return {local,session,get revocations(){return revocations;},get authRequests(){return authRequests;},restartWorker:()=>{bridge=makeBridge();},
     restartBrowser:()=>{for(const k of Object.keys(session.data))delete session.data[k];bridge=makeBridge();},
     call:(type,rest={})=>bridge.dispatch({type,...rest}),get state(){return state;},get writes(){return writes;},change:patch=>{state={...state,...patch};},switchPerson:p=>{person=p;},settingsChanged:()=>bridge.settingsChanged(),fileCount:()=>[...files.values()].flat().length};
 }
@@ -216,4 +216,66 @@ test('failed forget still attempts clearing both stores; retry clears remaining 
   s.local.remove=remove;
   await s.call('cloudForgetPassword');
   assert.equal((await s.call('cloudStatus')).remembered,false);
+});
+
+test('local password can be forgotten after restart without authorizing any account',async()=>{
+  const s=setup({persist:true}),a=await s.call('cloudBegin');
+  await s.call('cloudConfirm',{accountId:a.id});
+  await s.call('cloudExport',{password:'fictional-password',remember:true});
+  s.restartBrowser();
+  const status=await s.call('cloudStatus');
+  assert.equal(status.account,null);
+  assert.equal(status.remembered,false);
+  assert.equal(status.localPasswordSaved,true);
+  const auth=s.authRequests;
+  await s.call('cloudForgetPassword');
+  assert.equal(s.authRequests,auth);
+  assert.equal((await s.call('cloudStatus')).localPasswordSaved,false);
+  assert.deepEqual(s.local.data,{});
+});
+test('failed confirmation session write rolls back account and allows explicit retry',async()=>{
+  const s=setup({persist:true}),a=await s.call('cloudBegin');
+  const save=s.session.set;
+  s.session.set=async()=>{throw Error('synthetic session write failure');};
+  await assert.rejects(s.call('cloudConfirm',{accountId:a.id}),/confirmation storage failed/);
+  const status=await s.call('cloudStatus');
+  assert.equal(status.account,null);assert.equal(status.candidate,null);
+  assert.equal(s.revocations,1);
+  assert.deepEqual(s.session.data,{});
+  await assert.rejects(s.call('cloudList'),/confirm/i);
+  s.session.set=save;
+  const again=await s.call('cloudBegin');
+  await s.call('cloudConfirm',{accountId:again.id});
+  assert.equal((await s.call('cloudStatus')).account.id,again.id);
+  assert.deepEqual(await s.call('cloudList'),[]);
+});
+test('failed local credential removal cannot prevent grant and session cleanup during disconnect',async()=>{
+  const s=setup({persist:true}),a=await s.call('cloudBegin');
+  await s.call('cloudConfirm',{accountId:a.id});
+  await s.call('cloudExport',{password:'fictional-password',remember:true});
+  const remove=s.local.remove;
+  s.local.remove=async()=>{throw Error('synthetic local remove failure');};
+  await assert.rejects(s.call('cloudDisconnect'),/Local password removal failed/);
+  const status=await s.call('cloudStatus');
+  assert.equal(status.account,null);assert.equal(status.localPasswordSaved,true);
+  assert.equal(s.revocations,1);assert.deepEqual(s.session.data,{});
+  await assert.rejects(s.call('cloudList'),/confirm/i);
+  s.local.remove=remove;
+  await s.call('cloudForgetPassword');
+  assert.equal((await s.call('cloudStatus')).localPasswordSaved,false);
+});
+test('disconnect independently attempts local credential and grant removal if session cleanup fails',async()=>{
+  const s=setup({persist:true}),a=await s.call('cloudBegin');
+  await s.call('cloudConfirm',{accountId:a.id});
+  await s.call('cloudExport',{password:'fictional-password',remember:true});
+  const remove=s.session.remove;
+  s.session.remove=async()=>{throw Error('synthetic session cleanup failure');};
+  await assert.rejects(s.call('cloudDisconnect'),/disconnect cleanup failed/);
+  const status=await s.call('cloudStatus');
+  assert.equal(status.account,null);assert.equal(status.cleanupRequired,true);
+  assert.equal(s.revocations,1);assert.deepEqual(s.local.data,{});
+  s.session.remove=remove;
+  await s.call('cloudDisconnect');
+  assert.equal((await s.call('cloudStatus')).cleanupRequired,false);
+  assert.deepEqual(s.session.data,{});
 });
