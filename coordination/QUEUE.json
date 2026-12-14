@@ -208,12 +208,18 @@
       "output": "Independent evidence in Issue #18; explicit live status.",
       "remaining": "Original pending-discovery browser checks passed on combined AM-003 candidate. Supervised real Chrome observation and final combined release acceptance remain outstanding; no repetition of completed tests.",
       "review_assignment": {
-        "package": "AM-023",
-        "pr": 40,
-        "candidate": "8ed7152f143a394a36fac34cafce38a09621b5aa",
-        "status": "completed",
-        "disposition": "offline PASS; integrated",
-        "source": "https://github.com/michalholes/agentMason/issues/18#issuecomment-7706250674"
+        "package": "AM-025",
+        "pr": 43,
+        "candidate": "afbb9dceb8735c3b1e563e12b3812da27a14dcd6",
+        "status": "pending",
+        "source": "https://github.com/michalholes/agentMason/issues/18#issuecomment-7710066665",
+        "next": {
+          "package": "AM-026",
+          "pr": 42,
+          "candidate": "9cb333ee47ac3f7087de1824a41fe11f38e8824c",
+          "status": "pending",
+          "source": "https://github.com/michalholes/agentMason/issues/18#issuecomment-7710066665"
+        }
       }
     },
     {
@@ -1147,15 +1153,15 @@
       "issue": 37,
       "role": "A03",
       "role_name": "Distribution and update UX",
-      "status": "READY",
+      "status": "REVIEW",
       "dependencies": [
         "AM-024"
       ],
       "base": "f1466273631f593b626c9d2c082dd044ff4aa571",
       "branch": "am-025-native-api",
       "scope": "Owner-approved user-initiated dashboard update, no background updates. Preserve stable release check and identify approved exact-commit test builds separately. Implement actionable manual check/download and supported installation within existing permissions; report required native updater or new permissions to A06 for separate approval. Preserve identity, OAuth manifest and local state. D-013 unchanged. Owner-approved user-level Windows native updater follow-up: nativeMessaging permission and HKCU registration only, explicit click, approved package validation, original directory/identity/OAuth preservation, rollback; no elevation, background execution or policy bypass.",
-      "pr": null,
-      "head": null,
+      "pr": 43,
+      "head": "afbb9dceb8735c3b1e563e12b3812da27a14dcd6",
       "evidence": [
         {
           "type": "owner_approved_assignment",
@@ -1219,6 +1225,17 @@
           "version": "0.3.17",
           "result": "Native status FAIL: api.runtime.sendNativeMessage is not a function after reload; host installation NOT RUN",
           "source": "https://github.com/michalholes/agentMason/issues/37#issuecomment-7708152144"
+        },
+        {
+          "type": "developer_handoff",
+          "head": "afbb9dceb8735c3b1e563e12b3812da27a14dcd6",
+          "source": "https://github.com/michalholes/agentMason/issues/37#issuecomment-7708391972",
+          "results": "326/326 full Node, 23/23 focused, 11/11 DOM, 4/4 real Chromium reported PASS"
+        },
+        {
+          "type": "qa_assignment",
+          "head": "afbb9dceb8735c3b1e563e12b3812da27a14dcd6",
+          "source": "https://github.com/michalholes/agentMason/issues/18#issuecomment-7710066665"
         }
       ],
       "target": "0.4.0",
@@ -1234,14 +1251,14 @@
         "User-level installation and update without administrator rights; verify actual Windows evidence or report NOT RUN/BLOCKED; preserve policy and manual fallback."
       ],
       "output": "Exact-head PR, test evidence and any installation prerequisites.",
-      "remaining": "Investigate and correct native API availability after reload; real Windows host installation and acceptance still NOT RUN. No catalog approval."
+      "remaining": "Independent exact-head A02 review pending; owner PC acceptance outstanding. No release or catalog approval."
     },
     {
       "id": "AM-026",
       "issue": 41,
       "role": "A05",
       "role_name": "General conversation profile UX",
-      "status": "ACTIVE",
+      "status": "REVIEW",
       "target": "0.4.0",
       "dependencies": [
         "AM-023"
@@ -1256,7 +1273,7 @@
         "Targeted tests and documentation"
       ],
       "pr": 42,
-      "head": "adb758aa47e16ffdb2d2181d00c77a7dda4deb62",
+      "head": "9cb333ee47ac3f7087de1824a41fe11f38e8824c",
       "evidence": [
         {
           "type": "owner_approved_scope",
@@ -1273,9 +1290,20 @@
           "type": "review_repair_assignment",
           "head": "adb758aa47e16ffdb2d2181d00c77a7dda4deb62",
           "source": "https://github.com/michalholes/agentMason/issues/41#issuecomment-7708214507"
+        },
+        {
+          "type": "developer_handoff",
+          "head": "9cb333ee47ac3f7087de1824a41fe11f38e8824c",
+          "source": "https://github.com/michalholes/agentMason/issues/41#issuecomment-7708629549",
+          "results": "56/56 targeted, 22/22 DOM reported PASS; full rerun timed out"
+        },
+        {
+          "type": "qa_assignment",
+          "head": "9cb333ee47ac3f7087de1824a41fe11f38e8824c",
+          "source": "https://github.com/michalholes/agentMason/issues/18#issuecomment-7710066665"
         }
       ],
-      "remaining": "Repair outstanding Codex P2 duplicate-tab availability finding in PR #42, then independent exact-head QA. Owner live acceptance pending. Current mergeability requires verification."
+      "remaining": "Independent exact-head A02 review pending; owner PC acceptance outstanding. No release or catalog approval."
     }
   ],
   "requirements": [
