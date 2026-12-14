@@ -583,7 +583,8 @@
         "AM-002",
         "AM-020",
         "AM-007",
-        "AM-023"
+        "AM-023",
+        "AM-024"
       ],
       "base": null,
       "branch": null,
@@ -993,6 +994,40 @@
       ],
       "output": "Feature branch, PR and exact-head test evidence.",
       "remaining": "Await A05 claim and implementation."
+    },
+    {
+      "id": "AM-024",
+      "issue": 35,
+      "role": "A05",
+      "role_name": "Cloud portability UX",
+      "status": "WAITING",
+      "dependencies": [
+        "AM-023",
+        "AM-008"
+      ],
+      "base": null,
+      "branch": null,
+      "scope": "Owner-approved persistent opt-in local backup password with forget control; investigate missing restore preview and improve adjacent feedback. Preserve encryption, explicit restore and permissions; do not export remembered password.",
+      "pr": null,
+      "head": null,
+      "evidence": [
+        {
+          "type": "owner_live_test",
+          "source": "https://github.com/michalholes/agentMason/issues/35",
+          "result": "OAuth connection, upload and listing owner-reported PASS; restore preview unconfirmed; apply NOT RUN"
+        }
+      ],
+      "target": "0.4.0",
+      "ownership": [
+        "Drive portability UI, credential persistence and restore modules, related tests and documentation"
+      ],
+      "acceptance": [
+        "Opt-in persistent local password, forget control and accurate protection disclosure",
+        "Restore preview investigation, confirmed defect repairs and adjacent progress/error feedback",
+        "SK/EN, native and synthetic browser tests, independent QA and owner live retest"
+      ],
+      "output": "Exact-head PR and test evidence",
+      "remaining": "Await AM-023 integration; assign exact base before activation."
     }
   ],
   "requirements": [
