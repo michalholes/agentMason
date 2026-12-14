@@ -2,6 +2,9 @@
 
 The authoritative historical version notes through 0.3.14 remain in [README.md](README.md#version-history). This file records release history without asserting unverified acceptance.
 
+## 0.3.15 — Development build (not released)
+- Integrated AM-001, AM-002, AM-003, AM-007, AM-008, AM-016, AM-023, AM-024 and the AM-025 check/download component; version metadata synchronized. Full combined acceptance remains outstanding. No stable release or approved update catalog entry.
+
 ## 0.3.14
 - Pending-discovery visibility (AM-018), commit `7c126834cae1da9e9a5b4d7e0fd1cb25ee38676b`.
 - Historical report: 102/102 local Node tests passed; static checks passed. Browser rendering blocked; live Chrome acceptance not run.
