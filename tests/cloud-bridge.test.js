@@ -36,7 +36,7 @@ function setup({persist=false}={}){
   });
   const local=fixtureStorage(),session=fixtureStorage();
   const makeBridge=()=>createCloudBridge({account:makeAccount(),
-    ...(persist?{accountSession:createCloudAccountSession(session),rememberedStore:createRememberedPasswordStore(local),unlockStore:createCloudUnlockStore(session)}:{}),readState:async()=>state,commitState:async(expected,next)=>{assert.equal(expected,state);state=next;writes++;},
+    ...(persist?{accountSession:createCloudAccountSession(session,local),rememberedStore:createRememberedPasswordStore(local),unlockStore:createCloudUnlockStore(session)}:{}),readState:async()=>state,commitState:async(expected,next)=>{assert.equal(expected,state);state=next;writes++;},
     createSyncAdapter:(accountId,selection)=>createLocalSyncAdapter({accountId,
       project:state=>projectCloudConfiguration(state,selection),
       applyPayload:(state,payload)=>applyResolvedSyncState({state,payload,prepareRestore:prepareCloudRestore}),
@@ -278,4 +278,114 @@ test('disconnect independently attempts local credential and grant removal if se
   await s.call('cloudDisconnect');
   assert.equal((await s.call('cloudStatus')).cleanupRequired,false);
   assert.deepEqual(s.session.data,{});
+});
+
+test('failed disconnect session cleanup survives worker recreation without restoring account',async()=>{
+  const s=setup({persist:true}),a=await s.call('cloudBegin');
+  await s.call('cloudConfirm',{accountId:a.id});
+  const remove=s.session.remove;
+  s.session.remove=async()=>{throw Error('synthetic session removal failure');};
+  await assert.rejects(s.call('cloudDisconnect'),/disconnect cleanup failed/);
+  assert.equal((await s.call('cloudStatus')).cleanupRequired,true);
+  s.session.remove=remove;
+  const auth=s.authRequests;
+  s.restartWorker();
+  const status=await s.call('cloudStatus');
+  assert.equal(status.account,null);
+  assert.equal(status.cleanupRequired,true);
+  assert.equal(status.automatic.enabled,false);
+  assert.equal(s.authRequests,auth);
+  await assert.rejects(s.call('cloudList'),/confirm/i);
+  await s.call('cloudDisconnect');
+  assert.equal((await s.call('cloudStatus')).cleanupRequired,false);
+  assert.deepEqual(s.session.data,{});
+  s.restartWorker();
+  assert.equal((await s.call('cloudStatus')).account,null);
+  assert.equal(s.authRequests,auth);
+  const next=await s.call('cloudBegin');
+  await s.call('cloudConfirm',{accountId:next.id});
+  assert.equal((await s.call('cloudStatus')).account.id,next.id);
+});
+
+test('failed disconnect cannot resurrect automatic unlock even when both old session records survive',async()=>{
+  const s=setup({persist:true}),a=await s.call('cloudBegin');
+  await s.call('cloudConfirm',{accountId:a.id});
+  const result=await s.call('cloudSyncEnable',{password:'fictional-password'});
+  assert.equal(result.status,'synchronized');
+  assert.equal((await s.call('cloudStatus')).automatic.enabled,true);
+  const remove=s.session.remove;
+  s.session.remove=async()=>{throw Error('synthetic session removal failure');};
+  await assert.rejects(s.call('cloudDisconnect'),/disconnect cleanup failed/);
+  assert.match(JSON.stringify(s.session.data),/fictional-password/);
+  s.session.remove=remove;
+  const auth=s.authRequests,files=s.fileCount();
+  s.restartWorker();
+  s.settingsChanged();
+  const status=await s.call('cloudStatus');
+  assert.equal(status.account,null);
+  assert.equal(status.cleanupRequired,true);
+  assert.equal(status.automatic.enabled,false);
+  assert.equal(s.authRequests,auth);
+  assert.equal(s.fileCount(),files);
+  await s.call('cloudDisconnect');
+  assert.deepEqual(s.session.data,{});
+  s.restartWorker();
+  assert.equal((await s.call('cloudStatus')).automatic.enabled,false);
+  assert.equal(s.authRequests,auth);
+});
+
+test('local fallback preserves cleanup marker when session writes and removals fail',async()=>{
+  const s=setup({persist:true}),a=await s.call('cloudBegin');
+  await s.call('cloudConfirm',{accountId:a.id});
+  const {set,remove}=s.session;
+  s.session.set=async()=>{throw Error('synthetic session write failure');};
+  s.session.remove=async()=>{throw Error('synthetic session removal failure');};
+  await assert.rejects(s.call('cloudDisconnect'),/disconnect cleanup failed/);
+  assert.equal(s.local.data.agentmasonDriveCleanupPending,true);
+  assert.equal((await s.call('cloudStatus')).cleanupPersistenceUnavailable,false);
+  s.session.set=set;s.session.remove=remove;
+  const auth=s.authRequests;
+  s.restartWorker();
+  const status=await s.call('cloudStatus');
+  assert.equal(status.account,null);
+  assert.equal(status.cleanupRequired,true);
+  assert.equal(s.authRequests,auth);
+  await s.call('cloudDisconnect');
+  assert.deepEqual(s.session.data,{});
+  assert.deepEqual(s.local.data,{});
+});
+
+test('complete marker write failure is explicitly reported if old session removal also fails',async()=>{
+  const s=setup({persist:true}),a=await s.call('cloudBegin');
+  await s.call('cloudConfirm',{accountId:a.id});
+  const original={sessionSet:s.session.set,sessionRemove:s.session.remove,localSet:s.local.set};
+  const fail=async()=>{throw Error('synthetic unavailable storage write');};
+  s.session.set=fail;s.session.remove=fail;s.local.set=fail;
+  await assert.rejects(s.call('cloudDisconnect'),/cleanup could not be persisted/);
+  const status=await s.call('cloudStatus');
+  assert.equal(status.account,null);
+  assert.equal(status.cleanupRequired,true);
+  assert.equal(status.cleanupPersistenceUnavailable,true);
+  s.session.set=original.sessionSet;s.session.remove=original.sessionRemove;s.local.set=original.localSet;
+  await s.call('cloudDisconnect');
+  assert.equal((await s.call('cloudStatus')).cleanupRequired,false);
+  assert.deepEqual(s.session.data,{});
+});
+
+test('unreadable cleanup marker prevents any automatic resume until explicit cleanup retry',async()=>{
+  const s=setup({persist:true}),a=await s.call('cloudBegin');
+  await s.call('cloudConfirm',{accountId:a.id});
+  const get=s.local.get;
+  s.local.get=async()=>{throw Error('synthetic local read failure');};
+  const auth=s.authRequests;
+  s.restartWorker();
+  const status=await s.call('cloudStatus');
+  assert.equal(status.account,null);
+  assert.equal(status.cleanupRequired,true);
+  assert.equal(status.cleanupPersistenceUnavailable,true);
+  assert.equal(s.authRequests,auth);
+  s.local.get=get;
+  await s.call('cloudDisconnect');
+  assert.deepEqual(s.session.data,{});
+  assert.equal((await s.call('cloudStatus')).cleanupRequired,false);
 });

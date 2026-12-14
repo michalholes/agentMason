@@ -113,7 +113,7 @@ const driveAccount=createDriveAccount({identity:chrome.identity,manifest:chrome.
 const cloudBridge=createCloudBridge({
  account:driveAccount,unlockStore:createCloudUnlockStore(chrome.storage.session),
  rememberedStore:createRememberedPasswordStore(chrome.storage.local),
- accountSession:createCloudAccountSession(chrome.storage.session),
+ accountSession:createCloudAccountSession(chrome.storage.session,chrome.storage.local),
  createSyncAdapter:(accountId,selection)=>createLocalSyncAdapter({
    accountId,
    project:state=>projectCloudConfiguration(state,selection),

@@ -13,7 +13,7 @@ export function createCloudBridge({account,readState,commitState,createSyncAdapt
   let queue=Promise.resolve(),workflow=null,syncSession=null,initialized=!unlockStore&&!accountSession,generation=0,previewGeneration=0;
   function invalidatePreview(){previewGeneration++;workflow?.cancel();}
   function connectWorkflow(){workflow=manualDriveWorkflow({drive:manualDriveBackups(account.authorizedFetch),readState,commitState});}
-  let cleanupRequired=false;
+  let cleanupRequired=false,cleanupPersistenceUnavailable=false;
   async function reset(reason='disabled'){
     invalidatePreview();workflow=null;syncSession?.runner.cancelReview();syncSession=null;
     const outcomes=await Promise.allSettled([
@@ -21,15 +21,26 @@ export function createCloudBridge({account,readState,commitState,createSyncAdapt
     ]);
     if(outcomes.some(x=>x.status==='rejected'))throw Error('Drive session cleanup failed');
   }
+  async function finishCleanup(){
+    await accountSession?.clearCleanup();
+    cleanupRequired=false;cleanupPersistenceUnavailable=false;
+  }
   async function disconnect({forget=false}={}){
-    // Attempt every cleanup independently. The account adapter clears its
-    // active grant before awaiting cache eviction.
+    // Persist the user's disconnect intent before attempting removals. A failed
+    // deletion must not allow the old account OR automatic unlock to resume.
+    cleanupRequired=true;cleanupPersistenceUnavailable=false;
+    try{await accountSession?.markCleanup();}
+    catch{cleanupPersistenceUnavailable=true;}
+    // Attempt every cleanup independently even if the marker or a store fails.
     const [session,grant,credential]=await Promise.allSettled([
-      reset(),Promise.resolve().then(()=>account.disconnect()),
+      reset(),Promise.resolve().then(()=>account.disconnect?.()),
       forget?Promise.resolve().then(()=>rememberedStore?.clear()):Promise.resolve()
     ]);
-    cleanupRequired=session.status==='rejected'||grant.status==='rejected';
-    if(cleanupRequired)throw Error('Drive disconnect cleanup failed');
+    if(session.status==='fulfilled'&&grant.status==='fulfilled'){
+      try{await finishCleanup();}catch{/* Retry marker cleanup explicitly. */}
+    }
+    if(cleanupRequired)throw Error(cleanupPersistenceUnavailable?
+      'Drive disconnect cleanup could not be persisted':'Drive disconnect cleanup failed');
     if(credential.status==='rejected')throw Error('Local password removal failed');
     return true;
   }
@@ -57,6 +68,11 @@ export function createCloudBridge({account,readState,commitState,createSyncAdapt
     if(initialized)return;
     const current=generation;
     try{
+      // A pending marker has priority over all saved authorization/unlock
+      // data. If we cannot read the marker, do not attempt automatic resume.
+      try{
+        if(await accountSession?.pendingCleanup()){cleanupRequired=true;return;}
+      }catch{cleanupRequired=true;cleanupPersistenceUnavailable=true;return;}
       const saved=await unlockStore?.read();
       const confirmedId=await accountSession?.read()||saved?.accountId;
       if(confirmedId&&current===generation){
@@ -76,7 +92,7 @@ export function createCloudBridge({account,readState,commitState,createSyncAdapt
   async function status(){
     const current=account.status();
     if(!current.account&&workflow){
-      try{await reset('disconnected');}catch{cleanupRequired=true;}
+      try{await disconnect();}catch{/* Retry cleanup remains visible. */}
     }else if(!current.account&&automatic.status().enabled)await automatic.stop('disconnected');
     let remembered=false,localPasswordSaved=false,credentialUnavailable=false;
     try{
@@ -84,7 +100,7 @@ export function createCloudBridge({account,readState,commitState,createSyncAdapt
       remembered=presence?.matching===true;
       localPasswordSaved=presence?.saved===true;
     }catch{credentialUnavailable=true;}
-    return {...current,account:workflow?current.account:null,remembered,localPasswordSaved,credentialUnavailable,cleanupRequired,automatic:automatic.status()};
+    return {...current,account:workflow?current.account:null,remembered,localPasswordSaved,credentialUnavailable,cleanupRequired,cleanupPersistenceUnavailable,automatic:automatic.status()};
   }
   // Only successful explicit operations may replace a remembered password.
   // Empty fields request the stored credential; never return it to the UI.
@@ -111,7 +127,9 @@ export function createCloudBridge({account,readState,commitState,createSyncAdapt
   async function handle(m){
     switch(m.type){
       case 'cloudBegin':{
-        try{await reset();cleanupRequired=false;}catch{try{await disconnect();}catch{}throw Error('Drive session cleanup failed');}
+        // A new connection is explicit; finish any old session cleanup before
+        // asking for authorization. Do not retain a stale unlock on failure.
+        await disconnect();
         return account.begin();
       }
       case 'cloudConfirm':{

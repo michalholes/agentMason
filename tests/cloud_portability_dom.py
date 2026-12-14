@@ -4,7 +4,7 @@ from playwright.sync_api import sync_playwright, expect
 root=Path(__file__).resolve().parents[1]
 mock=r'''(() => {
 window.requests=[];window.holdPreview=false;window.previewError=null;
-window.releasePreview=null;
+window.releasePreview=null;window.cleanupRequired=false;window.cleanupPersistenceUnavailable=false;
 let stored={},remembered=false,enabled=false,pending=false;
 const snapshot={language:'en',theme:'dark',hasToken:false,history:[],profiles:[],agents:[],tabs:[]};
 const ok=data=>({ok:true,data});
@@ -15,7 +15,8 @@ window.chrome={runtime:{sendMessage:async m=>{
   requests.push({...m});
   if(m.type==='list')return ok(structuredClone(snapshot));
   if(m.type==='settings'){Object.assign(snapshot,m);return ok(true);}
-  if(m.type==='cloudStatus')return ok({configured:true,account:connected?account:null,candidate:null,remembered:connected&&remembered,localPasswordSaved:remembered,automatic:{enabled,status:'disabled'}});
+  if(m.type==='cloudStatus')return ok({configured:true,account:connected?account:null,candidate:null,remembered:connected&&remembered,localPasswordSaved:remembered,cleanupRequired:window.cleanupRequired,cleanupPersistenceUnavailable:window.cleanupPersistenceUnavailable,automatic:{enabled,status:'disabled'}});
+  if(m.type==='cloudDisconnect'){window.cleanupRequired=false;window.cleanupPersistenceUnavailable=false;connected=false;enabled=false;remembered=false;return ok(true);}
   if(m.type==='cloudList')return ok([{id:'fictional-backup',name:'Fictional backup'}]);
   if(m.type==='cloudForgetPassword'){if(window.failForget)return error('Local password removal failed');remembered=false;enabled=false;pending=false;return ok(true);}
   if(m.type==='cloudExport'||m.type==='cloudSyncEnable'||m.type==='cloudSyncRun'){
@@ -135,6 +136,14 @@ with sync_playwright() as p:
     expect(loc('cloudForgetPassword')).to_be_disabled()
     assert page.evaluate("requests.filter(m=>m.type==='cloudBegin').length") == 0
     print('PASS: offline forget remains visible, failure is retryable, no authorization')
+    page.evaluate('window.cleanupRequired=true;window.cleanupPersistenceUnavailable=true')
+    expect(loc('cloudStatus')).to_contain_text('Stav odpojenia sa nepodarilo spoľahlivo uložiť',timeout=15000)
+    expect(loc('cloudDisconnect')).to_be_visible()
+    expect(loc('cloudDisconnect')).to_be_enabled()
+    loc('cloudDisconnect').click()
+    expect(loc('cloudDisconnect')).to_be_hidden()
+    expect(loc('cloudStatus')).not_to_contain_text('Stav odpojenia')
+    print('PASS: incomplete disconnect warning and retry while offline')
     assert not errors,errors
     print('PASS: Slovak/English and dark/light/system themes')
     browser.close()
