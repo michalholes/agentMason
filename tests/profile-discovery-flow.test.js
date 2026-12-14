@@ -84,3 +84,27 @@ test('verified optional mappings resolve independently of genuinely ambiguous fi
   assert.deepEqual(discoveryMappings({...schema,roleFields:['agent','role'],issueFields:[]}),{dependency:'deps',role:'',issue:''});
   assert.equal(discoveryMappings({...canonical,preferredRoleField:'nonexistent'}).role,'');
 });
+
+test('one surviving schema after a failed JSON read is not a complete result',async()=>{
+  const r=await searchProfile({draft,ids:['AU-005'],hint:'AudioExample',prefix:'AU',request:async m=>{
+    if(m.action==='repositories')return {repositories:[repo],more:false};
+    if(m.action==='paths')return {paths:['queue.json','work/board.json'],incomplete:false};
+    if(m.path==='queue.json')throw Error('HTTP 404: Check path and access');
+    return [schema];
+  }});
+  assert.equal(r.incomplete,true);
+  assert.equal(r.candidates.length,1);
+  assert.equal(r.errors.length,1);
+  assert.equal(r.candidates[0].path,'work/board.json');
+});
+test('failed repository tree leaves surviving results incomplete',async()=>{
+  const r=await searchProfile({draft,ids:['AU-005'],hint:'AudioExample',prefix:'AU',request:async m=>{
+    if(m.action==='repositories')return {repositories:[repo,alternative],more:false};
+    if(m.action==='paths'){
+      if(m.repo===alternative.repo)throw Error('HTTP 404');
+      return {paths:['queue.json'],incomplete:false};
+    }
+    return [schema];
+  }});
+  assert.equal(r.incomplete,true);assert.equal(r.candidates.length,1);assert.equal(r.errors.length,1);
+});

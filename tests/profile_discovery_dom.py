@@ -15,7 +15,7 @@ window.chrome={runtime:{sendMessage:async m=>{
     if(window.hold){await new Promise(r=>window.releaseRequest=r);window.hold=false;}
     if(m.action==='repositories')return {ok:true,data:{repositories:[repo],more:false}};
     if(m.action==='paths')return {ok:true,data:{paths:window.twoPaths?['work/board.json','queue.json']:['work/board.json'],incomplete:!!window.incompleteTree}};
-    if(m.action==='schema'){if(window.failSchema)return {ok:false,error:'HTTP 404: Check path and access'};return {ok:true,data:[window.ambiguousFields?{...schema,roleFields:['agent','role'],preferredRoleField:undefined,issueFields:[],statuses:['READY','CUSTOM']}:schema]};}
+    if(m.action==='schema'){if(window.failSchema||(window.partialFailure&&m.path==='queue.json'))return {ok:false,error:'HTTP 404: Check path and access'};if(window.twoCollections)return {ok:true,data:[{...schema,collection:'packages'},{...schema,collection:'requirements'}]};return {ok:true,data:[window.ambiguousFields?{...schema,roleFields:['agent','role'],preferredRoleField:undefined,issueFields:[],statuses:['READY','CUSTOM']}:schema]};}
     if(m.action==='repository')return {ok:true,data:repo};
   }
   if(m.type==='settings'){Object.assign(mockSnapshot,m);return {ok:true,data:true};}
@@ -138,6 +138,67 @@ with sync_playwright() as p:
     assert page.locator('#profileFields').get_by_label('JSON path',exact=True).input_value()=='work/board.json'
     page.evaluate('window.incompleteTree=false')
     print('PASS: incomplete discovery disclosed; explicit schema selection fills draft')
+    page.locator('#profileNew').click()
+    page.evaluate('window.twoPaths=true; window.partialFailure=true')
+    page.locator('#profileDiscover').click()
+    page.get_by_text('Results are incomplete.',exact=True).wait_for()
+    assert page.get_by_text('Could not verify: 1',exact=True).is_visible()
+    assert page.locator('#profileFields').get_by_label('JSON path',exact=True).input_value()==''
+    selector=page.locator('#profileDiscoveryResults').get_by_label('Choose a verified configuration',exact=True)
+    assert selector.is_visible()
+    assert selector.input_value()==''
+    selector.select_option('0')
+    assert page.locator('#profileFields').get_by_label('JSON path',exact=True).input_value()=='work/board.json'
+    page.evaluate('window.twoPaths=false; window.partialFailure=false')
+    print('PASS: partial read failure prevents unique-result automatic fill')
+    page.locator('#profileNew').click()
+    page.evaluate('window.twoCollections=true')
+    page.locator('#profileDiscover').click()
+    selector=page.locator('#profileDiscoveryResults').get_by_label('Choose a verified configuration',exact=True)
+    selector.wait_for()
+    assert page.locator('#profileFields').get_by_label('JSON path',exact=True).input_value()=='work/board.json'
+    assert page.locator('#profileFields').get_by_label('JSON collection path (dots)',exact=True).input_value()==''
+    confirmations=[]
+    def dismiss_manual(dialog):
+        confirmations.append(dialog.message)
+        dialog.dismiss()
+    page.on('dialog',dismiss_manual)
+    before=page.evaluate("requests.filter(x=>x.type==='profileSave').length")
+    page.locator('#profileSave').click()
+    assert len(confirmations)==1 and 'empty collection means the JSON root' in confirmations[0]
+    assert page.evaluate("requests.filter(x=>x.type==='profileSave').length")==before
+    # Mode switching must not silently resolve an ambiguous schema.
+    page.locator('#profileJsonMode').click()
+    page.locator('#profileFormMode').click()
+    page.locator('#profileSave').click()
+    assert len(confirmations)==2
+    assert page.evaluate("requests.filter(x=>x.type==='profileSave').length")==before
+    page.remove_listener('dialog',dismiss_manual)
+    # Explicit manual resolution remains possible.
+    page.locator('#profileFields').get_by_label('JSON collection path (dots)',exact=True).fill('manual.collection')
+    def accept_manual(dialog):
+        confirmations.append(dialog.message)
+        dialog.accept()
+    page.once('dialog',accept_manual)
+    page.locator('#profileSave').click()
+    page.wait_for_function("mockSnapshot.profiles.some(x=>x.github.collection==='manual.collection')")
+    assert len(confirmations)==3
+    print('PASS: unresolved collection cannot silently save as root; explicit manual mapping can save')
+    page.reload(); page.evaluate('window.twoCollections=true')
+    page.locator('#prefixSuggestionsList button').first.wait_for()
+    page.locator('#profiles').click()
+    page.locator('#profileNew').click()
+    page.locator('#profileDiscover').click()
+    selector=page.locator('#profileDiscoveryResults').get_by_label('Choose a verified configuration',exact=True)
+    selector.wait_for()
+    selector.select_option('1')
+    page.locator('#profileSave').click()
+    page.wait_for_function("mockSnapshot.profiles.some(x=>x.github.collection==='requirements')")
+    page.evaluate('window.twoCollections=false')
+    print('PASS: explicitly selected collection saves without extra confirmation')
+    page.reload()
+    page.locator('#prefixSuggestionsList button').first.wait_for()
+    page.locator('#profiles').click()
     page.locator('#profileNew').click()
     page.evaluate('window.hold=true; window.releaseRequest=null')
     page.locator('#profileDiscover').click()
