@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {patternForPrefix,prefixFromPattern,unknownPrefixSuggestions,suggestedProfile} from '../profile-prefixes.js';
+import {patternForPrefix,prefixFromPattern,unknownPrefixSuggestions,suggestedProfile,newProfileDraft,observedPackageIds} from '../profile-prefixes.js';
 import {packageFromTitle,profile} from '../profiles.js';
 const tab=(id,title,project='g-p-example')=>({url:'https://chatgpt.com/g/'+project+'/c/'+id,title});
 test('prefix is case insensitive; legacy regex stays unchanged',()=>{
@@ -53,4 +53,21 @@ test('duplicate tabs count once per canonical conversation, including URL varian
     [{prefix:'PROJECT',count:2,project:'g-p-example'}]);
   assert.deepEqual(unknownPrefixSuggestions([first,{...first,url:'https://chatgpt.com/c/one'}],[]),
     [{prefix:'PROJECT',count:1,project:''}]);
+});
+
+test('manual New uses the same unambiguous local prefix and project as suggestion setup',()=>{
+  const tabs=[tab('1','Resume au-005'),tab('2','AU-006')];
+  const p=newProfileDraft(tabs,[]);
+  assert.equal(prefixFromPattern(p.pattern),'AU');
+  assert.equal(p.project,'g-p-example');
+  assert.equal(p.github.repo,'');
+  assert.equal(p.autoRegister,false);
+  assert.deepEqual(observedPackageIds(tabs,p),['AU-005','AU-006']);
+  assert.equal(newProfileDraft([...tabs,tab('3','OTHER-001')],[]).pattern,'');
+  assert.equal(newProfileDraft([],[]).pattern,'');
+});
+test('observed IDs are scoped to the selected project and ignore ambiguous titles',()=>{
+  const tabs=[tab('1','PROJECT-01'),tab('2','PROJECT-02 PROJECT-03'),tab('3','PROJECT-04','g-p-other')];
+  const p=suggestedProfile({prefix:'PROJECT',project:'g-p-example'});
+  assert.deepEqual(observedPackageIds(tabs,p),['PROJECT-01']);
 });

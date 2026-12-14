@@ -3,7 +3,7 @@ import {isArchived,canArchive} from './archive.js';
 import {filterDashboardRows} from './dashboard-query.js';
 import {syncReviewFields,collectSyncChoices} from './sync-review-ui.js';
 import {DRIVE_ORIGIN} from './drive-account.js';
-import {patternForPrefix,prefixFromPattern,unknownPrefixSuggestions,suggestedProfile} from './profile-prefixes.js';
+import {patternForPrefix,prefixFromPattern,unknownPrefixSuggestions,suggestedProfile,newProfileDraft} from './profile-prefixes.js';
 import {isEncryptedBackup} from './encrypted-backup.js';
 import {checkRelease} from './version-check.js';
 import {PROFILE_FIELDS,fieldValues,editProfileFields} from './profile-editor.js';
@@ -178,12 +178,12 @@ profileInputs.get('pattern').oninput=()=>{$('profilePrefix').value=prefixFromPat
 function switchProfileMode(mode){try{setProfileMode(mode,readProfileDraft());$('profileError').textContent='';}catch(e){$('profileError').textContent=e.message;}}
 $('profileFormMode').onclick=()=>switchProfileMode('form');
 $('profileJsonMode').onclick=()=>switchProfileMode('json');
-function showProfile(){const p=snapshot.profiles.find(p=>p.id===$('profileChoice').value)||structuredClone(PROFILE_TEMPLATE);setProfileMode('form',p);$('profileError').textContent='';}
+function showProfile(){const p=snapshot.profiles.find(p=>p.id===$('profileChoice').value)||newProfileDraft(snapshot.tabs,snapshot.profiles);setProfileMode('form',p);$('profileError').textContent='';}
 function registrationChanged(){if(!$('profileAutoRegister').checked)$('profileAutoStart').checked=false;$('profileAutoStart').disabled=!$('profileAutoRegister').checked;try{$('profileJson').value=JSON.stringify(registrationValues(parseProfileJson()),null,2);}catch{/* JSON validation on save */}}
 $('profileAutoRegister').onchange=registrationChanged;$('profileAutoStart').onchange=registrationChanged;$('profileJson').oninput=()=>{try{syncRegistrationControls(parseProfileJson());}catch{}};
 $('profiles').onclick=()=>{fillProfiles($('profileChoice'));showProfile();$('profileDialog').showModal();};
 $('profileChoice').onchange=showProfile;$('profileClose').onclick=()=>$('profileDialog').close();
-$('profileNew').onclick=()=>{const p=structuredClone(PROFILE_TEMPLATE);delete p.id;p.name='';p.project='';p.pattern='TASK-\\d+';p.github.repo='';p.github.path='';setProfileMode('form',p);$('profileError').textContent='';};
+$('profileNew').onclick=()=>{$('profileChoice').selectedIndex=-1;setProfileMode('form',newProfileDraft(snapshot.tabs,snapshot.profiles));$('profileError').textContent='';};
 $('profileSave').onclick=async()=>{try{const p=profile(readProfileDraft());if(p.autoRegister)await grantGithub();await call('profileSave',{profile:p});await refresh();fillProfiles($('profileChoice'));$('profileChoice').value=p.id;showProfile();}catch(e){$('profileError').textContent=e.message;}};
 $('profileDelete').onclick=async()=>{try{const id=$('profileChoice').value;if(id&&confirm(tr('remove')+'?')){await call('profileRemove',{profileId:id});await refresh();fillProfiles($('profileChoice'));showProfile();}}catch(e){$('profileError').textContent=e.message;}};
 

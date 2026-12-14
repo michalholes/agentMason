@@ -35,3 +35,26 @@ export function suggestedProfile(suggestion){
   p.autoRegister=false;p.autoStart=false;p.github.repo='';p.github.path='';
   return p;
 }
+
+// Manual setup uses the same local evidence as the suggestion path. Dismissal
+// hides a suggestion, but does not erase the context of an explicit New action.
+export function newProfileDraft(tabs,profiles){
+  const suggestions=unknownPrefixSuggestions(tabs,profiles);
+  if(suggestions.length===1)return suggestedProfile(suggestions[0]);
+  const p=structuredClone(PROFILE_TEMPLATE);
+  p.pattern='';p.github.repo='';p.github.path='';
+  return p;
+}
+
+export function observedPackageIds(tabs,draft){
+  const ids=new Set();
+  if(!draft.pattern)return [];
+  let regex;
+  try{regex=new RegExp(draft.pattern,'gi');}catch{return [];}
+  for(const tab of tabs){
+    if(!chatKey(tab.url)||(draft.project&&projectId(tab.url)!==draft.project))continue;
+    const matches=[...new Set((String(tab.title||'').match(regex)||[]).map(id=>id.toUpperCase()))];
+    if(matches.length===1)ids.add(matches[0]);
+  }
+  return [...ids].sort();
+}
