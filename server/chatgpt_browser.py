@@ -574,8 +574,9 @@ def run(request):
                     profile,
                     executable_path=executable,
                     headless=headless,
-                    args=["--no-sandbox", "--disable-dev-shm-usage"],
-                    viewport={"width": 1400, "height": 950},
+                    args=["--no-sandbox", "--disable-dev-shm-usage",
+                          "--window-size=1440,900"],
+                    viewport={"width": 1380, "height": 780},
                     locale="en-US",
                 )
             except Exception as error:  # profile lock, missing binary, no display
