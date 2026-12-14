@@ -23,7 +23,7 @@ export function unknownPrefixSuggestions(tabs,profiles,dismissed=[]){
     if(ids.length!==1)continue;
     const id=ids[0],prefix=id.split('-')[0];
     if(known.has(prefix)||hidden.has(prefix))continue;
-    if(profiles.some(p=>{try{return new RegExp(p.pattern,'i').test(title);}catch{return false;}}))continue;
+    if(profiles.some(p=>{if(p.kind==='general')return false;try{return new RegExp(p.pattern,'i').test(title);}catch{return false;}}))continue;
     const item=found.get(prefix)||{prefix,conversations:new Set(),projects:new Set()};
     item.conversations.add(key);item.projects.add(projectId(tab.url));found.set(prefix,item);
   }
