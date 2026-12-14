@@ -208,12 +208,11 @@
       "output": "Independent evidence in Issue #18; explicit live status.",
       "remaining": "Original pending-discovery browser checks passed on combined AM-003 candidate. Supervised real Chrome observation and final combined release acceptance remain outstanding; no repetition of completed tests.",
       "review_assignment": {
-        "package": "AM-025",
-        "pr": 39,
-        "candidate": "7397ba7c88d14712ed19b4a8e52ab922970814fc",
-        "status": "completed",
-        "disposition": "offline PASS; integrated; Windows NOT RUN",
-        "source": "https://github.com/michalholes/agentMason/issues/18#issuecomment-7701582091"
+        "package": "AM-023",
+        "pr": 40,
+        "candidate": "8ed7152f143a394a36fac34cafce38a09621b5aa",
+        "status": "pending",
+        "source": "https://github.com/michalholes/agentMason/issues/18#issuecomment-7703814404"
       }
     },
     {
@@ -954,7 +953,7 @@
       "issue": 33,
       "role": "A05",
       "role_name": "Profile discovery and configuration UX",
-      "status": "ACTIVE",
+      "status": "REVIEW",
       "dependencies": [
         "AM-008"
       ],
@@ -962,7 +961,7 @@
       "branch": "am-023-prefill",
       "scope": "Owner-approved explicit read-only assisted setup: fix prefix prefill, discover and validate GitHub repository, branch, JSON queue path and schema/field mappings; present editable evidence-backed profile for confirmation. Handle ambiguity and errors; preserve permissions and existing continuation behavior. Owner-approved additional PC-test correction (2026-12-14): manual bulk-add via the Auto-add dialog currently creates stopped records even when the selected profile has autoStart enabled. Make the explicit Add selected operation respect the saved profile's monitoring-start preference and global automation setting. Reuse existing monitoring registration and GitHub readiness semantics, including actual current readiness/dependency checks, duplicate and tab identity checks. Start monitoring only for eligible selected records under the existing controls; otherwise retain stopped/waiting behavior and show the actual reason. Preserve manual single-add behavior, disabled profiles and existing stop/pause behavior. Monitoring start is not permission to submit a prompt: no changes to continuation/dispatch logic, execution permissions, or platform controls. Add focused worker and synthetic dashboard regressions for enabled/disabled autoStart, global off, ready versus non-ready/failed GitHub check, duplicate/stale tabs, and actual reported start outcome. Use fictional data; no live account actions. Existing prefill fixes remain in scope. Retain the current branch and claim, update PR #40, and hand off exact new head for independent A02 review. A06 owns version bump and integration.",
       "pr": 40,
-      "head": "35fd16c1832b32732fa6c3f08365cf9ae7347582",
+      "head": "8ed7152f143a394a36fac34cafce38a09621b5aa",
       "evidence": [
         {
           "type": "owner_approved_assignment",
@@ -1005,6 +1004,24 @@
           "type": "owner_approved_followup",
           "head": "35fd16c1832b32732fa6c3f08365cf9ae7347582",
           "source": "https://github.com/michalholes/agentMason/issues/33#issuecomment-7702727323"
+        },
+        {
+          "type": "developer_handoff",
+          "head": "8ed7152f143a394a36fac34cafce38a09621b5aa",
+          "source": "https://github.com/michalholes/agentMason/issues/33#issuecomment-7703037077",
+          "native": "90/90 targeted reported PASS",
+          "browser": "3/3 bulk, 15/15 profile, 6/6 dashboard, 5/5 native updater, 6/6 version updater reported PASS",
+          "live": "NOT RUN"
+        },
+        {
+          "type": "owner_clarification_reported",
+          "source": "https://github.com/michalholes/agentMason/issues/33#issuecomment-7702973638",
+          "scope": "Monitoring initialization irrespective of readiness; broader lifecycle remains pending reconciliation"
+        },
+        {
+          "type": "qa_assignment",
+          "head": "8ed7152f143a394a36fac34cafce38a09621b5aa",
+          "source": "https://github.com/michalholes/agentMason/issues/18#issuecomment-7703814404"
         }
       ],
       "target": "0.4.0",
@@ -1022,9 +1039,9 @@
         "SK/EN, themes, native and synthetic browser regressions"
       ],
       "output": "Feature branch, PR and exact-head test evidence.",
-      "remaining": "Implement owner-approved bulk-add monitoring-start correction in existing PR #40, then independent exact-head QA of both follow-ups; owner PC retest outstanding.",
+      "remaining": "Independent A02 exact-head review of prefill and bulk-add monitoring initialization. Owner PC retest and broader monitoring lifecycle clarification outstanding; existing REVIEW/BLOCKED stop mappings and background registration unchanged. Mergeability not yet established.",
       "followup": {
-        "status": "ACTIVE",
+        "status": "REVIEW",
         "reason": "AM-025 source integrated; ownership released",
         "scope": "Automatic verified draft prefill plus bulk-add monitoring initialization respecting existing profile/global settings and eligibility.",
         "source": "https://github.com/michalholes/agentMason/issues/33#issuecomment-7702727323"
