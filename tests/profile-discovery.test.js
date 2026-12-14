@@ -68,3 +68,17 @@ test('validate inputs, public search, malformed JSON and backoff',async()=>{
   const blocked=githubClient('',async()=>{throw Error('must not fetch')},{health:{backoffUntil:Date.now()+60000}});
   await assert.rejects(discoveryRequest({action:'repository',repo:'fixture/example'},blocked),/rate limit/);
 });
+test('a status alias used as the ID cannot double as the status field',()=>{
+  const doc={items:[{state:'AU-005',label:'Example one'},{state:'AU-004',label:'Example two'}]};
+  assert.deepEqual(inferQueueSchemas(doc,observed),[]);
+});
+test('a status alias used as ID leaves a distinct real status candidate',()=>{
+  const doc={items:[{state:'AU-005',phase:'READY'},{state:'AU-004',phase:'DONE'}]};
+  const candidates=inferQueueSchemas(doc,observed);
+  assert.equal(candidates.length,1);
+  const c=candidates[0];
+  assert.equal(c.idField,'state');
+  assert.equal(c.statusField,'phase');
+  assert.deepEqual(c.statuses,['DONE','READY']);
+  assert.equal(evaluateGithub({path:'queue.json',...c,map:{ready:['READY'],wait:[],stop:['DONE']}},'AU-005',doc,null).kind,'ready');
+});

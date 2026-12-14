@@ -61,7 +61,7 @@ export function inferQueueSchemas(doc,{pattern,ids=[]}){
       // The current monitoring evaluator compares IDs exactly; don't assert
       // compatibility for lowercase/mixed-case queue IDs normalized by titles.
       if(matching.some(v=>v!==norm(v)))continue;
-      const statusFields=rank(fields,'status').filter(f=>rows.every(r=>stringValue(getPath(r,f))));
+      const statusFields=rank(fields,'status').filter(f=>f!==idField&&rows.every(r=>stringValue(getPath(r,f))));
       // Support alternative nonstandard state fields when their values match
       // actual known state vocabulary; arbitrary string columns are not states.
       for(const f of fields){
