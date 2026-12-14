@@ -1241,7 +1241,7 @@
       "issue": 41,
       "role": "A05",
       "role_name": "General conversation profile UX",
-      "status": "READY",
+      "status": "ACTIVE",
       "target": "0.4.0",
       "dependencies": [
         "AM-023"
@@ -1255,15 +1255,27 @@
         "Profile persistence/portability compatibility",
         "Targeted tests and documentation"
       ],
-      "pr": null,
-      "head": null,
+      "pr": 42,
+      "head": "adb758aa47e16ffdb2d2181d00c77a7dda4deb62",
       "evidence": [
         {
           "type": "owner_approved_scope",
           "source": "https://github.com/michalholes/agentMason/issues/41"
+        },
+        {
+          "type": "developer_handoff",
+          "head": "adb758aa47e16ffdb2d2181d00c77a7dda4deb62",
+          "source": "https://github.com/michalholes/agentMason/issues/41#issuecomment-7707122862",
+          "native": "328/328 full and 75/75 targeted reported PASS",
+          "browser": "28/28 reported PASS"
+        },
+        {
+          "type": "review_repair_assignment",
+          "head": "adb758aa47e16ffdb2d2181d00c77a7dda4deb62",
+          "source": "https://github.com/michalholes/agentMason/issues/41#issuecomment-7708214507"
         }
       ],
-      "remaining": "Implementation and independent QA; owner PC acceptance pending."
+      "remaining": "Repair outstanding Codex P2 duplicate-tab availability finding in PR #42, then independent exact-head QA. Owner live acceptance pending. Current mergeability requires verification."
     }
   ],
   "requirements": [
