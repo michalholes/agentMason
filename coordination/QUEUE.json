@@ -208,12 +208,11 @@
       "output": "Independent evidence in Issue #18; explicit live status.",
       "remaining": "Original pending-discovery browser checks passed on combined AM-003 candidate. Supervised real Chrome observation and final combined release acceptance remain outstanding; no repetition of completed tests.",
       "review_assignment": {
-        "package": "AM-023",
-        "pr": 34,
-        "candidate": "79fe3e90f8834167eaa21b619327977533ac842a",
-        "status": "completed",
-        "disposition": "offline PASS; integrated",
-        "source": "https://github.com/michalholes/agentMason/issues/18#issuecomment-7691181558"
+        "package": "AM-024",
+        "pr": 36,
+        "candidate": "f3a82b97a53418b6c554ea6b8e1c7cda04d5c097",
+        "status": "pending",
+        "source": "https://github.com/michalholes/agentMason/issues/18#issuecomment-7693303108"
       }
     },
     {
@@ -1017,7 +1016,7 @@
       "issue": 35,
       "role": "A05",
       "role_name": "Cloud portability UX",
-      "status": "READY",
+      "status": "REVIEW",
       "dependencies": [
         "AM-023",
         "AM-008"
@@ -1025,8 +1024,8 @@
       "base": "50a92535d0dc14bcff58c2fe24e62871617f5117",
       "branch": "am-024",
       "scope": "Owner-approved persistent opt-in local backup password with forget control; investigate missing restore preview and improve adjacent feedback. Preserve encryption, explicit restore and permissions; do not export remembered password.",
-      "pr": null,
-      "head": null,
+      "pr": 36,
+      "head": "f3a82b97a53418b6c554ea6b8e1c7cda04d5c097",
       "evidence": [
         {
           "type": "owner_live_test",
@@ -1037,6 +1036,19 @@
           "type": "coordinator_activation",
           "base": "50a92535d0dc14bcff58c2fe24e62871617f5117",
           "source": "https://github.com/michalholes/agentMason/issues/35#issuecomment-7691570969"
+        },
+        {
+          "type": "developer_handoff",
+          "head": "f3a82b97a53418b6c554ea6b8e1c7cda04d5c097",
+          "source": "https://github.com/michalholes/agentMason/issues/35#issuecomment-7692956150",
+          "native": "289/289 reported PASS",
+          "browser": "5/5 cloud DOM, 2/2 synthetic real extension storage restart, 9/9 profile DOM, 6/6 dashboard DOM, smoke reported PASS",
+          "live": "NOT RUN"
+        },
+        {
+          "type": "qa_assignment",
+          "head": "f3a82b97a53418b6c554ea6b8e1c7cda04d5c097",
+          "source": "https://github.com/michalholes/agentMason/issues/18#issuecomment-7693303108"
         }
       ],
       "target": "0.4.0",
@@ -1049,7 +1061,7 @@
         "SK/EN, native and synthetic browser tests, independent QA and owner live retest"
       ],
       "output": "Exact-head PR and test evidence",
-      "remaining": "Await A05 claim and implementation."
+      "remaining": "Independent A02 exact-head review; owner PC restore and combined regression outstanding. Actual storage is trusted-context chrome.storage.local, not OS vault; original PC preview failure cause unconfirmed."
     }
   ],
   "requirements": [
