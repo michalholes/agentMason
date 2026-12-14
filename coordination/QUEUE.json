@@ -582,7 +582,8 @@
         "AM-003",
         "AM-002",
         "AM-020",
-        "AM-007"
+        "AM-007",
+        "AM-023"
       ],
       "base": null,
       "branch": null,
@@ -955,6 +956,43 @@
       ],
       "output": "Six-cycle test summary in issue; no source PR.",
       "remaining": "Await A10 claim and test cycles."
+    },
+    {
+      "id": "AM-023",
+      "issue": 33,
+      "role": "A05",
+      "role_name": "Profile discovery and configuration UX",
+      "status": "READY",
+      "dependencies": [
+        "AM-008"
+      ],
+      "base": "662e06e5efc022935da094a27e423ebe5a09e4d9",
+      "branch": "am-023",
+      "scope": "Owner-approved explicit read-only assisted setup: fix prefix prefill, discover and validate GitHub repository, branch, JSON queue path and schema/field mappings; present editable evidence-backed profile for confirmation. Handle ambiguity and errors; preserve permissions and existing continuation behavior.",
+      "pr": null,
+      "head": null,
+      "evidence": [
+        {
+          "type": "owner_approved_assignment",
+          "base": "662e06e5efc022935da094a27e423ebe5a09e4d9",
+          "source": "https://github.com/michalholes/agentMason/issues/33"
+        }
+      ],
+      "target": "0.4.0",
+      "ownership": [
+        "Profile discovery/editor modules",
+        "dashboard UI",
+        "read-only GitHub discovery interface",
+        "targeted tests and documentation"
+      ],
+      "acceptance": [
+        "Prefix and project context prefilled in profile setup",
+        "Evidence-based repo and queue discovery, validated mappings and ambiguity handling",
+        "Explicit save, existing permissions/backoff and profile compatibility",
+        "SK/EN, themes, native and synthetic browser regressions"
+      ],
+      "output": "Feature branch, PR and exact-head test evidence.",
+      "remaining": "Await A05 claim and implementation."
     }
   ],
   "requirements": [
