@@ -450,3 +450,63 @@ test('bulk-started waiting and failed-check agents do not dispatch in the next o
   }finally{for(const r of rs)probes.delete(r.tabId);}
  });
 });
+
+test('general profile explicitly selects ordinary conversations without GitHub or automatic dispatch',async()=>{
+ const oldStore=store,oldTabs=copy(tabs),oldFetch=globalThis.fetch,oldPermission=discoveryPermission;
+ const fixture=[{id:8201,title:'Fictional brainstorming',url:'https://chatgpt.com/c/fictional-general-a',status:'complete'},
+  {id:8202,title:'Another ordinary topic',url:'https://chatgpt.com/c/fictional-general-b',status:'complete'},
+  {id:8203,title:'Unselected discussion',url:'https://chatgpt.com/c/fictional-general-c',status:'complete'},
+  {id:8204,title:'Duplicate tab',url:'https://chatgpt.com/c/fictional-general-a',status:'complete'}];
+ const p=profile({id:'local-general',kind:'general',name:'General fixture',defaults:{prompt:'Review manually',interval:60,delay:0}});
+ store={watchdog:{agents:[],history:[],language:'en',theme:'system',token:'',profiles:[],automationEnabled:false}};
+ tabs.splice(0,tabs.length,...fixture);discoveryPermission=false;
+ let reads=0;globalThis.fetch=async()=>{reads++;throw Error('Network forbidden in general fixture');};
+ const previous=submitted.length;
+ try{
+  await rpc('profileSave',{profile:p});
+  await rpc('check');assert.equal(store.watchdog.agents.length,0);
+  const scan=()=>rpc('discover',{profileId:p.id});
+  const add=rs=>rpc('bulkAdd',{profileId:p.id,tabIds:rs.map(r=>r.tabId),selections:rs});
+  const rows=await scan();
+  assert.equal(rows.length,4);assert.equal(rows[3].reason,'CONVERSATION_DUPLICATE');
+  assert.equal((await add([rows[0],rows[1]])).count,2);
+  assert.equal(store.watchdog.agents.length,2);
+  assert.ok(store.watchdog.agents.every(a=>a.mode==='stopped'&&a.config.packageId===''&&!a.config.github.enabled&&!a.config.autoContinue&&a.config.interval===60));
+  assert.equal((await add([rows[3]])).results[0].reason,'CONVERSATION_DUPLICATE');
+  const a=store.watchdog.agents[0];
+  probes.set(a.tabId,{kind:'busy'});await rpc('action',{id:a.id,action:'start'});await rpc('check');
+  assert.equal(stateOf(a).state,'GENERATING');
+  probes.set(a.tabId,{kind:'idle',signalId:'fictional-marker',count:1});await rpc('check');
+  assert.equal(stateOf(a).state,'READY');assert.equal(stateOf(a).reason,'REVIEW_REQUIRED');
+  assert.ok(notifications.some(n=>n.id==='aw-'+a.id&&n.message==='READY · REVIEW_REQUIRED'));
+  assert.equal((await rpc('prepare',{id:a.id})).prompt,'Review manually');
+  assert.equal(stateOf(a).state,'REVIEW');
+  await rpc('action',{id:a.id,action:'cancel'});
+  await rpc('action',{id:a.id,action:'pause'});await rpc('check');assert.equal(stateOf(a).mode,'paused');
+  await rpc('action',{id:a.id,action:'resume'});await rpc('action',{id:a.id,action:'stop'});await rpc('check');
+  assert.equal(stateOf(a).mode,'stopped');assert.equal(store.watchdog.agents.length,2);
+  const saved=await rpc('configurationExport');assert.equal(saved.profiles[0].kind,'general');
+  assert.equal(reads,0);assert.equal(submitted.length,previous);
+  assert.ok(store.watchdog.agents.every(a=>!a.dispatch));
+ }finally{store=oldStore;tabs.splice(0,tabs.length,...oldTabs);globalThis.fetch=oldFetch;discoveryPermission=oldPermission;for(const t of fixture)probes.delete(t.id);}
+});
+
+test('general selection revalidates scan identity and saved settings without reading GitHub',async()=>{
+ const oldStore=store,oldTabs=copy(tabs),oldFetch=globalThis.fetch;
+ const p=profile({id:'local-stale',kind:'general',name:'General stale fixture'});
+ const fixture=[{id:8301,title:'Fictional topic A',url:'https://chatgpt.com/c/fixture-general-a',status:'complete'},
+  {id:8302,title:'Fictional topic B',url:'https://chatgpt.com/c/fixture-general-b',status:'complete'}];
+ store={watchdog:{agents:[],history:[],language:'en',theme:'system',profiles:[p],automationEnabled:true}};
+ tabs.splice(0,tabs.length,...fixture);let reads=0;globalThis.fetch=async()=>{reads++;throw Error('unexpected network');};
+ try{
+  const scan=()=>rpc('discover',{profileId:p.id});
+  const add=rs=>rpc('bulkAdd',{profileId:p.id,tabIds:rs.map(r=>r.tabId),selections:rs});
+  let rows=await scan();
+  fixture[0].url='https://chatgpt.com/c/navigated';fixture[1].discarded=true;
+  assert.equal((await add(rows)).skipped,2);
+  fixture[1].discarded=false;rows=await scan();
+  await rpc('profileSave',{profile:{...p,defaults:{...p.defaults,prompt:'Changed setting'}}});
+  assert.equal((await add(rows)).skipped,2);
+  assert.equal(store.watchdog.agents.length,0);assert.equal(reads,0);
+ }finally{store=oldStore;tabs.splice(0,tabs.length,...oldTabs);globalThis.fetch=oldFetch;}
+});

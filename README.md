@@ -4,7 +4,7 @@
   <img src="assets/logo-transparent.webp" alt="AgentMason official logo" width="240">
 </p>
 
-AgentMason is a local Chrome extension (Manifest V3, Chrome 120+) for monitoring work-package conversations, with optional signal-gated continuation and read-only GitHub status checks.
+AgentMason is a local Chrome extension (Manifest V3, Chrome 120+) for monitoring work-package and ordinary conversations, with optional signal-gated continuation and read-only GitHub status checks.
 
 It provides a dashboard for multiple conversations, project-specific configuration, cycle counters, event history, English and Slovak interfaces, and light, dark and system themes.
 
@@ -18,13 +18,13 @@ AgentMason software is licensed under the GNU General Public License, version 3 
 2. Open `chrome://extensions` and enable Developer mode.
 3. Select **Load unpacked** and choose the directory containing `manifest.json`.
 4. Pin AgentMason and open its dashboard using the extension icon.
-5. Create a project profile and add the conversations you want to monitor.
+5. Create a project or general conversation profile and add the conversations you want to monitor.
 
 ### Updating an existing installation
 
 Replace the files in the original extension directory and reload the extension at `chrome://extensions`. Do not uninstall it. This preserves its identity, stored agents, profiles, token, history and counters.
 
-A fresh public installation has no predefined project profiles. Create your own via **Project profiles → New profile**. Examples and tests use fictional projects and repositories.
+A fresh public installation has no predefined profiles. Create your own via **Conversation profiles → New project profile** or **New general profile**. Examples and tests use fictional projects and repositories.
 
 ## Reliability and controls
 
@@ -38,9 +38,17 @@ The extension icon badge counts distinct conversations needing attention, includ
 
 Use **Archive** on a stopped conversation to retain its identity, settings, cycles and history while removing it from the active list. **Show archive** displays these records; **Restore from archive** returns the record in a manually stopped state. Archived records cannot be started by bulk actions or automatically reactivated and still prevent duplicate registration. Archiving and restoring are local operations; neither changes GitHub status. Archived status and sound preferences are local installation state.
 
+## General conversation profiles
+
+Use **Conversation profiles → New general profile** to save reusable local manual-review settings: a name, prompt, check interval, delay and cycle limit. No repository, GitHub token, package ID, regular expression, project binding or queue document is required. Existing repository-backed profiles are not converted.
+
+Open **Add by profile**, select a saved general profile, scan open conversations, and explicitly select the tabs to add. The local scan starts with nothing selected. Already tracked conversations and duplicate or unavailable tabs are identified; the worker rechecks the selected tab identity and saved settings before adding. Adding a general conversation makes no GitHub request or permission request. The selected records start stopped; use **Start**, **Pause**, **Resume** or **Stop** to control each one. The profile does not register unselected conversations or initiate background prompt submission.
+
+Local manual monitoring shows the generation/ready state and notifies when manual review is required. Use **Prepare prompt** to review and copy the configured prompt, then submit it yourself and confirm or cancel the preparation using the existing controls. The general profile is distinct from repository-backed profiles in the selector; local manual records are labeled separately in the dashboard. Profile settings can be reused or exported/imported with project profiles. Changes to a saved profile apply to future additions, not existing monitored records.
+
 ## Project profiles and GitHub
 
-Profiles can be created or edited in the graphical dashboard form or advanced JSON. Each profile specifies a project identifier, a regular expression for work-package identifiers, and the relevant GitHub configuration.
+Profiles can be created or edited in the graphical dashboard form or advanced JSON. Each repository-backed profile specifies an optional project identifier, a regular expression for work-package identifiers, and the relevant GitHub configuration.
 
 GitHub access is optional and read-only. The extension uses GET requests to the official issue and repository-contents endpoints, and, only during explicitly requested profile discovery, repository metadata/list/search, branch and tree endpoints. For private repositories, use a fine-grained personal access token limited to the required repositories with Contents: Read-only and Issues: Read-only permissions. The token is stored locally, unencrypted, and is not included in logs or web page content. Public repositories may work without a token.
 
@@ -55,7 +63,7 @@ The following fictional queue illustrates the supported structure:
 }
 ```
 
-**Assisted setup (0.4.0 development candidate).** Open a local prefix suggestion with **Set up profile**, or choose **New profile**. An unambiguous unknown prefix and project ID are prefilled from open tabs; multiple suggestions require a choice. Select **Discover on GitHub** to initiate read-only discovery. With a saved token it lists the repositories available to that token; without one it searches public repository names using the available project name or prefix. A project URL slug or prefix is a search hint, not proof. Name-matching repositories are inspected first; if none match and actual open package IDs exist, accessible listed repositories are inspected for those IDs. The searched scope is shown, and another listed repository or a manually entered owner/repository, branch or JSON path can be checked explicitly.
+**Assisted setup (0.4.0 development candidate).** Open a local prefix suggestion with **Set up profile**, or choose **New project profile**. An unambiguous unknown prefix and project ID are prefilled from open tabs; multiple suggestions require a choice. Select **Discover on GitHub** to initiate read-only discovery. With a saved token it lists the repositories available to that token; without one it searches public repository names using the available project name or prefix. A project URL slug or prefix is a search hint, not proof. Name-matching repositories are inspected first; if none match and actual open package IDs exist, accessible listed repositories are inspected for those IDs. The searched scope is shown, and another listed repository or a manually entered owner/repository, branch or JSON path can be checked explicitly.
 
 Discovery inspects JSON paths on the repository's default branch (or the explicitly entered branch), prioritizing likely queue filenames. It validates compatible collections, unique IDs, observed package matches and field value types; it supports nested collections, root arrays and keyed objects. A pattern-only match is distinguished from a match to a currently open package ID. A unique verified schema immediately fills the editable draft, without a second apply button. Incomplete discovery results, including unsuccessful repository/tree or JSON reads, require explicit schema selection rather than asserting uniqueness. With several candidates in a complete search, shared verified fields are filled and differing schemas require selection; unresolved optional mappings remain individually selectable without blocking the other fields. A demonstrated conventional role code paired with a descriptive role_name resolves to the code; other ambiguous role mappings remain editable. Missing fields are left editable. The proposal displays actual matched IDs and observed statuses, including statuses outside the existing status map. Status classifications are not inferred. Blank optional mapping names use the existing profile defaults on save, so review any unverified fields before saving. Existing runtime ID equality is preserved; incompatible lowercase queue IDs are not proposed.
 
@@ -85,13 +93,13 @@ Monitoring is based on open tabs, not on the ChatGPT sidebar. It does not open c
 
 ### Explicit bulk addition
 
-Use **Auto-add**, select a saved profile, scan and choose conversations, then **Add selected**. The worker rechecks the selected conversation and package identities, current saved configuration, queue and issue state. Duplicate or changed conversations are skipped. The result reports actual started, stopped and skipped records with reasons.
+Use **Add by profile**, select a saved project profile, scan and choose conversations, then **Add selected**. The worker rechecks the selected conversation and package identities, current saved configuration, queue and issue state. Duplicate or changed conversations are skipped. The result reports actual started, stopped and skipped records with reasons.
 
 With profile auto-start and global automation enabled, explicit bulk addition starts monitoring even when a package is waiting, partial, in an unknown status or its current GitHub check fails. If the queue becomes unavailable after a successful scan, the previously scanned role/issue metadata can initialize monitoring only when it still matches the saved profile and the selected tab identity; prior readiness is never reused. If either auto-start or global automation is disabled, newly added records remain stopped. Existing explicitly mapped stop states and closed issues retain their stop semantics. Single-conversation Add and unattended registration are unchanged. Starting monitoring does not submit a prompt: each later normal monitoring cycle still requires its own applicable GitHub and continuation-signal checks.
 
 ### Automatic registration
 
-In **Project profiles**, enable automatic registration and, optionally, automatic monitoring start. Both options are off by default for existing profiles. Open tabs are matched by the profile's project ID and work-package pattern.
+In **Conversation profiles**, enable automatic registration for a repository-backed profile and, optionally, automatic monitoring start. Both options are off by default for existing profiles. Open tabs are matched by the profile's project ID and work-package pattern.
 
 With both options enabled, an eligible conversation is registered and monitoring starts only after GitHub confirms an explicitly mapped ready state and an open issue, if configured. WAITING is deferred until ready. With registration alone enabled, eligible conversations, including WAITING, are added in a stopped state.
 
@@ -131,7 +139,7 @@ No GitHub Actions workflows are included. CI is intentionally not used for this 
 
 ## Configuration portability (0.4.0 development candidate, not released)
 
-- Standard JSON export contains project profiles, language and theme. It does not include credentials, monitored conversations, history or login sessions. Import validates the version and fields, previews added/changed profiles, and merges by profile ID; omitted existing profiles are retained.
+- Standard JSON export contains project and general profiles, language and theme. It does not include credentials, monitored conversations, history or login sessions. Import validates the version and fields, previews added/changed profiles, and merges by profile ID; omitted existing profiles are retained.
 - Password-encrypted local backups additionally offer explicit inclusion of the user's own GitHub credential. Encryption uses AES-256-GCM, a fresh 96-bit nonce and 128-bit salt per backup, and PBKDF2-SHA256 with 600,000 iterations. Creation requires at least eight characters; a longer unique password is preferable. Without the original password or an explicitly remembered Drive password on this installation, the encrypted backup cannot be decrypted. The encrypted backup does not restore active monitoring state or ChatGPT sessions. Credential restoration requires a separate selection, and the token value is not shown in the preview.
 - The profile editor supports a simple case-insensitive prefix of variable length and advanced regular expressions. Unknown, unambiguous numeric work-package prefixes in open conversation titles generate local informational suggestions only. Setup requires explicit save; dismissal is reversible. Applying a prefix replaces the draft expression only when explicitly selected.
 - Version checking is manually initiated against the latest public stable GitHub release and, independently, the A06-maintained approved test-build record. Explicit source ZIP downloads are available; nothing is checked, downloaded or installed on a background schedule.

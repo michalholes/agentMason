@@ -19,3 +19,5 @@
 #profilePrefixControls[hidden],#prefixSuggestionsPanel[hidden]{display:none}
 
 #bulkAgentActions[hidden]{display:none}
+
+#profileFields label[hidden],#profileRegistrationControls[hidden],#profileGeneralHint[hidden],#profileDiscoveryPanel[hidden]{display:none}
