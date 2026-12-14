@@ -1147,15 +1147,15 @@
       "issue": 37,
       "role": "A03",
       "role_name": "Distribution and update UX",
-      "status": "PARTIAL",
+      "status": "READY",
       "dependencies": [
         "AM-024"
       ],
-      "base": "66cef647218bb648125ce26029e4bde0338acfd6",
-      "branch": "am-025-native",
+      "base": "f1466273631f593b626c9d2c082dd044ff4aa571",
+      "branch": "am-025-native-api",
       "scope": "Owner-approved user-initiated dashboard update, no background updates. Preserve stable release check and identify approved exact-commit test builds separately. Implement actionable manual check/download and supported installation within existing permissions; report required native updater or new permissions to A06 for separate approval. Preserve identity, OAuth manifest and local state. D-013 unchanged. Owner-approved user-level Windows native updater follow-up: nativeMessaging permission and HKCU registration only, explicit click, approved package validation, original directory/identity/OAuth preservation, rollback; no elevation, background execution or policy bypass.",
-      "pr": 39,
-      "head": "7397ba7c88d14712ed19b4a8e52ab922970814fc",
+      "pr": null,
+      "head": null,
       "evidence": [
         {
           "type": "owner_approved_assignment",
@@ -1213,11 +1213,19 @@
           "head": "7397ba7c88d14712ed19b4a8e52ab922970814fc",
           "merge": "64f6ae955246cc50f4f613b3cc66766fdc80df5a",
           "source": "https://github.com/michalholes/agentMason/pull/39"
+        },
+        {
+          "type": "owner_pc_failure",
+          "version": "0.3.17",
+          "result": "Native status FAIL: api.runtime.sendNativeMessage is not a function after reload; host installation NOT RUN",
+          "source": "https://github.com/michalholes/agentMason/issues/37#issuecomment-7708152144"
         }
       ],
       "target": "0.4.0",
       "ownership": [
-        "Windows live acceptance evidence only; source integrated. Any later source correction requires A06 coordination."
+        "native-update.js",
+        "Dedicated native updater tests",
+        "Native updater documentation (coordinate shared README edits)"
       ],
       "acceptance": [
         "Explicit user action, approved source/build identity and accurate check/download/install feedback",
@@ -1226,7 +1234,7 @@
         "User-level installation and update without administrator rights; verify actual Windows evidence or report NOT RUN/BLOCKED; preserve policy and manual fallback."
       ],
       "output": "Exact-head PR, test evidence and any installation prerequisites.",
-      "remaining": "Native updater integrated after independent offline QA; actual standard-user Windows setup, host invocation, installation/reload/rollback and owner data verification NOT RUN. No approved catalog entry."
+      "remaining": "Investigate and correct native API availability after reload; real Windows host installation and acceptance still NOT RUN. No catalog approval."
     },
     {
       "id": "AM-026",
