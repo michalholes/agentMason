@@ -1,15 +1,24 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createCloudBridge} from '../cloud-bridge.js';
+import {createCloudAccountSession} from '../cloud-account-session.js';
+import {createRememberedPasswordStore} from '../cloud-remembered-password.js';
+import {createCloudUnlockStore} from '../cloud-unlock-store.js';
+import {exportConfiguration} from '../portability.js';
 import {createLocalSyncAdapter,applyResolvedSyncState} from '../cloud-local-transaction.js';
 import {projectCloudConfiguration} from '../cloud-configuration.js';
 import {prepareCloudRestore} from '../cloud-restore.js';
 import {createDriveAccount,DRIVE_SCOPE,DRIVE_ORIGIN} from '../drive-account.js';
 
-function setup(){
+function fixtureStorage(){
+  const data={};
+  return {data,setAccessLevel:async()=>{},get:async k=>({[k]:structuredClone(data[k])}),
+    set:async v=>{Object.assign(data,structuredClone(v));},remove:async k=>{delete data[k];}};
+}
+function setup({persist=false}={}){
   let state={profiles:[],language:'sk',theme:'system',token:'SYNTHETIC_OWN',agents:[],history:[],autoSync:false},writes=0,person='first',files=new Map();
   const response=data=>({ok:true,status:200,json:async()=>structuredClone(data)});
-  const account=createDriveAccount({
+  const makeAccount=()=>createDriveAccount({
     manifest:{oauth2:{client_id:'fictional-client',scopes:[DRIVE_SCOPE]},permissions:['identity'],host_permissions:[DRIVE_ORIGIN]},
     permissions:{contains:async()=>true},
     identity:{getAuthToken:async()=>({token:'synthetic-'+person,grantedScopes:[DRIVE_SCOPE]}),removeCachedAuthToken:async()=>{}},
@@ -25,12 +34,17 @@ function setup(){
       return response({files:own.map(f=>f.metadata)});
     }
   });
-  const bridge=createCloudBridge({account,readState:async()=>state,commitState:async(expected,next)=>{assert.equal(expected,state);state=next;writes++;},
+  const local=fixtureStorage(),session=fixtureStorage();
+  const makeBridge=()=>createCloudBridge({account:makeAccount(),
+    ...(persist?{accountSession:createCloudAccountSession(session),rememberedStore:createRememberedPasswordStore(local),unlockStore:createCloudUnlockStore(session)}:{}),readState:async()=>state,commitState:async(expected,next)=>{assert.equal(expected,state);state=next;writes++;},
     createSyncAdapter:(accountId,selection)=>createLocalSyncAdapter({accountId,
       project:state=>projectCloudConfiguration(state,selection),
       applyPayload:(state,payload)=>applyResolvedSyncState({state,payload,prepareRestore:prepareCloudRestore}),
       transaction:fn=>fn(state,async next=>{state=next;writes++;})})});
-  return {call:(type,rest={})=>bridge.dispatch({type,...rest}),get state(){return state;},get writes(){return writes;},change:patch=>{state={...state,...patch};},switchPerson:p=>{person=p;},settingsChanged:()=>bridge.settingsChanged(),fileCount:()=>[...files.values()].flat().length};
+  let bridge=makeBridge();
+  return {local,session,restartWorker:()=>{bridge=makeBridge();},
+    restartBrowser:()=>{for(const k of Object.keys(session.data))delete session.data[k];bridge=makeBridge();},
+    call:(type,rest={})=>bridge.dispatch({type,...rest}),get state(){return state;},get writes(){return writes;},change:patch=>{state={...state,...patch};},switchPerson:p=>{person=p;},settingsChanged:()=>bridge.settingsChanged(),fileCount:()=>[...files.values()].flat().length};
 }
 test('manual cloud worker bridge confirms account and requires preview before commit',async()=>{
   const s=setup();
@@ -89,4 +103,89 @@ test('automatic configuration sync is opt-in and uses the confirmed account sess
   assert.equal(s.fileCount(),2);
   await s.call('cloudDisconnect');
   assert.equal((await s.call('cloudStatus')).automatic.enabled,false);
+});
+
+test('baseline: manual connection without session recovery is lost on worker recreation',async()=>{
+  const s=setup();
+  const a=await s.call('cloudBegin');
+  await s.call('cloudConfirm',{accountId:a.id});
+  const {id}=await s.call('cloudExport',{password:'fictional-password'});
+  s.restartWorker();
+  await assert.rejects(s.call('cloudPreview',{backupId:id,password:'fictional-password'}),/confirm/i);
+  assert.equal(s.writes,0);
+});
+test('confirmed manual account survives worker recreation; default does not remember password or enable sync',async()=>{
+  const s=setup({persist:true});
+  const a=await s.call('cloudBegin');
+  await s.call('cloudConfirm',{accountId:a.id});
+  const {id}=await s.call('cloudExport',{password:'fictional-password'});
+  s.restartWorker();
+  const status=await s.call('cloudStatus');
+  assert.equal(status.account.id,a.id);
+  assert.equal(status.remembered,false);
+  assert.equal(status.automatic.enabled,false);
+  assert.doesNotMatch(JSON.stringify(s.session.data),/fictional-password/);
+  const p=await s.call('cloudPreview',{backupId:id,password:'fictional-password'});
+  assert.equal(s.writes,0);
+  await s.call('cloudApply',{previewId:p.previewId});
+  assert.equal(s.writes,1);
+});
+test('remembered password survives browser recreation but still requires explicit account confirmation',async()=>{
+  const s=setup({persist:true});
+  const a=await s.call('cloudBegin');
+  await s.call('cloudConfirm',{accountId:a.id});
+  const {id}=await s.call('cloudExport',{password:'fictional-password',remember:true});
+  assert.equal((await s.call('cloudStatus')).remembered,true);
+  s.restartBrowser();
+  assert.equal((await s.call('cloudStatus')).account,null);
+  await assert.rejects(s.call('cloudPreview',{backupId:id,password:''}),/confirm/i);
+  const again=await s.call('cloudBegin');
+  await s.call('cloudConfirm',{accountId:again.id});
+  const status=await s.call('cloudStatus');
+  assert.equal(status.remembered,true);assert.equal(status.automatic.enabled,false);
+  assert.doesNotMatch(JSON.stringify(status),/fictional-password/);
+  assert.doesNotMatch(JSON.stringify(exportConfiguration({...s.state,...s.local.data})),/fictional-password|RememberedBackupPassword/);
+  await assert.rejects(s.call('cloudPreview',{backupId:id,password:'incorrect-password',remember:true}),/Incorrect password/);
+  const preview=await s.call('cloudPreview',{backupId:id,password:''});
+  await s.call('cloudCancel');
+  await assert.rejects(s.call('cloudApply',{previewId:preview.previewId}),/expired/);
+  await s.call('cloudExport',{password:''});
+  const sync=await s.call('cloudSyncEnable',{password:''});
+  assert.equal(sync.status,'synchronized');
+  assert.equal((await s.call('cloudStatus')).automatic.enabled,true);
+  await s.call('cloudForgetPassword');
+  assert.deepEqual(s.local.data,{});
+  assert.equal((await s.call('cloudStatus')).automatic.enabled,false);
+  assert.doesNotMatch(JSON.stringify(s.session.data),/fictional-password/);
+  await assert.rejects(s.call('cloudPreview',{backupId:id,password:''}),/Password must contain/);
+});
+test('different confirmed account cannot access remembered password after browser restart',async()=>{
+  const s=setup({persist:true});
+  const a=await s.call('cloudBegin');await s.call('cloudConfirm',{accountId:a.id});
+  await s.call('cloudExport',{password:'fictional-password',remember:true});
+  s.restartBrowser();s.switchPerson('second');
+  const b=await s.call('cloudBegin');await s.call('cloudConfirm',{accountId:b.id});
+  assert.equal((await s.call('cloudStatus')).remembered,false);
+  assert.deepEqual(s.local.data,{});
+  await assert.rejects(s.call('cloudExport',{password:''}),/Password must contain/);
+});
+
+test('cancel immediately after dispatch invalidates queued preview and prevents remembering',async()=>{
+  const s=setup({persist:true});
+  const a=await s.call('cloudBegin');await s.call('cloudConfirm',{accountId:a.id});
+  const {id}=await s.call('cloudExport',{password:'fictional-password'});
+  const attempt=s.call('cloudPreview',{backupId:id,password:'fictional-password',remember:true});
+  await s.call('cloudCancel');
+  await assert.rejects(attempt,/cancelled/);
+  assert.equal((await s.call('cloudStatus')).remembered,false);
+  assert.equal(s.writes,0);
+});
+test('failed new preview invalidates prior successful preview',async()=>{
+  const s=setup({persist:true});
+  const a=await s.call('cloudBegin');await s.call('cloudConfirm',{accountId:a.id});
+  const {id}=await s.call('cloudExport',{password:'fictional-password'});
+  const p=await s.call('cloudPreview',{backupId:id,password:'fictional-password'});
+  await assert.rejects(s.call('cloudPreview',{backupId:id,password:'short'}),/Password must contain/);
+  await assert.rejects(s.call('cloudApply',{previewId:p.previewId}),/expired/);
+  assert.equal(s.writes,0);
 });
