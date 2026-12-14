@@ -83,6 +83,12 @@ The dashboard identifies conversations by their conversation ID and displays the
 
 Monitoring is based on open tabs, not on the ChatGPT sidebar. It does not open conversations automatically. Chrome alarms run approximately every 30 seconds; exact timing is not guaranteed. Background monitoring depends on Chrome keeping the relevant tabs available.
 
+### Explicit bulk addition
+
+Use **Auto-add**, select a saved profile, scan and choose conversations, then **Add selected**. The worker rechecks the selected conversation and package identities, current saved configuration, queue and issue state. Duplicate or changed conversations are skipped. The result reports actual started, stopped and skipped records with reasons.
+
+With profile auto-start and global automation enabled, explicit bulk addition starts monitoring even when a package is waiting, partial, in an unknown status or its current GitHub check fails. If the queue becomes unavailable after a successful scan, the previously scanned role/issue metadata can initialize monitoring only when it still matches the saved profile and the selected tab identity; prior readiness is never reused. If either auto-start or global automation is disabled, newly added records remain stopped. Existing explicitly mapped stop states and closed issues retain their stop semantics. Single-conversation Add and unattended registration are unchanged. Starting monitoring does not submit a prompt: each later normal monitoring cycle still requires its own applicable GitHub and continuation-signal checks.
+
 ### Automatic registration
 
 In **Project profiles**, enable automatic registration and, optionally, automatic monitoring start. Both options are off by default for existing profiles. Open tabs are matched by the profile's project ID and work-package pattern.
