@@ -1038,6 +1038,12 @@
           "head": "8ed7152f143a394a36fac34cafce38a09621b5aa",
           "merge": "e0b73fb765791e5df2bdb73ddf2420123a6ba27b",
           "source": "https://github.com/michalholes/agentMason/pull/40"
+        },
+        {
+          "type": "owner_pc_observation",
+          "version": "0.3.17",
+          "result": "PASS: automatic chat addition and monitoring start observed by owner; status mapping and lifecycle unresolved",
+          "source": "https://github.com/michalholes/agentMason/issues/33#issuecomment-7707585561"
         }
       ],
       "target": "0.4.0",
@@ -1055,7 +1061,7 @@
         "SK/EN, themes, native and synthetic browser regressions"
       ],
       "output": "Feature branch, PR and exact-head test evidence.",
-      "remaining": "Owner PC retest and full combined regression outstanding; broader monitoring lifecycle policy not included.",
+      "remaining": "Owner PC reports automatic chat addition and monitoring start PASS on 0.3.17. IN_PROGRESS mapping and REVIEW monitoring lifecycle remain unresolved; full combined regression outstanding.",
       "followup": {
         "status": "INTEGRATED",
         "reason": "AM-025 source integrated; ownership released",
