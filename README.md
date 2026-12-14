@@ -200,6 +200,11 @@ Official Web Store identity, distribution configuration, migration and supervise
 
 ## Version history
 
+### 0.3.15 — Integrated development test build (not released)
+
+- Consolidated dashboard, diagnostics, portability, project intelligence, assisted profile discovery, backup-password remembrance and manual update-check improvements integrated into main.
+- Development version only; planned 0.4.0 release remains blocked under D-013. Native updater follow-up, combined regression and owner PC acceptance remain outstanding. Historical test results apply only to their recorded candidates.
+
 ### 0.3.14 — Pending discovery visibility (AM-018)
 
 - Show discovery candidates deferred by GitHub readiness checks, with the last observed status, reason and scan time.
