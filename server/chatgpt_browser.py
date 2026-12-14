@@ -586,6 +586,18 @@ def run(request):
             launched = True
             try:
                 page = context.pages[0] if context.pages else context.new_page()
+                # Some window managers map the headed window at a token size;
+                # size it through the DevTools protocol so a human watching
+                # the display can actually see and interact with it.
+                try:
+                    cdp = context.new_cdp_session(page)
+                    window = cdp.send("Browser.getWindowForTarget")
+                    cdp.send("Browser.setWindowBounds", {
+                        "windowId": window["windowId"],
+                        "bounds": {"left": 0, "top": 0, "width": 1400,
+                                   "height": 880, "windowState": "normal"}})
+                except Exception:
+                    pass
                 deadline = time.time() + timeout_s
                 if action == "check":
                     goto(page, base, deadline)
