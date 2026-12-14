@@ -47,6 +47,8 @@ Owner priority: deliver the consolidated AM-008 portability package early, after
 | [AM-012](../../issues/12) | Read-only project overview | High |
 | [AM-014](../../issues/14) | Event history CSV export | Medium |
 
+| [AM-023](../../issues/33) | Assisted prefix, repository and queue schema discovery (D-015) | High |
+
 ## 0.5.0 — Reserved
 
 Project Intelligence (AM-007/009/012/014) moved into 0.4.0 by owner approval; no separate features currently assigned.
