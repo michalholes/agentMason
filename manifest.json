@@ -12,6 +12,9 @@
     "notifications",
     "clipboardWrite"
   ],
+  "optional_permissions": [
+    "nativeMessaging"
+  ],
   "host_permissions": [
     "https://chatgpt.com/*"
   ],

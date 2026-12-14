@@ -29,7 +29,7 @@ export function installedBuild(manifest){
   const version=manifest?.version;
   if(typeof version!=='string')return {version:null,commit:null};
   parts(version);
-  const marker=typeof manifest.version_name==='string'&&manifest.version_name.match(/^(.+) \(test ([a-f0-9]{40})\)$/);
+  const marker=typeof manifest.version_name==='string'&&manifest.version_name.match(/^(.+) \((?:test|stable) ([a-f0-9]{40})\)$/);
   return {version,commit:marker&&marker[0]===manifest.version_name&&marker[1]===version?marker[2]:null};
 }
 export function parseApprovedBuild(record,installed){
