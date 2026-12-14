@@ -40,9 +40,9 @@ Use **Archive** on a stopped conversation to retain its identity, settings, cycl
 
 ## Project profiles and GitHub
 
-Profiles can be created or edited as JSON in the dashboard. Each profile specifies a project identifier, a regular expression for work-package identifiers, and the relevant GitHub configuration.
+Profiles can be created or edited in the graphical dashboard form or advanced JSON. Each profile specifies a project identifier, a regular expression for work-package identifiers, and the relevant GitHub configuration.
 
-GitHub access is optional and read-only. The extension uses GET requests to the official issue and repository-contents endpoints. For private repositories, use a fine-grained personal access token limited to the required repositories with Contents: Read-only and Issues: Read-only permissions. The token is stored locally, unencrypted, and is not included in logs or web page content. Public repositories may work without a token.
+GitHub access is optional and read-only. The extension uses GET requests to the official issue and repository-contents endpoints, and, only during explicitly requested profile discovery, repository metadata/list/search, branch and tree endpoints. For private repositories, use a fine-grained personal access token limited to the required repositories with Contents: Read-only and Issues: Read-only permissions. The token is stored locally, unencrypted, and is not included in logs or web page content. Public repositories may work without a token.
 
 The following fictional queue illustrates the supported structure:
 
@@ -54,6 +54,12 @@ The following fictional queue illustrates the supported structure:
   ]
 }
 ```
+
+**Assisted setup (0.4.0 development candidate).** Open a local prefix suggestion with **Set up profile**, or choose **New profile**. An unambiguous unknown prefix and project ID are prefilled from open tabs; multiple suggestions require a choice. Select **Discover on GitHub** to initiate read-only discovery. With a saved token it lists the repositories available to that token; without one it searches public repository names using the available project name or prefix. A project URL slug or prefix is a search hint, not proof. Name-matching repositories are inspected first; if none match and actual open package IDs exist, accessible listed repositories are inspected for those IDs. The searched scope is shown, and another listed repository or a manually entered owner/repository, branch or JSON path can be checked explicitly.
+
+Discovery inspects JSON paths on the repository's default branch (or the explicitly entered branch), prioritizing likely queue filenames. It validates compatible collections, unique IDs, observed package matches and field value types; it supports nested collections, root arrays and keyed objects. A pattern-only match is distinguished from a match to a currently open package ID. Multiple schema candidates require selection, as do ambiguous optional mappings; missing fields are left editable. The proposal displays actual matched IDs and observed statuses, including statuses outside the existing status map. Status classifications are not inferred. Blank optional mapping names use the existing profile defaults on save, so review any unverified fields before saving. Existing runtime ID equality is preserved; incompatible lowercase queue IDs are not proposed.
+
+Choose **Use proposal**, review the form, then **Save** explicitly. Nothing is saved or activated by discovery itself, and new profiles keep automatic registration and start off by default. Local suggestions make no GitHub request until the user chooses discovery. Cancellation stops further requests and ignores any outstanding result; an already issued GET can finish. Editing or switching the draft invalidates stale results. Failed reads, permission denial, malformed JSON, truncated trees and rate-limit errors are not evidence of compatibility. Existing GitHub permission and shared backoff apply; a large repository may take many GET requests, and incomplete search results do not prove absence. No queue document contents, credentials or conversation titles are returned by the discovery worker; only schema metadata and matching package IDs are used in the local preview.
 
 For this example, configure the collection as `packages`, the ID field as `id`, the status field as `status`, the dependency field as `dependencies`, and the work-package ID as `EX-002`. Arrays of objects and maps keyed by ID are supported, including root-level arrays.
 
@@ -107,7 +113,7 @@ The extension cannot guarantee correct model behavior or recognition of every fu
 
 ## Local development and testing
 
-The project uses JavaScript modules and has no npm dependencies. Run the Node.js unit tests locally:
+The project uses JavaScript modules and has no npm dependencies. Run the Node.js unit tests locally with a Node version providing global Web Crypto (Node 20+; Node 18 requires `NODE_OPTIONS=--experimental-global-webcrypto`):
 
 ```sh
 npm test

@@ -10,9 +10,11 @@ const tabs=agents.map(a=>({id:a.tabId,url:a.url,title:a.config.packageId,status:
 const probes=new Map(tabs.map(t=>[t.id,{kind:'idle',signalId:'signal-'+t.id}]));
 const submitted=[],notifications=[],badgeTexts=[];let listener,alarmListener;
 const issueOverrides=new Map();
+let discoveryPermission=true,discoveryReads=0;
 const event=()=>({addListener(){}});
 globalThis.chrome={
  storage:{local:{get:async k=>({[k]:copy(store[k])}),set:async o=>{Object.assign(store,copy(o));},setAccessLevel:async()=>{}}},
+ permissions:{contains:async()=>discoveryPermission},
  tabs:{query:async()=>copy(tabs),get:async id=>copy(tabs.find(t=>t.id===id))},
  alarms:{get:async()=>({name:'watchdog-tick'}),create:async()=>{},onAlarm:{addListener:fn=>{alarmListener=fn;}}},
  notifications:{create:async(id,options)=>{notifications.push({id,...options});},onClicked:event()},
@@ -30,6 +32,7 @@ globalThis.chrome={
 };
 globalThis.fetch=async (url,options)=>{
  assert.equal(options.method,'GET');assert.ok(url.startsWith('https://api.github.com/'));
+ if(url==='https://api.github.com/repos/fixture/discovery'){discoveryReads++;return {ok:true,json:async()=>({full_name:'fixture/discovery',name:'discovery',default_branch:'trunk'})};}
  if(url.includes('/contents/'))return {ok:true,json:async()=>({type:'file',encoding:'base64',content:Buffer.from(JSON.stringify({tasks:[{id:'EX-085',role:'A03',issue:85,status:url.includes('/fixture/pending/')?'WAITING':'ACTIVE',dependencies:[]}]})).toString('base64')})};
  const id=Number(url.split('/').at(-1));
  return {ok:true,json:async()=>issueOverrides.get(id)??({state:id===3?'closed':'open',labels:id===2?[{name:'WAITING'}]:[{name:'ACTIVE'}]})};
@@ -302,4 +305,17 @@ test('explicit read-only project overview returns queue metadata without modifyi
   await assert.rejects(rpc('projectOverview',{profileId:'not-configured'}),/Profile not found/);
   assert.equal(requests.length,1);
  }finally{store.watchdog=previous;globalThis.fetch=fetcher;}
+});
+
+test('explicit profile discovery respects permission and does not change configuration',async()=>{
+  const before=copy(store.watchdog);
+  const count=discoveryReads;
+  discoveryPermission=false;
+  await assert.rejects(rpc('profileDiscovery',{action:'repository',repo:'fixture/discovery'}),/permission denied/);
+  assert.equal(discoveryReads,count);
+  discoveryPermission=true;
+  const result=await rpc('profileDiscovery',{action:'repository',repo:'fixture/discovery'});
+  assert.deepEqual(result,{repo:'fixture/discovery',name:'discovery',branch:'trunk'});
+  assert.equal(discoveryReads,count+1);
+  assert.deepEqual(store.watchdog,before);
 });
