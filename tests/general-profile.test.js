@@ -31,6 +31,22 @@ test('local discovery rejects existing conversations, duplicate tabs and unavail
  const rows=discover([a,b,{...b,id:3},{...tab(4),discarded:true},{...tab(5),status:'loading'}],[{key:a.url}],general);
  assert.deepEqual(rows.map(r=>r.reason),['CONVERSATION_DUPLICATE','','CONVERSATION_DUPLICATE','BULK_STALE_TAB','BULK_STALE_TAB']);
 });
+test('local discovery prefers an available duplicate without reserving unavailable keys',()=>{
+ const a=tab(1),b=tab(2),c=tab(3),d=tab(4);
+ const rows=discover([
+  {...a,id:10,discarded:true},{...a,id:11,status:'loading'},a,{...a,id:12},
+  b,{...b,id:20,discarded:true},
+  {...c,id:30,discarded:true},{...c,id:31,status:'loading'},
+  {...d,id:40,discarded:true},d
+ ],[{key:d.url}],general);
+ assert.deepEqual(rows.map(r=>r.reason),[
+  'BULK_STALE_TAB','BULK_STALE_TAB','','CONVERSATION_DUPLICATE',
+  '','CONVERSATION_DUPLICATE',
+  'BULK_STALE_TAB','BULK_STALE_TAB',
+  'CONVERSATION_DUPLICATE','CONVERSATION_DUPLICATE'
+ ]);
+ assert.deepEqual(rows.filter(r=>!r.reason).map(r=>r.tabId),[1,2]);
+});
 test('mixed profile portability roundtrip and legacy profile compatibility',()=>{
  const state={profiles:[project,general],language:'sk',theme:'system',agents:[],history:[]};
  const data=exportConfiguration(state);

@@ -19,9 +19,10 @@ export function discoverGeneral(tabs,agents,p){
  const seen=new Set(agents.map(a=>a.key));
  return tabs.filter(t=>chatKey(t.url)).map(t=>{
   const key=chatKey(t.url),title=t.title||t.url;
-  const duplicate=seen.has(key);seen.add(key);
+  const duplicate=seen.has(key),unavailable=t.discarded||t.status==='loading';
+  if(!duplicate&&!unavailable)seen.add(key);
   return {tabId:t.id,title,key,packageId:'',status:'',role:'',issue:'',
-   reason:duplicate?'CONVERSATION_DUPLICATE':t.discarded||t.status==='loading'?'BULK_STALE_TAB':'',
+   reason:duplicate?'CONVERSATION_DUPLICATE':unavailable?'BULK_STALE_TAB':'',
    config:config({...p.defaults,name:title,autoContinue:false,github:{enabled:false}})};
  });
 }
