@@ -954,15 +954,15 @@
       "issue": 33,
       "role": "A05",
       "role_name": "Profile discovery and configuration UX",
-      "status": "INTEGRATED",
+      "status": "READY",
       "dependencies": [
         "AM-008"
       ],
-      "base": "662e06e5efc022935da094a27e423ebe5a09e4d9",
-      "branch": "am-023",
+      "base": "8a2f0945a686945489af0867238b738c7ea89883",
+      "branch": "am-023-prefill",
       "scope": "Owner-approved explicit read-only assisted setup: fix prefix prefill, discover and validate GitHub repository, branch, JSON queue path and schema/field mappings; present editable evidence-backed profile for confirmation. Handle ambiguity and errors; preserve permissions and existing continuation behavior.",
-      "pr": 34,
-      "head": "79fe3e90f8834167eaa21b619327977533ac842a",
+      "pr": null,
+      "head": null,
       "evidence": [
         {
           "type": "owner_approved_assignment",
@@ -995,6 +995,11 @@
           "head": "79fe3e90f8834167eaa21b619327977533ac842a",
           "merge": "50a92535d0dc14bcff58c2fe24e62871617f5117",
           "source": "https://github.com/michalholes/agentMason/pull/34"
+        },
+        {
+          "type": "coordinator_followup_activation",
+          "base": "8a2f0945a686945489af0867238b738c7ea89883",
+          "source": "https://github.com/michalholes/agentMason/issues/33#issuecomment-7701700373"
         }
       ],
       "target": "0.4.0",
@@ -1011,12 +1016,12 @@
         "SK/EN, themes, native and synthetic browser regressions"
       ],
       "output": "Feature branch, PR and exact-head test evidence.",
-      "remaining": "Combined regression and owner PC retest outstanding. Owner found extra Use proposal step; confirmed source-level UX gap; follow-up pending until AM-025 releases shared dashboard ownership.",
+      "remaining": "Resume A05 claim on follow-up branch for automatic draft prefill; targeted independent QA and owner PC retest outstanding.",
       "followup": {
-        "status": "WAITING",
-        "reason": "AM-025 owns shared dashboard files; coordinate after handoff/integration",
+        "status": "READY",
+        "reason": "AM-025 source integrated; ownership released",
         "scope": "Automatically prefill editable draft on unambiguous verified discovery; retain explicit Save and ambiguity handling.",
-        "source": "https://github.com/michalholes/agentMason/issues/33#issuecomment-7701248894"
+        "source": "https://github.com/michalholes/agentMason/issues/33#issuecomment-7701700373"
       }
     },
     {
@@ -1167,10 +1172,7 @@
       ],
       "target": "0.4.0",
       "ownership": [
-        "Version-check/update modules",
-        "Updates dashboard UI",
-        "related tests and documentation",
-        "Dedicated Windows user-level updater and installer modules/tests; scoped nativeMessaging manifest permission"
+        "Windows live acceptance evidence only; source integrated. Any later source correction requires A06 coordination."
       ],
       "acceptance": [
         "Explicit user action, approved source/build identity and accurate check/download/install feedback",
