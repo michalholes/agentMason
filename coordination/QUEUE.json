@@ -210,9 +210,10 @@
       "review_assignment": {
         "package": "AM-023",
         "pr": 34,
-        "candidate": "b26cd09e368f81315f6f8a7d26c6809936a05d90",
-        "status": "pending",
-        "source": "https://github.com/michalholes/agentMason/issues/18#issuecomment-7690609072"
+        "candidate": "79fe3e90f8834167eaa21b619327977533ac842a",
+        "status": "completed",
+        "disposition": "offline PASS; integrated",
+        "source": "https://github.com/michalholes/agentMason/issues/18#issuecomment-7691181558"
       }
     },
     {
@@ -952,7 +953,7 @@
       "issue": 33,
       "role": "A05",
       "role_name": "Profile discovery and configuration UX",
-      "status": "REVIEW",
+      "status": "INTEGRATED",
       "dependencies": [
         "AM-008"
       ],
@@ -960,7 +961,7 @@
       "branch": "am-023",
       "scope": "Owner-approved explicit read-only assisted setup: fix prefix prefill, discover and validate GitHub repository, branch, JSON queue path and schema/field mappings; present editable evidence-backed profile for confirmation. Handle ambiguity and errors; preserve permissions and existing continuation behavior.",
       "pr": 34,
-      "head": "b26cd09e368f81315f6f8a7d26c6809936a05d90",
+      "head": "79fe3e90f8834167eaa21b619327977533ac842a",
       "evidence": [
         {
           "type": "owner_approved_assignment",
@@ -978,6 +979,21 @@
           "type": "qa_assignment",
           "source": "https://github.com/michalholes/agentMason/issues/18#issuecomment-7690609072",
           "head": "b26cd09e368f81315f6f8a7d26c6809936a05d90"
+        },
+        {
+          "type": "independent_retest",
+          "head": "79fe3e90f8834167eaa21b619327977533ac842a",
+          "source": "https://github.com/michalholes/agentMason/issues/18#issuecomment-7691181558",
+          "native": "66/66 targeted, 10/10 independent extra PASS",
+          "browser": "9/9 profile Chromium PASS",
+          "acceptance": "offline PASS",
+          "live": "NOT RUN"
+        },
+        {
+          "type": "integration",
+          "head": "79fe3e90f8834167eaa21b619327977533ac842a",
+          "merge": "50a92535d0dc14bcff58c2fe24e62871617f5117",
+          "source": "https://github.com/michalholes/agentMason/pull/34"
         }
       ],
       "target": "0.4.0",
@@ -994,20 +1010,20 @@
         "SK/EN, themes, native and synthetic browser regressions"
       ],
       "output": "Feature branch, PR and exact-head test evidence.",
-      "remaining": "Independent A02 exact-head review and owner PC retest outstanding; no merge yet."
+      "remaining": "Combined regression and owner PC live discovery retest outstanding."
     },
     {
       "id": "AM-024",
       "issue": 35,
       "role": "A05",
       "role_name": "Cloud portability UX",
-      "status": "WAITING",
+      "status": "READY",
       "dependencies": [
         "AM-023",
         "AM-008"
       ],
-      "base": null,
-      "branch": null,
+      "base": "50a92535d0dc14bcff58c2fe24e62871617f5117",
+      "branch": "am-024",
       "scope": "Owner-approved persistent opt-in local backup password with forget control; investigate missing restore preview and improve adjacent feedback. Preserve encryption, explicit restore and permissions; do not export remembered password.",
       "pr": null,
       "head": null,
@@ -1016,6 +1032,11 @@
           "type": "owner_live_test",
           "source": "https://github.com/michalholes/agentMason/issues/35",
           "result": "OAuth connection, upload and listing owner-reported PASS; restore preview unconfirmed; apply NOT RUN"
+        },
+        {
+          "type": "coordinator_activation",
+          "base": "50a92535d0dc14bcff58c2fe24e62871617f5117",
+          "source": "https://github.com/michalholes/agentMason/issues/35#issuecomment-7691570969"
         }
       ],
       "target": "0.4.0",
@@ -1028,7 +1049,7 @@
         "SK/EN, native and synthetic browser tests, independent QA and owner live retest"
       ],
       "output": "Exact-head PR and test evidence",
-      "remaining": "Await AM-023 integration; assign exact base before activation."
+      "remaining": "Await A05 claim and implementation."
     }
   ],
   "requirements": [
