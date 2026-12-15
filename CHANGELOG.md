@@ -2,6 +2,9 @@
 
 The authoritative historical version notes through 0.3.14 remain in [README.md](README.md#version-history). This file records release history without asserting unverified acceptance.
 
+## 0.3.26 — Development build (not released)
+- Integrate AM-027 PR #56 and AM-032 PR #58 after independent focused QA. Resource-card recognition, zero default delay and one-time migration, compact identity details and renamed waiting state. Actual in-place migration and live document-card outcome unverified; combined regression pending.
+
 ## 0.3.25 — Development build (not released)
 - Integrate AM-031 PR #55 after independent focused offline QA; conversation-first dashboard, metrics below list and separate settings. Restore existing native updater source-layout compatibility by relocating AM-030 documentation without changing runtime behavior. Combined regression and owner PC update pending.
 
