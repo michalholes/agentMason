@@ -1752,15 +1752,15 @@
       "issue": 50,
       "role": "A01",
       "role_name": "Dashboard development",
-      "status": "READY",
+      "status": "ACTIVE",
       "dependencies": [
         "AM-028"
       ],
       "base": "5ed592255dd19dc5865532be569c43a95ae42063",
       "branch": "am-029-compact-status",
-      "scope": "Compact the dashboard conversation table by showing the primary status badge and a small information toggle in the Status/GitHub cell; move secondary details into a per-row expandable disclosure, collapsed by default. On activation show the existing state/reason, GitHub status and reopening note, last successful GitHub/tab check timestamps, archive origin/time and diagnostic alerts without losing any information. Keep a compact warning indicator visible when an actionable diagnostic exists, without displaying the full detail text. Use a keyboard-accessible button with localized accessible label and expanded state; preserve expansion by stable conversation identity during live dashboard refresh, filtering and sorting; avoid opening other rows unintentionally. Preserve both locales and themes, mobile/narrow layout, existing actions and all monitoring/archiving behavior.",
-      "pr": null,
-      "head": null,
+      "scope": "Compact the dashboard conversation table by showing the primary status badge and a small information toggle in the Status/GitHub cell; move secondary details into a per-row expandable disclosure, collapsed by default. On activation show the existing state/reason, GitHub status and reopening note, last successful GitHub/tab check timestamps, archive origin/time and diagnostic alerts without losing any information. Keep a compact warning indicator visible when an actionable diagnostic exists, without displaying the full detail text. Use a keyboard-accessible button with localized accessible label and expanded state; preserve expansion by stable conversation identity during live dashboard refresh, filtering and sorting; avoid opening other rows unintentionally. Preserve both locales and themes, mobile/narrow layout, existing actions and all monitoring/archiving behavior.\nOwner PC UX follow-up: successful Save in the conversation profile dialog currently refreshes the form and leaves the dialog open, forcing the user to scroll back to Close. Change the profile Save flow to close the dialog automatically only after successful validation and persistence; refresh the dashboard so saved settings are visible. Keep the dialog open with existing error feedback and entered values on validation/persistence failure or cancelled confirmation. Preserve the existing close/cancel controls, permissions and profile semantics. Add a focused synthetic browser regression for success closes, validation/save failure remains open and cancellation remains open; both locales.",
+      "pr": 51,
+      "head": "d05ed4df62c62edbc41896408e327b5a870a8fbc",
       "evidence": [
         {
           "type": "owner_requested_scope",
@@ -1770,6 +1770,22 @@
           "type": "coordinator_activation",
           "base": "5ed592255dd19dc5865532be569c43a95ae42063",
           "source": "https://github.com/michalholes/agentMason/issues/50#issuecomment-7730886408"
+        },
+        {
+          "type": "claim",
+          "source": "https://github.com/michalholes/agentMason/issues/50#issuecomment-7730934751",
+          "base": "5ed592255dd19dc5865532be569c43a95ae42063"
+        },
+        {
+          "type": "developer_handoff",
+          "head": "d05ed4df62c62edbc41896408e327b5a870a8fbc",
+          "source": "https://github.com/michalholes/agentMason/issues/50#issuecomment-7731042114",
+          "result": "11 dashboard scenario groups and 38/38 targeted Node PASS reported; full npm timed out"
+        },
+        {
+          "type": "owner_followup_assignment",
+          "source": "https://github.com/michalholes/agentMason/issues/50#issuecomment-7731051360",
+          "head": "d05ed4df62c62edbc41896408e327b5a870a8fbc"
         }
       ],
       "target": "0.4.0",
@@ -1784,10 +1800,11 @@
         "Click or keyboard activation toggles only the selected row; details are accurate and available even after live refresh; existing details remain accessible.",
         "Compact warning indicator remains visible for actionable alerts; no change to diagnostic semantics or notifications.",
         "Works for active, stopped, manually archived and availability-archived rows in SK/EN and light/dark/system themes; no conflict with action buttons or filters.",
-        "Targeted dashboard synthetic Chromium checks and relevant regression tests; independent exact-head review; no product behavior or permissions changes."
+        "Targeted dashboard synthetic Chromium checks and relevant regression tests; independent exact-head review; no product behavior or permissions changes.",
+        "Successful profile save closes the dialog automatically; validation/persistence errors and cancelled confirmation leave it open with appropriate existing feedback and values; dashboard refreshes after save. Test these cases."
       ],
       "output": "Feature branch, PR, exact head and independent QA.",
-      "remaining": "Await A01 claim and implementation; AM-028 integrated."
+      "remaining": "Initial compact status implementation handed off; owner-requested profile Save close follow-up assigned on same PR before independent QA."
     }
   ],
   "requirements": [
