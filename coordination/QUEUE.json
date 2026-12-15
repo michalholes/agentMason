@@ -210,10 +210,9 @@
       "review_assignment": {
         "package": "AM-027",
         "pr": 45,
-        "candidate": "cec19475831b4edb8949683c07707a0d7f4d60bd",
-        "status": "completed",
-        "disposition": "offline observation-only PASS; integration deferred for related diagnostic follow-up",
-        "source": "https://github.com/michalholes/agentMason/issues/18#issuecomment-7727848630"
+        "candidate": "757f16b8c8ec78db14e4fbc1a8f83b6d288362df",
+        "status": "pending",
+        "source": "https://github.com/michalholes/agentMason/issues/18#issuecomment-7728175175"
       }
     },
     {
@@ -1327,7 +1326,7 @@
       "issue": 44,
       "role": "A03",
       "role_name": "Monitoring lifecycle and pause diagnostics",
-      "status": "ACTIVE",
+      "status": "REVIEW",
       "target": "0.4.0",
       "dependencies": [
         "AM-003",
@@ -1351,7 +1350,7 @@
       ],
       "output": "Feature branch, PR, exact-head test evidence and independent QA",
       "pr": 45,
-      "head": "cec19475831b4edb8949683c07707a0d7f4d60bd",
+      "head": "757f16b8c8ec78db14e4fbc1a8f83b6d288362df",
       "evidence": [
         {
           "type": "owner_pc_failure",
@@ -1374,9 +1373,20 @@
           "type": "owner_followup_assignment",
           "head": "cec19475831b4edb8949683c07707a0d7f4d60bd",
           "source": "https://github.com/michalholes/agentMason/issues/44#issuecomment-7727878031"
+        },
+        {
+          "type": "developer_handoff",
+          "head": "757f16b8c8ec78db14e4fbc1a8f83b6d288362df",
+          "source": "https://github.com/michalholes/agentMason/issues/44#issuecomment-7728050211",
+          "result": "96/96 Node, 16/16 artifact DOM, 23/23 draft/probe DOM and 65/65 existing synthetic signal/send tests reported PASS; full regression incomplete"
+        },
+        {
+          "type": "qa_assignment",
+          "head": "757f16b8c8ec78db14e4fbc1a8f83b6d288362df",
+          "source": "https://github.com/michalholes/agentMason/issues/18#issuecomment-7728175175"
         }
       ],
-      "remaining": "Artifact-related observation diagnosis and regression, fresh exact-head independent QA, integration and owner PC retest. Full combined regression outstanding. No execution rearming or dispatch changes."
+      "remaining": "Fresh independent artifact-diagnostic QA and mergeability verification pending; full combined regression and owner PC retest outstanding. Actual execution parser failure remains outside observation-only scope."
     }
   ],
   "requirements": [
