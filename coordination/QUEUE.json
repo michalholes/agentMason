@@ -208,12 +208,11 @@
       "output": "Independent evidence in Issue #18; explicit live status.",
       "remaining": "Original pending-discovery browser checks passed on combined AM-003 candidate. Supervised real Chrome observation and final combined release acceptance remain outstanding; no repetition of completed tests.",
       "review_assignment": {
-        "package": "AM-027",
-        "pr": 45,
-        "candidate": "757f16b8c8ec78db14e4fbc1a8f83b6d288362df",
-        "status": "completed",
-        "disposition": "offline diagnostic-only PASS; integrated; full regression and PC acceptance outstanding",
-        "source": "https://github.com/michalholes/agentMason/issues/18#issuecomment-7728229801"
+        "package": "AM-018",
+        "candidate": "cbd53ff92b07b30076345fb2dbddb2b3054311a3",
+        "status": "assigned",
+        "disposition": "Combined offline regression for 0.3.19 main, excluding unintegrated PR #28; no live acceptance",
+        "source": "https://github.com/michalholes/agentMason/issues/18#issuecomment-7728598233"
       }
     },
     {
@@ -722,7 +721,7 @@
       "branch": "am-020",
       "scope": "Standalone optional Raspberry Pi service for Telegram status ingestion, local agent inventory, decision requests, authorized user-directed commands and read-only GitHub status reconciliation. Provide supported user-directed browser interactions (open a selected conversation or project view, supervised Playwright checks), with explicit browser/session availability reporting. Preserve existing extension behavior and continuation rules; no automated interpretation of messages as executable instructions, no arbitrary command execution or safeguard bypass. Document the integration interface without editing shared extension files.\nOwner clarification: the desired Pi behavior is the same neutral continuation as the existing PC protocol for an eligible waiting agent, without a separate owner reply. Validate whether a supported, platform-permitted integration exists before enabling this behavior. A Telegram status report alone is not executable authorization; existing continuation eligibility, user controls, GitHub authority and all restrictions remain unchanged. If supported execution cannot be established, report the limitation and retain the waiting status rather than simulate success or bypass controls.\nOwner requirement — unattended mode (2026-12-13): on receipt of an eligible agent's Telegram waiting notification, Raspberry Pi is expected to identify the corresponding existing ChatGPT conversation and cause the neutral continuation message `Pokračuj` to be submitted without a separate owner command, reply or manual intervention. Owner-commanded `/continue` is not acceptance of this requirement. This is the required product outcome, not a claim that a supported execution interface exists. D-012 compatibility and D-013 independent live acceptance remain prerequisites. Current status: BLOCKED for unattended execution; the documented supported interface has not been established. The receiver-only lifecycle repair remains an independently deliverable task and does not satisfy this requirement.",
       "pr": 28,
-      "head": "b65df1714bbb1340e1222b97761f4b6cf4a2777a",
+      "head": "2a5c995454bdbf2ec683d5874a27628abff6e963",
       "evidence": [
         {
           "type": "owner_approved_assignment",
@@ -872,6 +871,19 @@
           "type": "owner_requirement_clarification",
           "source": "https://github.com/michalholes/agentMason/issues/23#issuecomment-7669740392",
           "status": "Unattended product outcome required; implementation/acceptance BLOCKED"
+        },
+        {
+          "type": "operator_report",
+          "source": "https://github.com/michalholes/agentMason/issues/23#issuecomment-7681444314",
+          "reported_release": "9f4be46",
+          "tests": "server 72/72, extension 104/104 reported",
+          "live": "Operator reports first-attempt continuation; independent acceptance absent"
+        },
+        {
+          "type": "coordinator_head_observation",
+          "head": "2a5c995454bdbf2ec683d5874a27628abff6e963",
+          "source": "https://github.com/michalholes/agentMason/pull/28",
+          "status": "Open; latest head not independently verified"
         }
       ],
       "target": "0.4.0",
@@ -889,18 +901,18 @@
       "output": "One feature branch and PR, exact head, local test evidence, unverified live criteria and deployment prerequisites.",
       "priority": "High",
       "planning_note": "Owner approved immediate parallel start. No shared extension edits; no deployment or live acceptance claimed. Owner approved container-local VNC desktop for manual access; see issue comment 7652396572. Telegram producer path remains unresolved.",
-      "remaining": "Receiver-only shutdown repair and independent retest remain active. Mandatory unattended continuation outcome is BLOCKED; owner-commanded continuation does not qualify. Supported execution interface and independent live acceptance outstanding. D-013 release gate unchanged."
+      "remaining": "PR #28 open at newer head, not independently accepted. Operator reports deployed automatic continuation, but deployed exact candidate equivalence, platform compatibility and independent acceptance not established. Review scope and evidence before integration; D-013 unchanged."
     },
     {
       "id": "AM-021",
       "issue": 30,
       "role": "A09",
       "role_name": "Synthetic cycle notification test",
-      "status": "READY",
+      "status": "ACTIVE",
       "dependencies": [],
       "base": "d24d343cbf25776855b342f49c5a24e56951d41b",
       "branch": null,
-      "scope": "Evidence-only five-cycle fictional test of existing Telegram notification and waiting protocol. No product edits or browser actions. Follow AGENT_PROTOCOL.md; wait for actual next instruction, finish after fifth cycle or owner stop. No new product limits or automatic execution acceptance.",
+      "scope": "Evidence-only five-cycle fictional test of existing Telegram notification and waiting protocol. No product edits or browser actions. Follow AGENT_PROTOCOL.md; wait for actual next instruction, finish after fifth cycle or owner stop. No new product limits or automatic execution acceptance. Owner extended the target to 25 and then 30 cycles; existing evidence-only scope and claim remain unchanged.",
       "pr": null,
       "head": null,
       "evidence": [
@@ -908,6 +920,22 @@
           "type": "coordinator_activation",
           "base": "d24d343cbf25776855b342f49c5a24e56951d41b",
           "source": "https://github.com/michalholes/agentMason/issues/30"
+        },
+        {
+          "type": "claim",
+          "source": "https://github.com/michalholes/agentMason/issues/30#issuecomment-7670537431",
+          "base": "d24d343cbf25776855b342f49c5a24e56951d41b"
+        },
+        {
+          "type": "owner_extension",
+          "source": "https://github.com/michalholes/agentMason/issues/30#issuecomment-7687681314",
+          "target_cycles": 30
+        },
+        {
+          "type": "cycle_checkpoint",
+          "source": "https://github.com/michalholes/agentMason/issues/30#issuecomment-7687684438",
+          "cycles": "26/30",
+          "notifications": "23/26 connector-confirmed; 3 omitted"
         }
       ],
       "target": "test-only",
@@ -919,14 +947,14 @@
         "Use existing continuation protocol; no changes to product, service, other conversations or permissions."
       ],
       "output": "Final test summary in issue; no source PR.",
-      "remaining": "Await A09 claim and test cycles."
+      "remaining": "26/30 cycles reported complete; 23/26 connector-confirmed notifications including cycle 25 completion; three missed sends (4, 5, 17). Await cycles 27–30 under existing assignment. No independent unattended acceptance."
     },
     {
       "id": "AM-022",
       "issue": 32,
       "role": "A10",
       "role_name": "Synthetic cycle notification test",
-      "status": "READY",
+      "status": "ACTIVE",
       "dependencies": [],
       "base": "0117b772e89282da86c392492fcb46fbabd289f2",
       "branch": null,
@@ -938,6 +966,20 @@
           "type": "coordinator_activation",
           "base": "0117b772e89282da86c392492fcb46fbabd289f2",
           "source": "https://github.com/michalholes/agentMason/issues/32"
+        },
+        {
+          "type": "claim",
+          "source": "https://github.com/michalholes/agentMason/issues/32#issuecomment-7681617378",
+          "base": "0117b772e89282da86c392492fcb46fbabd289f2"
+        },
+        {
+          "type": "owner_destination_confirmation",
+          "source": "https://github.com/michalholes/agentMason/issues/32#issuecomment-7681628004"
+        },
+        {
+          "type": "cycle_checkpoint",
+          "source": "https://github.com/michalholes/agentMason/issues/32#issuecomment-7687984288",
+          "cycles": "2/6"
         }
       ],
       "target": "test-only",
@@ -949,7 +991,7 @@
         "Follow existing protocol without changing product or service."
       ],
       "output": "Six-cycle test summary in issue; no source PR.",
-      "remaining": "Await A10 claim and test cycles."
+      "remaining": "2/6 cycles reported; configured group explicitly authorized for this test. Await cycles 3–6. No independent unattended acceptance."
     },
     {
       "id": "AM-023",
