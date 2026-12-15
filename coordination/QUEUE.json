@@ -1664,9 +1664,14 @@
           "base": "36fc9e3c6d6a619d987aac54507f34ffb55fb754",
           "source": "https://github.com/michalholes/agentMason/issues/44#issuecomment-7732953629",
           "result": "SIGNAL_MISSING with grouped downloadable document cards; actual DOM not yet examined"
+        },
+        {
+          "type": "owner_dom_evidence_sanitized",
+          "source": "https://github.com/michalholes/agentMason/issues/44#issuecomment-7733104202",
+          "result": "Actual resource-row structure and sibling label metadata confirmed; existing artifact selectors absent; exact parser branch not verified"
         }
       ],
-      "remaining": "Owner PC regression on 0.3.25: visible standalone marker followed by grouped document cards but SIGNAL_MISSING. Prior PR #47 integrated; actual DOM evidence requested, then functional parser correction and independent QA."
+      "remaining": "Sanitized actual document resource-row HTML supplied and recorded. Existing selectors do not recognize observed card; labels are outside preview button. Exact parser branch/ancestor relationship not established. Implement functional correction using verified layout and independent QA."
     },
     {
       "id": "AM-028",
