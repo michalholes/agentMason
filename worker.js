@@ -17,7 +17,7 @@ import {chatKey,config,newAgent,transition,advance,reserveSignal,settleSignal,up
 import {githubClient,checkGithub,readProfileDocument} from './github.js';
 import {discoveryRequest} from './github-profile-discovery.js';
 import {normalizeGithubHealth} from './github-health.js';
-import {diagnosticSettings,tabHealth,observeDiagnostic,diagnosticAlerts,draftObservationDue,observeDraftDiagnostic,isDraftPaused,draftObservationLabel,observeResponseDiagnostic,responseDiagnosticLabels} from './diagnostics.js';
+import {diagnosticSettings,tabHealth,observeDiagnostic,observeAlertDiagnostic,diagnosticAlerts,draftObservationDue,observeDraftDiagnostic,isDraftPaused,draftObservationLabel,observeResponseDiagnostic,responseDiagnosticLabels} from './diagnostics.js';
 import {profile,discover,packageKey,packageFromTitle,projectId,isGeneralProfile} from './profiles.js';
 import {probePage} from './probe.js';
 import {registerNewAgents,visiblePendingDiscovery} from './registration.js';
@@ -130,7 +130,7 @@ async function tick(s,force=false){
  for(const n of notifications)notify(n.agent,n.sound);
  if(!reserved.length)return;
  const results=await Promise.all(reserved.map(async ({i,b})=>({i,b,result:await dispatch(b)})));
- for(const {i,b,result} of results){const after=settleSignal(b,result);s.agents[i]=after;log(s,after,result.kind==='sent'?'SIGNAL_SENT':`${after.state}: ${after.reason}`);if(after.mode!=='running')notify(after,shouldSound(b,after,s.soundSettings));}
+ for(const {i,b,result} of results){const after=settleSignal(b,result);const alertObservation=observeAlertDiagnostic(result);if(alertObservation)after.diagnostics={...after.diagnostics,alertObservation};s.agents[i]=after;log(s,after,result.kind==='sent'?'SIGNAL_SENT':`${after.state}: ${after.reason}`);if(after.mode!=='running')notify(after,shouldSound(b,after,s.soundSettings));}
  await save(s);
 }
 async function saveImportedConfiguration(s,next){
