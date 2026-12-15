@@ -2,6 +2,9 @@
 
 The authoritative historical version notes through 0.3.14 remain in [README.md](README.md#version-history). This file records release history without asserting unverified acceptance.
 
+## 0.3.23 — Development build (not released)
+- Integrate AM-029 PR #51 after independent focused offline QA; compact status disclosure and successful profile-save auto-close. Combined regression and owner PC acceptance pending; catalog approval separate.
+
 ## 0.3.22 — Development build (not released)
 - Integrate AM-028 PR #49 after independent focused offline QA; automatic availability archive and restore with identity and lifecycle preservation. Owner PC and combined regression on this candidate remain pending. Test catalog approval separate.
 
