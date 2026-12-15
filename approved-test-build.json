@@ -1,8 +1,8 @@
 {
   "schema": 1,
   "approved": {
-    "version": "0.3.22",
-    "commit": "5ed592255dd19dc5865532be569c43a95ae42063",
-    "approval": "https://github.com/michalholes/agentMason/issues/19#issuecomment-7730941171"
+    "version": "0.3.23",
+    "commit": "84d58f61f1e4b9e81a41a5c22c2c85ce40fdbe7f",
+    "approval": "https://github.com/michalholes/agentMason/issues/19#issuecomment-7731650854"
   }
 }
