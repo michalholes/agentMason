@@ -1,4 +1,4 @@
-import test from 'node:test';import assert from 'node:assert/strict';import {config,chatKey,newAgent,transition,advance,evaluateGithub,recoverDraftPause} from '../core.js';import {endpoints,githubClient,checkGithub} from '../github.js';
+import test from 'node:test';import assert from 'node:assert/strict';import {config,chatKey,newAgent,transition,advance,evaluateGithub,recoverDraftPause,migrateDefaultDelay} from '../core.js';import {endpoints,githubClient,checkGithub} from '../github.js';
 const url='https://chatgpt.com/c/abc-123';const mk=(cfg={})=>transition(newAgent(url,1,cfg,1),'start',2);const idle={kind:'idle'},busy={kind:'busy'};const g=config({packageId:'EX-1',github:{enabled:true,repo:'owner/repo',path:'x.json',issue:'1',autoResume:true}}).github;
 test('canonical identity including projects',()=>{assert.equal(chatKey('https://chatgpt.com/g/g-p-xyz/c/abc-123?x=1'),url);assert.equal(chatKey('https://evil.example/c/abc-123'),null);assert.equal(chatKey('https://chatgpt.com/'),null)});
 test('15 independent conversations',()=>{let as=Array.from({length:15},(_,i)=>transition(newAgent(`https://chatgpt.com/c/id-${i}`,i,{delay:0},1),'start',2));as=as.map((a,i)=>advance(a,i===3?busy:idle,null,10));assert.equal(as.filter(a=>a.state==='READY').length,14);assert.equal(as[3].state,'GENERATING');assert.equal(new Set(as.map(a=>a.id)).size,15)});
@@ -40,4 +40,30 @@ test('draft recovery preserves persisted identity, counters, deduplication and p
  for(const probe of [{kind:'busy',draftAbsent:true},{kind:'idle'},{kind:'unknown'},{kind:'missing'}])assert.equal(recoverDraftPause(a,probe,20),a);
  assert.equal(recoverDraftPause(a,{kind:'blocked',reason:'UI_ALERT'},20).reason,'UI_ALERT');
  assert.equal(recoverDraftPause({...a,config:{...a.config,maxCycles:2}},idle,20).reason,'MAX_CYCLES');
+});
+
+test('new configurations default to zero extra delay without changing readiness rules',()=>{
+ for(const value of [undefined,null,'',0])assert.equal(config({delay:value}).delay,0);
+ assert.equal(config({delay:10}).delay,10);assert.equal(config({delay:25}).delay,25);
+ const a=mk({autoContinue:true});
+ assert.equal(a.config.interval,30);
+ assert.equal(advance(a,{kind:'idle',signalId:'fresh'},null,10).state,'READY');
+ assert.equal(advance(a,{kind:'idle'},null,10).reason,'SIGNAL_MISSING');
+ assert.equal(advance(a,busy,null,10).state,'GENERATING');
+ assert.equal(advance(a,{kind:'blocked',reason:'DRAFT_PRESENT'},null,10).reason,'DRAFT_PRESENT');
+ assert.equal(advance(a,{kind:'idle',signalId:'fresh'},{kind:'wait',reason:'GH_WAIT'},10).reason,'GH_WAIT');
+ assert.equal(advance({...a,consumedSignals:['fresh']},{kind:'idle',signalId:'fresh'},null,10).reason,'SIGNAL_CONSUMED');
+});
+test('delay migration changes only the previous stored default and records completion',()=>{
+ const old={agents:[{...mk({delay:10}),archivedAt:123,cycles:7,history:['fixture']},mk({delay:0}),mk({delay:17})],profiles:[{id:'p',defaults:{delay:10,interval:60}},{id:'q',defaults:{delay:0}},{id:'r',defaults:{delay:12}}],history:[{event:'fixture'}],token:'fictional'};
+ const expected=structuredClone(old);
+ expected.agents[0].config.delay=0;expected.profiles[0].defaults.delay=0;expected.defaultDelayMigrated=true;
+ const migrated=migrateDefaultDelay(old);
+ assert.deepEqual(migrated,expected);assert.equal(old.agents[0].config.delay,10);
+ assert.equal(migrated.agents[1],old.agents[1]);assert.equal(migrated.profiles[2],old.profiles[2]);
+ const persisted=JSON.parse(JSON.stringify(migrated));
+ persisted.agents[0].config.delay=10;persisted.profiles[0].defaults.delay=10;
+ assert.equal(migrateDefaultDelay(persisted),persisted);
+ const empty=migrateDefaultDelay({agents:[],profiles:[]});
+ assert.equal(empty.defaultDelayMigrated,true);assert.equal(migrateDefaultDelay(empty),empty);
 });

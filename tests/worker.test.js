@@ -675,3 +675,48 @@ test('explicit individual or bulk Pause cancels archived temporary draft recover
   }
  }finally{store=oldStore;tabs.splice(0,tabs.length,...oldTabs);for(let id=8510;id<=8512;id++){probes.delete(id);probes.delete(id+100);issueOverrides.delete(id);}}
 });
+
+test('one-time persisted delay migration preserves archived records, profiles, and later edits after worker restart',async()=>{
+ const oldStore=store,oldTabs=copy(tabs);
+ const beforeSends=submitted.length;
+ const project=profile({...PROFILE_TEMPLATE,id:'delay-project',defaults:{...PROFILE_TEMPLATE.defaults,delay:10}});
+ const general=profile({kind:'general',id:'delay-general',name:'General fixture',defaults:{delay:10}});
+ const custom=profile({...general,id:'delay-custom',defaults:{...general.defaults,delay:23}});
+ const zero=profile({...general,id:'delay-zero',defaults:{...general.defaults,delay:0}});
+ const entries=[10,10,10,0,23].map((delay,i)=>({...newAgent('https://chatgpt.com/c/delay-fixture-'+i,9500+i,{delay,autoContinue:true},100),cycles:i+2,lastSent:123,consumedSignals:['past-'+i],diagnostics:{observedCount:4}}));
+ Object.assign(entries[0],{mode:'running',state:'COOLDOWN',readySince:500,readySignal:'next'});
+ Object.assign(entries[1],{archivedAt:600,archiveOrigin:'manual',reason:'ARCHIVED'});
+ Object.assign(entries[2],{archivedAt:700,archiveOrigin:'availability',mode:'paused',state:'PAUSED',reason:'DRAFT_PRESENT'});
+ const history=[{at:50,agent:'Fixture',packageId:'EX-001',event:'ADDED'}];
+ const old={agents:entries,profiles:[project,general,custom,zero],history,token:'fixture-token',language:'en',theme:'dark',automationEnabled:false,registrationExcluded:['fixture'],inventoryPortableSnapshot:[],inventoryLiveBaseline:[],cloudSyncBases:[{accountId:'fictional',envelope:{fixture:true}}]};
+ const expected=copy(old);for(const a of expected.agents)if(a.config.delay===10)a.config.delay=0;for(const p of expected.profiles)if(p.defaults.delay===10)p.defaults.delay=0;
+ store={watchdog:copy(old)};tabs.splice(0,tabs.length,...entries.map(a=>({id:a.tabId,url:a.url,title:'Fixture',status:'complete'})));
+ try{
+  await rpc('list');
+  assert.equal(store.watchdog.defaultDelayMigrated,true);
+  for(const key of Object.keys(expected))assert.deepEqual(store.watchdog[key],expected[key],key);
+  assert.equal(submitted.length,beforeSends);
+  // Both edits are legitimate after the migration, even if they select the old default.
+  const a=store.watchdog.agents[0],p=store.watchdog.profiles[0];
+  await rpc('edit',{id:a.id,config:{...a.config,delay:10}});
+  await rpc('profileSave',{profile:{...p,defaults:{...p.defaults,delay:10}}});
+  // A restored portable configuration must retain an explicitly stored delay.
+  const configuration=await rpc('configurationExport');
+  assert.equal(Object.hasOwn(configuration,'defaultDelayMigrated'),false);
+  configuration.profiles.find(p=>p.id==='delay-general').defaults.delay=10;
+  const preview=await rpc('configurationPreview',{configuration});
+  await rpc('configurationImport',{configuration,revision:preview.revision});
+  // Reload the service worker module in a fresh module instance using the same persisted mock storage.
+  store=copy(store);
+  await import('../worker.js?delay-migration-restart');
+  await rpc('list');
+  assert.equal(store.watchdog.defaultDelayMigrated,true);
+  assert.equal(store.watchdog.agents[0].config.delay,10);
+  assert.equal(store.watchdog.profiles.find(p=>p.id==='delay-project').defaults.delay,10);
+  assert.equal(store.watchdog.profiles.find(p=>p.id==='delay-general').defaults.delay,10);
+  assert.equal(store.watchdog.agents[1].config.delay,0);
+  assert.equal(store.watchdog.agents[2].config.delay,0);
+  assert.equal(store.watchdog.profiles.find(p=>p.id==='delay-custom').defaults.delay,23);
+  assert.equal(submitted.length,beforeSends);
+ }finally{store=oldStore;tabs.splice(0,tabs.length,...oldTabs);}
+});
