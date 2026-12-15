@@ -584,7 +584,8 @@
         "AM-023",
         "AM-024",
         "AM-025",
-        "AM-026"
+        "AM-026",
+        "AM-027"
       ],
       "base": null,
       "branch": null,
@@ -1328,6 +1329,44 @@
         }
       ],
       "remaining": "Independent focused QA PASS; full exact-head regression timed out. Combined regression and owner PC acceptance outstanding."
+    },
+    {
+      "id": "AM-027",
+      "issue": 44,
+      "role": "A03",
+      "role_name": "Monitoring lifecycle and pause diagnostics",
+      "status": "READY",
+      "target": "0.4.0",
+      "dependencies": [
+        "AM-003",
+        "AM-026"
+      ],
+      "base": "86fb9fa7afd1410542cd68672261818073f04ce4",
+      "branch": "am-027-monitoring-observation",
+      "scope": "Keep read-only observation of explicitly monitored conversations during a temporary draft-related pause and automatically refresh diagnostic status when the draft is no longer present. Separate observational state from execution state. Show the resolved draft condition and actionable user-review/resume status without changing dispatch eligibility. Clarify UI_ALERT as a distinct unresolved alert rather than a timeout. No automatic prompt submission, automatic execution rearming, dismissal of alerts, change to existing pause/stop safeguards, additional permission or stored conversation contents.",
+      "ownership": [
+        "Read-only diagnostic observation lifecycle",
+        "Dashboard diagnostic state presentation",
+        "Dedicated tests and documentation"
+      ],
+      "acceptance": [
+        "An already monitored conversation observed with DRAFT_PRESENT remains visible as a temporary draft condition; read-only status observations continue and counters/history are preserved.",
+        "After a subsequent valid observation shows that the draft is gone, diagnostic status updates automatically without a Resume click merely to obtain monitoring information. Unavailable/unknown observations do not falsely establish resolution.",
+        "Execution remains paused under the existing controls; only explicit existing user action can rearm it. Preserve all continuation, manual Pause/Stop, uncertain-send, GitHub, cycle-limit and global controls; no calls to dispatch from observational monitoring.",
+        "UI_ALERT is shown distinctly with actionable explanation; never dismiss or reinterpret an actual warning as cleared without evidence.",
+        "Both locales and themes, existing profiles and persisted local data remain compatible; use fictional fixtures, no live account actions, no hosted CI. Record targeted tests and independent exact-head QA."
+      ],
+      "output": "Feature branch, PR, exact-head test evidence and independent QA",
+      "pr": null,
+      "head": null,
+      "evidence": [
+        {
+          "type": "owner_pc_failure",
+          "source": "https://github.com/michalholes/agentMason/issues/44",
+          "result": "Draft-related pause persists after subsequent owner interaction; UI_ALERT separately reported; historical alert cause unconfirmed."
+        }
+      ],
+      "remaining": "Read-only observation and status recovery implementation, independent QA and owner PC retest. Automatic execution recovery is outside this package."
     }
   ],
   "requirements": [
