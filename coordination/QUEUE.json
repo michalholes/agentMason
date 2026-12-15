@@ -1342,6 +1342,13 @@
           "merge": "0e4b3b8479d17a1978291d10761d76568bc565da",
           "source": "https://github.com/michalholes/agentMason/pull/46",
           "development_candidate": "231edf11235e0b65f7225621d846b0699ef58f01"
+        },
+        {
+          "type": "owner_test_catalog_approval",
+          "version": "0.3.21",
+          "head": "231edf11235e0b65f7225621d846b0699ef58f01",
+          "source": "https://github.com/michalholes/agentMason/issues/19#issuecomment-7729716606",
+          "catalog": "https://github.com/michalholes/agentMason/blob/main/approved-test-build.json"
         }
       ],
       "target": "0.4.0",
@@ -1357,7 +1364,7 @@
         "User-level installation and update without administrator rights; verify actual Windows evidence or report NOT RUN/BLOCKED; preserve policy and manual fallback."
       ],
       "output": "Exact-head PR, test evidence and any installation prerequisites.",
-      "remaining": "Independent installer QA PASS and PR #46 merged; owner PC setup/native status reported PASS. Actual catalog-based update/reload/rollback, exact installed SHA and local data/OAuth preservation NOT RUN. Combined 0.3.21 regression assigned; no catalog approval."
+      "remaining": "Independent installer QA PASS and PR #46 merged; owner PC setup/native status reported PASS. Owner-approved test build 0.3.21 published. Actual catalog-based update/reload/rollback, exact installed SHA and local data/OAuth preservation NOT RUN. Combined regression proceeds independently."
     },
     {
       "id": "AM-026",
