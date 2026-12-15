@@ -2,6 +2,9 @@
 
 The authoritative historical version notes through 0.3.14 remain in [README.md](README.md#version-history). This file records release history without asserting unverified acceptance.
 
+## 0.3.20 — Development build (not released)
+- Integrate AM-027 PR #47 after independent focused offline QA; temporary draft recovery and attachment observation correction. Owner PC and combined regression pending. No approved test catalog entry or release.
+
 ## 0.3.19 — Development build (not released)
 - Integrate independently reviewed draft-pause observation recovery and artifact diagnostics (PR #45). Execution controls unchanged. Combined full regression and owner PC acceptance outstanding. No release or catalog approval.
 
