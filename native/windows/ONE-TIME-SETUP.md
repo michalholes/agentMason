@@ -70,3 +70,28 @@ After an authorized candidate is published in the catalog, the owner clicks **Ch
 ## Evidence boundary
 
 The Linux runner can validate PowerShell syntax, portable setup staging/recovery, C# compilation, synthetic and real Linux Chromium fixture communication and read-only public catalog checks. It cannot write the owner's HKCU, run Windows PowerShell on the PC, invoke the actual Windows helper or establish Windows update/rollback acceptance. Record owner PC setup and actual installation evidence separately from developer tests.
+
+## Conventional executable setup (owner-approved alternative to PowerShell)
+
+If Windows PowerShell refuses to load scripts under its effective Restricted policy, use the conventional, separately reviewed AgentMasonSetup.exe instead. It is an ordinary managed Windows console executable, with an embedded exact AgentMasonUpdater.exe host and PE asInvoker manifests for both executables. It does not invoke PowerShell, download or compile code on the owner PC, request elevation, change execution policy or bypass Windows executable controls. It requires the installed compatible .NET Framework runtime (4.5 or later) and normal permission to run the executable and write the user's helper/registry directories.
+
+### Build and distribution (maintainer/A06)
+
+Build the approved exact source in a trusted environment with Python 3 and the Mono C# compiler:
+
+    python3 native/windows/build-executable-setup.py --output /tmp/agentmason-setup-build
+
+The builder compiles the helper from that checkout, embeds it as a managed resource in the setup executable and validates both actual PE RT_MANIFEST resources for asInvoker and uiAccess=false. It prints SHA-256 of both the embedded helper and final setup. Record the exact source SHA, compiler/tool versions and final hashes with review evidence. A binary hash is not a signature or Windows acceptance. The installer is not an Authenticode-signed release, and build outputs may differ across compilations. Do not publish a binary, catalog entry or stable release without the corresponding approval. The setup executable itself is not a candidate extension build.
+
+### Owner setup (after the executable artifact has been reviewed and authorized)
+
+1. Verify the exact supplied setup artifact SHA-256 against the coordinator's recorded hash, using the existing Windows file hash utility or Get-FileHash (an interactive built-in command, not a script). If it does not match, stop.
+2. Open the approved AgentMasonSetup.exe normally, not as administrator. If Windows prohibits launching it, report the actual blocker; do not override the restriction.
+3. Enter I, then the existing extension directory and observed extension ID from chrome://extensions. Confirm the displayed binding by typing INSTALL. It stages the embedded helper in LocalAppData, preserves the existing extension and browser data, and registers only the expected current-user HKCU Native Messaging host. The installer does not need a compiler on Windows.
+4. Refresh the dashboard tab and click Check local updater. The expected terminal setup message and dashboard result are described above. An identical previously prepared helper can be reused after a failed registration; incompatible or incomplete prior files are not overwritten. If this fails, provide the actual error and retain the files/recovery records.
+
+The same setup executable offers U followed by explicit UNREGISTER confirmation to remove its matching user-level host registration, without deleting the extension, helper files, local storage, backups or recovery records. Re-register an identical retained helper through I. The existing PowerShell uninstall remains documented only for environments where policy permits it.
+
+### Evidence boundary
+
+Portable C# setup fixture tests cover extension/ID validation, exact host origin, fresh staging, identical retry, incompatible or incomplete prior helper rejection and preserved journal on reinstall. The actual Windows .NET runtime, normal executable launch, HKCU registration/unregistration, Chrome invocation, update and rollback have not yet been verified on Windows. The reviewed binary still requires separate owner PC acceptance. No changes to the current PowerShell policy are needed or authorized.
