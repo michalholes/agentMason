@@ -76,7 +76,18 @@ test('dashboard groups tracked rows without changing agents, history or actions'
     headers()[0].onclick();
     assert.equal(rows()[1].hidden,false);
     assert.equal(headers()[0].attrs['aria-expanded'],'true');
-    const row=rows().find(r=>r.children[0]?.children[1]?.textContent?.includes('EX-three'));
+    const row=rows().find(r=>r.children[0]?.children[0]?.textContent==='EX-three');
+    assert.equal(row.children[0].children.length,1);
+    const status=row.children[1], info=status.children[0].children.find(n=>n.className==='status-toggle');
+    const details=status.children[1], identity=details.children[0];
+    assert.equal(details.hidden,true);
+    info.onclick();
+    assert.equal(details.hidden,false);
+    assert.deepEqual(identity.children.slice(1).map(n=>n.textContent),[
+      'Identifikátor balíka: EX-three','Rola / vlastné označenie: A01','Profil: Renamed','Režim pokračovania: Manuálny režim'
+    ]);
+    const unmatched=rows().find(r=>r.children[0]?.children[0]?.textContent==='EX-four');
+    assert.equal(unmatched.children[1].children[1].children[0].children[3].textContent,'Profil: Nepriradený alebo nejednoznačný');
     const start=row.children[6].children[0].children[0];
     await start.onclick();
     assert.ok(messages.some(m=>m.type==='action'&&m.id==='three'&&m.action==='start'));
