@@ -152,7 +152,7 @@
       "issue": 18,
       "role": "A02",
       "role_name": "Independent QA",
-      "status": "PARTIAL",
+      "status": "ACTIVE",
       "dependencies": [],
       "base": "7c126834cae1da9e9a5b4d7e0fd1cb25ee38676b",
       "branch": null,
@@ -231,14 +231,14 @@
         "No product edits in the QA role."
       ],
       "output": "Independent evidence in Issue #18; explicit live status.",
-      "remaining": "Resource-card focused QA complete PASS; no current actionable review assignment until new head. Prior acceptance limitations retained.",
+      "remaining": "Active AM-027 migration delta QA; AM-032 final label delta awaits handoff.",
       "review_assignment": {
         "package": "AM-027",
         "pr": 56,
-        "candidate": "f45341869b5b1e19bbee461b59e1a873c85bf8a4",
-        "status": "completed",
-        "source": "https://github.com/michalholes/agentMason/issues/18#issuecomment-7733399514",
-        "disposition": "Resource-card focused PASS; await updated migration head"
+        "candidate": "538086a9a109f58e19e2f636031ec29d7ad6eb4e",
+        "status": "assigned",
+        "source": "https://github.com/michalholes/agentMason/issues/18#issuecomment-7733770964",
+        "disposition": "Migration delta review; AM-032 previous head PASS, final label delta follows"
       }
     },
     {
@@ -1526,7 +1526,7 @@
       "issue": 44,
       "role": "A03",
       "role_name": "Monitoring lifecycle and pause diagnostics",
-      "status": "ACTIVE",
+      "status": "REVIEW",
       "target": "0.4.0",
       "dependencies": [
         "AM-003",
@@ -1552,7 +1552,7 @@
       ],
       "output": "Feature branch, PR, exact-head test evidence and independent QA",
       "pr": 56,
-      "head": "f45341869b5b1e19bbee461b59e1a873c85bf8a4",
+      "head": "538086a9a109f58e19e2f636031ec29d7ad6eb4e",
       "evidence": [
         {
           "type": "owner_pc_failure",
@@ -1690,9 +1690,15 @@
           "head": "f45341869b5b1e19bbee461b59e1a873c85bf8a4",
           "source": "https://github.com/michalholes/agentMason/issues/18#issuecomment-7733399514",
           "result": "117/117 Node, 62/62 artifact, 23/23 probe, 65/65 signal, 14/14 alert, isolated smoke PASS; resource-card correction only; live NOT RUN"
+        },
+        {
+          "type": "developer_handoff",
+          "head": "538086a9a109f58e19e2f636031ec29d7ad6eb4e",
+          "source": "https://github.com/michalholes/agentMason/issues/44#issuecomment-7733661878",
+          "result": "177/177 targeted Node PASS reported; broader encrypted/cloud run incomplete; probe unchanged"
         }
       ],
-      "remaining": "Independent focused PASS for resource-card head f45341869b5b1e19bbee461b59e1a873c85bf8a4 only. Assigned zero-delay default and migration follow-up not yet implemented at current PR head. Await updated developer handoff and independent delta review; owner PC acceptance outstanding."
+      "remaining": "Zero-delay migration handoff complete; independent delta review in progress/assigned, previous resource-card focused PASS retained. Owner PC acceptance outstanding."
     },
     {
       "id": "AM-028",
@@ -2030,14 +2036,14 @@
       "issue": 57,
       "role": "A01",
       "role_name": "Dashboard development",
-      "status": "READY",
+      "status": "ACTIVE",
       "dependencies": [
         "AM-029",
         "AM-031"
       ],
       "base": "5d4604efad0713f95c54acaa804885ac476894e6",
       "branch": "am-032-compact-conversation-identity",
-      "scope": "Further compact the conversation table: keep only the conversation title in the first column by default. Move the secondary package ID, role, profile name/custom label and continuation-mode label currently displayed below the title into the existing per-row information disclosure introduced by AM-029. Use the same existing information (i) button, not a second toggle. Retain the primary status, warning indicator, project group headings and operational columns/actions. When expanded, make both identity details and status diagnostics accessible with clear localized labels. Preserve title, search/filter/sort behavior, stable row identity, refresh/focus/expansion retention and all underlying configuration. No monitoring, eligibility, permissions or persistence changes.",
+      "scope": "Further compact the conversation table: keep only the conversation title in the first column by default. Move the secondary package ID, role, profile name/custom label and continuation-mode label currently displayed below the title into the existing per-row information disclosure introduced by AM-029. Use the same existing information (i) button, not a second toggle. Retain the primary status, warning indicator, project group headings and operational columns/actions. When expanded, make both identity details and status diagnostics accessible with clear localized labels. Preserve title, search/filter/sort behavior, stable row identity, refresh/focus/expansion retention and all underlying configuration. No monitoring, eligibility, permissions or persistence changes.\nOwner requests human-readable AWAITING_GENERATION label: SK Čaká na novú odpoveď; EN Waiting for a new response. Preserve internal state and behavior.",
       "ownership": [
         "dashboard.js",
         "dashboard.css",
@@ -2047,20 +2053,43 @@
         "Collapsed rows display only conversation title in the first column; no redundant identity/mode lines and no additional info button.",
         "Existing information toggle reveals package, role, profile/custom label and continuation mode alongside existing status details; unassigned/general profiles and missing fields handled accurately.",
         "Existing warning, archive, group headings, row actions, search/filter/sort, keyboard access and focus/expansion persistence remain functional.",
-        "SK/EN, all themes and narrow viewports checked; targeted synthetic dashboard regression and independent exact-head QA. No changes to core, worker, probe or profile migration files."
+        "SK/EN, all themes and narrow viewports checked; targeted synthetic dashboard regression and independent exact-head QA. No changes to core, worker, probe or profile migration files.",
+        "Rename the displayed AWAITING_GENERATION label in both locales, retaining internal state and behavior; focused localization test."
       ],
-      "pr": null,
-      "head": null,
+      "pr": 58,
+      "head": "3930524bc68b12623a672d7e1e39f5e58e7e52b1",
       "evidence": [
         {
           "type": "owner_requested_assignment",
           "base": "5d4604efad0713f95c54acaa804885ac476894e6",
           "source": "https://github.com/michalholes/agentMason/issues/57"
+        },
+        {
+          "type": "claim",
+          "base": "5d4604efad0713f95c54acaa804885ac476894e6",
+          "source": "https://github.com/michalholes/agentMason/issues/57#issuecomment-7733437631"
+        },
+        {
+          "type": "developer_handoff",
+          "head": "3930524bc68b12623a672d7e1e39f5e58e7e52b1",
+          "source": "https://github.com/michalholes/agentMason/issues/57#issuecomment-7733604883",
+          "result": "20/20 Node and 17 browser groups PASS reported; full suite incomplete"
+        },
+        {
+          "type": "independent_qa",
+          "head": "3930524bc68b12623a672d7e1e39f5e58e7e52b1",
+          "source": "https://github.com/michalholes/agentMason/issues/18#issuecomment-7733663730",
+          "result": "119/119 Node, 54/54 synthetic Chromium groups and isolated smoke PASS"
+        },
+        {
+          "type": "owner_followup_assignment",
+          "head": "3930524bc68b12623a672d7e1e39f5e58e7e52b1",
+          "source": "https://github.com/michalholes/agentMason/issues/57#issuecomment-7733763528"
         }
       ],
       "target": "0.4.0",
       "output": "Feature branch, PR, exact head and independent QA.",
-      "remaining": "Await A01 claim and implementation."
+      "remaining": "Initial compact identity implementation independently passed; label-only follow-up assigned before integration. Await final head and independent delta review."
     }
   ],
   "requirements": [
