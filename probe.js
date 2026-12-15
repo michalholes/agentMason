@@ -73,7 +73,55 @@ export function probePage(request=null){
  // Only explicit, control-bearing artifact widgets are UI chrome. A generic
  // link, a filename, an unknown wrapper, or actual prose is not excluded.
  const artifactWidget='[data-testid="artifact-card"],[data-testid="file-download-card"]';
+ // Observed document resource rows: overlay preview button, sibling filename/
+ // type metadata and a separate download control. Validate the whole group,
+ // not just a CSS class; extra authored text invalidates the exemption.
+ const resourceRow='span[class~="group/resource-row"]';
+ const resourceOuter='div.mt-3.w-full.max-w-120';
+ const resourceGroup=e=>{
+   if(!e?.matches(resourceOuter)||!visible(e)||
+     e.querySelector('[data-response-body],[data-message-content],.markdown,[data-conversation-role],[data-message-author-role]'))return false;
+   const children=(n,count)=>n&&n.children.length===count&&
+     [...n.childNodes].every(c=>c.nodeType!==Node.TEXT_NODE||!c.nodeValue.trim());
+   const leaf=n=>!!n&&!n.children.length;
+   if(!children(e,1))return false;
+   const panel=e.firstElementChild;
+   if(!panel.matches('div.flex.flex-col.overflow-hidden.border.rounded-2xl.bg-surface-elevated')||
+     !panel.classList.contains('max-w-[min(100%,var(--resource-card-max-width,100%))]')||!children(panel,1))return false;
+   const rows=panel.firstElementChild;
+   if(!rows.matches('div.flex.flex-col.divide-y.divide-border-subtle')||!rows.children.length||!children(rows,rows.children.length))return false;
+   return [...rows.children].every(row=>{
+     if(!row.matches(resourceRow)||!children(row,2))return false;
+     const [preview,meta]=row.children;
+     if(!preview.matches('button[type="button"][aria-busy="false"].absolute.inset-0')||!leaf(preview)||preview.textContent.trim()||
+       !meta.matches('span.pointer-events-none.items-center.text-start')||!children(meta,3))return false;
+     const [icon,details,downloadBox]=meta.children;
+     if(!icon.matches('svg.text-file-document[aria-hidden="true"]')||icon.textContent.trim()||
+       !details.matches('span.flex.flex-col.min-w-0')||!children(details,2))return false;
+     const [filename,labels]=details.children;
+     if(!filename.matches('span.truncate.text-size-chat.font-medium[data-state]')||!leaf(filename)||
+       !labels.matches('span.truncate.text-size-chat-sm.text-secondary')||!children(labels,2))return false;
+     const [type,hover]=labels.children;
+     if(!leaf(type)||!leaf(hover)||!hover.matches('span[data-markdown-copy="exclude"]')||
+       !['Dokument','Document'].includes(type.textContent.trim())||
+       !['Otvoriť súbor','Open file'].includes(hover.textContent.trim()))return false;
+     const name=filename.textContent.trim(),label=preview.getAttribute('aria-label')||'';
+     if(!name||/[\r\n]/.test(name)||!['Otvoriť ukážku súboru ','Open file preview ','Open preview of file '].some(prefix=>label===prefix+name))return false;
+     if(!downloadBox.matches('span.absolute.end-3')||!children(downloadBox,1))return false;
+     const holder=downloadBox.firstElementChild;
+     if(!holder.matches('span.pointer-events-none')||!children(holder,1))return false;
+     const download=holder.firstElementChild;
+     return download.matches('button[type="button"][data-state]')&&
+       ['Stiahnuť súbor','Download file'].includes(download.getAttribute('aria-label'))&&
+       children(download,1)&&download.firstElementChild.matches('svg[aria-hidden="true"]')&&!download.textContent.trim();
+   });
+ };
+ const resourceGroupFor=n=>{
+   const row=n?.closest(resourceRow),group=row?.closest(resourceOuter);
+   return resourceGroup(group)?group:null;
+ };
  const artifactChrome=e=>{
+   if(resourceGroup(e))return true;
    if(!e?.matches(artifactWidget)||!visible(e)||
      e.querySelector('[data-response-body],[data-message-content],.markdown,[data-conversation-role],[data-message-author-role]'))return false;
    const controlSelector='button,[role="button"],a[download]';
@@ -150,8 +198,8 @@ export function probePage(request=null){
    const ids=[...new Set([...turn.querySelectorAll('[data-message-id]')].filter(e=>visible(e)&&!e.closest('button,[role="button"],pre,code,blockquote,[role="alert"]')).map(e=>e.getAttribute('data-message-id')).filter(validId))];
    return ids.length===1?ids[0]:null;
  };
- // Diagnostic-only structural observation. Never read names, links, contents,
- // or marker text here. Explicit artifact indicators are not proof of readiness.
+ // Diagnostic-only output. Resource label matching is local; no names, links,
+ // contents or marker text are returned. Artifact indicators are not readiness.
  const responseObservation=()=>{
    const unknown={body:'unknown',artifact:'unknown'};
    if(request.key){
@@ -180,12 +228,12 @@ export function probePage(request=null){
      }
    }else roots.push(last);
    // Explicit structural hints only; a new/unsupported UI may yield unknown.
-   const selector='a[download],a[href^="sandbox:/mnt/data/"],[data-testid="artifact-card"],[data-testid="file-download-card"]';
-   const observed=roots.some(e=>[...(e.matches(selector)?[e]:[]),...e.querySelectorAll(selector)].some(visible));
+   const selector='a[download],a[href^="sandbox:/mnt/data/"],[data-testid="artifact-card"],[data-testid="file-download-card"],'+resourceRow;
+   const observed=roots.some(e=>[...(e.matches(selector)?[e]:[]),...e.querySelectorAll(selector)].some(n=>visible(n)&&(!n.matches(resourceRow)||!!resourceGroupFor(n))));
    return {body:body?'observed':'missing',artifact:observed?'observed':body?'not-observed':'unknown'};
  };
  const markerText='AW_CONTINUE';
- const quoted='pre,code,blockquote,q,[role="alert"],[role="alertdialog"],button,[role="button"],nav,'+artifactWidget;
+ const quoted='pre,code,blockquote,q,[role="alert"],[role="alertdialog"],button,[role="button"],nav,'+artifactWidget+','+resourceRow;
  // A final standalone response paragraph may be followed by explicit download
  // chrome. Never accept a marker inside a widget or ignore subsequent prose.
  const trailingArtifactMarker=roots=>{
@@ -201,6 +249,9 @@ export function probePage(request=null){
    }
    let i=nodes.length-1,skipped=false;
    for(;i>=0;i--){
+     // The verified resource group includes non-control filename/type metadata.
+     // Only nodes inside that exact validated row/group may be skipped.
+     if(resourceGroupFor(nodes[i].parentElement)){skipped=true;continue;}
      const card=nodes[i].parentElement.closest(artifactWidget);
      if(!artifactChrome(card))break;
      // Only skip text belonging to the widget's visible controls, never prose.
@@ -229,10 +280,10 @@ export function probePage(request=null){
    if(modernBody){
      // Apply the additional tail check to every artifact-associated layout,
      // including cards before, within or after the body.
-     let artifact=!!modernBody.querySelector(artifactWidget);
+     let artifact=!!modernBody.querySelector(artifactWidget+','+resourceRow);
      for(let e=last.nextElementSibling;e;e=e.nextElementSibling){
        if(e.matches('[data-conversation-role],[data-message-author-role]')||e.querySelector('[data-conversation-role],[data-message-author-role]'))break;
-       if(e.matches(artifactWidget)||e.querySelector(artifactWidget))artifact=true;
+       if(e.matches(artifactWidget+','+resourceRow)||e.querySelector(artifactWidget+','+resourceRow))artifact=true;
      }
      if(artifact&&hasUnverifiedTail(modernBody))return {id:null,reason:'SIGNAL_MISSING'};
    }
@@ -240,6 +291,15 @@ export function probePage(request=null){
    // Outermost content containers prevent counting nested markdown wrappers twice.
    const roots=bodies.filter(e=>!bodies.some(other=>other!==e&&other.contains(e)));
    if(!roots.length)roots.push(last);
+   // Legacy layouts can place resource cards outside the markdown root. Keep
+   // the authored tail check across every enclosing wrapper up to the role.
+   if(!modernBody&&last.querySelector(resourceRow)){
+     let r=roots.at(-1);
+     while(r&&r!==last&&last.contains(r)){
+       if(hasUnverifiedTail(r))return {id:null,reason:'SIGNAL_MISSING'};
+       r=r.parentElement;
+     }
+   }
    const text=roots.map(e=>e.innerText||'').join('\n');
    const tail=text.split(/\r?\n/).map(line=>line.trim()).filter(Boolean).at(-1);
    // grep -x equivalent, restricted to the final nonempty visible line of the latest assistant turn.
