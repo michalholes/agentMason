@@ -1,8 +1,8 @@
-import {config,chatKey,getPath,norm,newAgent} from './core.js';
-export const PROFILE_TEMPLATE={id:'',name:'',project:'',pattern:'\\bEX-\\d{3}\\b',roleField:'role',issueField:'issue',autoRegister:false,autoStart:false,defaults:{autoContinue:true,prompt:'Pokračuj',interval:30,delay:10,maxCycles:0},github:{enabled:true,repo:'',branch:'main',path:'',collection:'tasks',idField:'id',statusField:'status',dependencyField:'dependencies',map:{ready:['ACTIVE','READY'],wait:['WAITING','PARTIAL'],stop:['BLOCKED','REVIEW','INTEGRATED','DONE','CANCELLED']},autoResume:false}};
+import {DEFAULT_DELAY_SECONDS,config,chatKey,getPath,norm,newAgent} from './core.js';
+export const PROFILE_TEMPLATE={id:'',name:'',project:'',pattern:'\\bEX-\\d{3}\\b',roleField:'role',issueField:'issue',autoRegister:false,autoStart:false,defaults:{autoContinue:true,prompt:'Pokračuj',interval:30,delay:DEFAULT_DELAY_SECONDS,maxCycles:0},github:{enabled:true,repo:'',branch:'main',path:'',collection:'tasks',idField:'id',statusField:'status',dependencyField:'dependencies',map:{ready:['ACTIVE','READY'],wait:['WAITING','PARTIAL'],stop:['BLOCKED','REVIEW','INTEGRATED','DONE','CANCELLED']},autoResume:false}};
 // Missing kind is the legacy repository-backed profile format.
 export const isGeneralProfile=p=>p?.kind==='general';
-export const GENERAL_PROFILE_TEMPLATE={kind:'general',id:'',name:'',defaults:{autoContinue:false,prompt:'Pokračuj',interval:30,delay:10,maxCycles:0}};
+export const GENERAL_PROFILE_TEMPLATE={kind:'general',id:'',name:'',defaults:{autoContinue:false,prompt:'Pokračuj',interval:30,delay:DEFAULT_DELAY_SECONDS,maxCycles:0}};
 export function profile(p){
  if(isGeneralProfile(p)){
   const name=String(p.name||'').trim();if(!name)throw Error('Profile name required');

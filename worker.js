@@ -13,7 +13,7 @@ import {createRememberedPasswordStore} from './cloud-remembered-password.js';
 import {createCloudAccountSession} from './cloud-account-session.js';
 import {createLocalBackup,readLocalBackup,previewLocalBackup,applyLocalBackup} from './local-backup.js';
 import {exportConfiguration,previewConfiguration,applyConfiguration} from './portability.js';
-import {chatKey,config,newAgent,transition,advance,reserveSignal,settleSignal,upgradeAgent,isGithubStopped,canReopen,reopenAgent,recoverDraftPause} from './core.js';
+import {chatKey,config,newAgent,transition,advance,reserveSignal,settleSignal,upgradeAgent,isGithubStopped,canReopen,reopenAgent,recoverDraftPause,migrateDefaultDelay} from './core.js';
 import {githubClient,checkGithub,readProfileDocument} from './github.js';
 import {discoveryRequest} from './github-profile-discovery.js';
 import {normalizeGithubHealth} from './github-health.js';
@@ -33,7 +33,8 @@ const load=async()=>{const s={automationEnabled:true,agents:[],history:[],langua
  s.soundSettings=soundAlertSettings(s.soundSettings);
  s.agents=s.agents.map(a=>{const b=upgradeAgent(a);if(b!==a){changed=true;log(s,b,b.reason||'SIGNAL_MODE_MIGRATED');}return b;});
  s.profiles=s.profiles.map(p=>{if(typeof p.defaults?.autoContinue==='boolean')return p;changed=true;return {...p,defaults:{...p.defaults,autoContinue:true}};});
- if(changed)await save(s);return s;};
+ const migrated=migrateDefaultDelay(s);
+ if(changed||migrated!==s)await save(migrated);return migrated;};
 const save=async s=>{await chrome.storage.local.set({[KEY]:s});try{await updateAttentionBadge(chrome.action,s.agents);}catch{/* badge failures do not affect stored monitoring state */}};
 const client=s=>githubClient(s.token,fetch,{health:s.githubHealth,onHealth:health=>chrome.storage.local.set({githubHealth:{...health}})});
 const checkedGithub=async(a,get)=>{const gh=await checkGithub(a,get);return {gh,lastGithubSuccess:gh&&gh.kind!=='unknown'?Date.now():a.lastGithubSuccess??null};};

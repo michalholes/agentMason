@@ -1,3 +1,4 @@
+export const DEFAULT_DELAY_SECONDS = 0;
 export const DEFAULT_MAP = {ready:['ACTIVE','READY'],wait:['WAITING'],stop:['BLOCKED','REVIEW','INTEGRATED','DONE']};
 export const norm = x => String(x ?? '').trim().toUpperCase();
 export function chatKey(raw) {
@@ -18,7 +19,17 @@ export function config(input={}) {
   const issue=String(g.issue||'').trim(); if(issue&&!/^[1-9]\d*$/.test(issue)) throw Error('Invalid issue number');
   if(g.enabled&&path&&!String(input.packageId||'').trim()) throw Error('Package ID required for JSON tracking');
   if(g.enabled&&(!repo||(!path&&!issue))) throw Error('GitHub requires repository and JSON path or issue');
-  return {name:String(input.name||'Agent').trim()||'Agent',packageId:String(input.packageId||'').trim(),prompt:String(input.prompt||'Pokračuj'),autoContinue:input.autoContinue===true,interval:number(input.interval,30,30),delay:number(input.delay,10,0),maxCycles:number(input.maxCycles,0,0),github:{enabled:!!g.enabled,repo,branch:String(g.branch||'').trim(),issue,path,collection:String(g.collection||'').trim(),idField:String(g.idField||'id').trim(),statusField:String(g.statusField||'status').trim(),dependencyField:String(g.dependencyField||'dependencies').trim(),map,autoResume:!!g.autoResume}};
+  return {name:String(input.name||'Agent').trim()||'Agent',packageId:String(input.packageId||'').trim(),prompt:String(input.prompt||'Pokračuj'),autoContinue:input.autoContinue===true,interval:number(input.interval,30,30),delay:number(input.delay,DEFAULT_DELAY_SECONDS,0),maxCycles:number(input.maxCycles,0,0),github:{enabled:!!g.enabled,repo,branch:String(g.branch||'').trim(),issue,path,collection:String(g.collection||'').trim(),idField:String(g.idField||'id').trim(),statusField:String(g.statusField||'status').trim(),dependencyField:String(g.dependencyField||'dependencies').trim(),map,autoResume:!!g.autoResume}};
+}
+// Local storage upgrade only. A stored 10-second delay has no provenance:
+ // migrate all such values once, including archived agents. The marker is
+ // saved atomically with the changed records, never in portable backups.
+export function migrateDefaultDelay(state){
+  if(state.defaultDelayMigrated===true)return state;
+  const migrate=(record,field)=>record?.[field]?.delay===10
+    ?{...record,[field]:{...record[field],delay:DEFAULT_DELAY_SECONDS}}:record;
+  return {...state,agents:state.agents.map(a=>migrate(a,'config')),
+    profiles:state.profiles.map(p=>migrate(p,'defaults')),defaultDelayMigrated:true};
 }
 export function newAgent(url,tabId,cfg,now=Date.now()) {const key=chatKey(url);if(!key)throw Error('Open an existing ChatGPT conversation first');return {id:crypto.randomUUID(),key,url,tabId,config:config(cfg),mode:'stopped',state:'STOPPED',reason:'',cycles:0,lastActivity:now,lastSent:null,lastCheck:0,readySince:null,observedBusy:false,baseline:null,pending:false,githubState:null,consumedSignals:[],readySignal:null,dispatch:null};}
 export function transition(a,action,now=Date.now()) {
