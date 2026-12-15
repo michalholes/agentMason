@@ -11,10 +11,29 @@ card='<div data-testid="file-download-card"><button>Fixture.md</button></div>'
 def turn(*parts): return '<section>'+head+''.join(parts)+'</section>'
 cases=[
  ('ordinary',turn(body),'observed','not-observed',None,'a1'),
- ('card inside response',turn(body.replace('</div>',card+'</div>')),'observed','observed','SIGNAL_MISSING',None),
+ ('card inside response',turn(body.replace('</div>',card+'</div>')),'observed','observed',None,'a1'),
  ('card after response',turn(body,card),'observed','observed',None,'a1'),
- ('card before response',turn(card,body),'missing','observed','SIGNAL_RESPONSE_BODY_MISSING',None),
+ ('card before response',turn(card,body),'observed','observed',None,'a1'),
+ ('card before body with later paragraph',turn(card,body,'<p>Later prose</p>'),'observed','observed','SIGNAL_MISSING',None),
+ ('card before body with later unknown wrapper',turn(card,body,'<div><span>Later prose</span></div>'),'observed','observed','SIGNAL_MISSING',None),
+ ('card before body with later direct text',turn(card,body,'Later prose'),'observed','observed','SIGNAL_MISSING',None),
+ ('card after body with later prose',turn(body,card,'<p>Later prose</p>'),'observed','observed','SIGNAL_MISSING',None),
+ ('card inside body with later sibling prose',turn(body.replace('</div>',card+'</div>'),'<div>Later prose</div>'),'observed','observed','SIGNAL_MISSING',None),
+ ('card before body with hidden tail',turn(card,body,'<p hidden>Hidden prose</p>'),'observed','observed',None,'a1'),
+ ('card before body with real action control',turn(card,body,'<div class="turn-action-controls"><button>Copy</button></div>'),'observed','observed',None,'a1'),
+ ('card before body with unverified action text',turn(card,body,'<div class="turn-action-controls"><button>Copy</button><p>Later prose</p></div>'),'observed','observed','SIGNAL_MISSING',None),
+
  ('attachment only',turn(card),'missing','observed','SIGNAL_RESPONSE_BODY_MISSING',None),
+ ('attachment label is marker',turn('<div data-response-body="a1">'+card.replace('Fixture.md','AW_CONTINUE')+'</div>'),'observed','observed','SIGNAL_NOT_PLAIN',None),
+ ('quoted marker before card',turn(body.replace('<p>AW_CONTINUE</p>','<blockquote><p>AW_CONTINUE</p></blockquote>').replace('</div>',card+'</div>')),'observed','observed','SIGNAL_MISSING',None),
+ ('code marker before card',turn(body.replace('<p>AW_CONTINUE</p>','<p><code>AW_CONTINUE</code></p>').replace('</div>',card+'</div>')),'observed','observed','SIGNAL_MISSING',None),
+ ('later prose inside body',turn(body.replace('</div>',card+'<p>Later prose</p></div>')),'observed','observed','SIGNAL_MISSING',None),
+ ('inline marker before card',turn(body.replace('<p>AW_CONTINUE</p>','<p>Not a standalone AW_CONTINUE</p>').replace('</div>',card+'</div>')),'observed','observed','SIGNAL_MISSING',None),
+ ('unrecognized wrapper',turn(body.replace('</div>','<div>Fixture.md</div></div>')),'observed','not-observed','SIGNAL_MISSING',None),
+ ('card containing actual prose',turn(body.replace('</div>',card.replace('</div>','<p>Later prose</p></div>')+'</div>')),'observed','observed','SIGNAL_MISSING',None),
+ ('card before ambiguous body',turn(card,body,body.replace('a1','a2')),'missing','observed','SIGNAL_RESPONSE_BODY_MISSING',None),
+ ('generic download in body',turn(body.replace('</div>','<a download href="/fixture">Fixture.pdf</a></div>')),'observed','observed','SIGNAL_MISSING',None),
+
  ('unavailable body',turn('<div>Fixture response</div>'),'missing','unknown','SIGNAL_RESPONSE_BODY_MISSING',None),
  ('hidden card',turn(body,'<div hidden>'+card+'</div>'),'observed','not-observed',None,'a1'),
  ('explicit download link',turn(body,'<a download href="/fixture">Fixture.pdf</a>'),'observed','observed',None,'a1'),
@@ -39,7 +58,7 @@ with sync_playwright() as p:
         assert got.get('signalReason')==reason and got.get('signalId')==signal,(name,got)
         print('PASS',name,'observation',observation,'existing parser',got.get('signalReason') or 'marker identified')
     page.set_content('<main>'+user+turn(body,card)+'</main><textarea id="prompt-textarea"></textarea>')
-    assert probe(signal=True,observeResponse=True,key='https://chatgpt.com/c/other')['responseObservation']=={'body':'unknown','artifact':'unknown'}
+    assert probe(signal=True,observeResponse=True,key='https://chatgpt.com/c/other')=={'kind':'unknown','reason':'TAB_CHANGED'}
     print('PASS wrong conversation diagnostic is unknown')
     page.set_content('<main>'+user+turn(body,card)+'</main><button data-testid="stop-button">Stop</button>')
     assert probe(signal=True,observeResponse=True,key=url)=={'kind':'busy'}

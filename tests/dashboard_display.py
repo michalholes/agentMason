@@ -75,8 +75,9 @@ with sync_playwright() as p:
     page.evaluate("Object.assign(mockSnapshot.agents[0],{mode:'paused',state:'PAUSED',reason:'DRAFT_PRESENT',draftObservationLabel:'DRAFT_PRESENT'}); mockRefresh()")
     page.get_by_text('Rozpracovaný text – dočasné pozastavenie',exact=True).wait_for()
     page.evaluate("mockSnapshot.agents[0].draftObservationLabel='DRAFT_OBSERVATION_CLEARED'; mockRefresh()")
-    page.get_by_text('Rozpracovaný text už nie je prítomný. Skontrolujte konverzáciu a použite Resume.',exact=True).wait_for()
+    page.get_by_text('Rozpracovaný text už nie je prítomný. Čaká na obnovenie sledovania podľa existujúcich kontrol.',exact=True).wait_for()
     assert conversation_rows.first.get_by_role('button',name='Resume',exact=True).is_enabled()
+    assert conversation_rows.first.get_by_role('button',name='Pause',exact=True).is_enabled()
     assert conversation_rows.first.get_by_role('button',name='Start',exact=True).is_disabled()
     for lang in ['en','sk']:
         for theme in ['light','dark','system']:
@@ -88,7 +89,10 @@ with sync_playwright() as p:
     page.get_by_text('Draft status could not be verified. Status monitoring continues.',exact=True).wait_for()
     page.evaluate("mockSnapshot.agents[0].draftObservationLabel='DRAFT_OBSERVATION_ALERT'; mockRefresh()")
     page.get_by_text('An alert or dialog was detected. Review the conversation; draft status is unverified.',exact=True).wait_for()
-    page.evaluate("Object.assign(mockSnapshot.agents[0],{reason:'UI_ALERT',draftObservationLabel:null}); mockRefresh()")
+    page.evaluate("Object.assign(mockSnapshot.agents[0],{mode:'running',state:'CHECKING',reason:'DRAFT_RECOVERED',draftObservationLabel:null}); mockRefresh()")
+    page.get_by_text('Draft cleared – monitoring restored',exact=True).wait_for()
+    assert conversation_rows.first.get_by_role('button',name='Resume',exact=True).is_disabled()
+    page.evaluate("Object.assign(mockSnapshot.agents[0],{mode:'paused',state:'PAUSED',reason:'UI_ALERT',draftObservationLabel:null}); mockRefresh()")
     page.get_by_text('Alert or confirmation dialog – user review required; not a timeout.',exact=True).wait_for()
     page.evaluate("mockSnapshot.language='sk'; mockRefresh()")
     page.get_by_text('Upozornenie alebo potvrdzovací dialóg – vyžaduje kontrolu používateľom; nejde o časový limit.',exact=True).wait_for()
