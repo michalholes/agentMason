@@ -211,8 +211,9 @@
         "package": "AM-027",
         "pr": 45,
         "candidate": "757f16b8c8ec78db14e4fbc1a8f83b6d288362df",
-        "status": "pending",
-        "source": "https://github.com/michalholes/agentMason/issues/18#issuecomment-7728175175"
+        "status": "completed",
+        "disposition": "offline diagnostic-only PASS; integrated; full regression and PC acceptance outstanding",
+        "source": "https://github.com/michalholes/agentMason/issues/18#issuecomment-7728229801"
       }
     },
     {
@@ -1326,7 +1327,7 @@
       "issue": 44,
       "role": "A03",
       "role_name": "Monitoring lifecycle and pause diagnostics",
-      "status": "REVIEW",
+      "status": "INTEGRATED",
       "target": "0.4.0",
       "dependencies": [
         "AM-003",
@@ -1384,9 +1385,21 @@
           "type": "qa_assignment",
           "head": "757f16b8c8ec78db14e4fbc1a8f83b6d288362df",
           "source": "https://github.com/michalholes/agentMason/issues/18#issuecomment-7728175175"
+        },
+        {
+          "type": "independent_qa",
+          "head": "757f16b8c8ec78db14e4fbc1a8f83b6d288362df",
+          "source": "https://github.com/michalholes/agentMason/issues/18#issuecomment-7728229801",
+          "result": "71/71 Node, 16/16 artifact DOM, 23/23 draft/probe, 8/8 dashboard, 65/65 existing synthetic regression PASS; live NOT RUN"
+        },
+        {
+          "type": "integration",
+          "head": "757f16b8c8ec78db14e4fbc1a8f83b6d288362df",
+          "merge": "c216ddf81440203b31d349237b7265c42db48e2f",
+          "source": "https://github.com/michalholes/agentMason/pull/45"
         }
       ],
-      "remaining": "Fresh independent artifact-diagnostic QA and mergeability verification pending; full combined regression and owner PC retest outstanding. Actual execution parser failure remains outside observation-only scope."
+      "remaining": "Read-only draft observation and artifact diagnostics integrated after independent offline QA. Owner PC diagnostic retest and combined full regression outstanding. Automatic rearming/submission and actual execution parser failure are not fixed or accepted."
     }
   ],
   "requirements": [

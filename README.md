@@ -240,6 +240,10 @@ Official Web Store identity, distribution configuration, migration and supervise
 
 ## Version history
 
+### 0.3.19 — Monitoring diagnostics development build (not released)
+
+- Integrate AM-027 read-only observation of draft-paused conversations and artifact-related diagnostics. Independent focused offline QA passed on PR #45. Execution controls and parsing are unchanged; automatic continuation after drafts or attachments is not fixed or accepted. Combined full regression and owner PC retest remain outstanding. No stable release or approved update catalog entry.
+
 ### 0.3.18 — General profiles and updater diagnostics development build (not released)
 
 - Integrate general conversation profiles without mandatory GitHub configuration (AM-026) and Native Messaging API availability diagnostics (AM-025). Independent focused QA passed on both recorded PR heads. Combined full regression, owner PC acceptance and Windows native updater installation/rollback remain outstanding. No stable release or approved update catalog entry.
