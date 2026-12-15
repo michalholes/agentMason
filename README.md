@@ -240,6 +240,10 @@ Official Web Store identity, distribution configuration, migration and supervise
 
 ## Version history
 
+### 0.3.21 — Windows updater setup development build (not released)
+
+- AM-025 PR #46: independently reviewed standard-user executable setup and framework compatibility corrections. Owner reports Windows helper registration and Chrome native status PASS. Actual catalog-based update, reload, rollback and data preservation remain unverified. Includes AM-027 correction; combined regression pending. No approved catalog entry or stable release.
+
 ### 0.3.20 — Draft recovery development build (not released)
 
 - AM-027 PR #47: automatic restoration of existing monitoring after verified temporary draft clearance and corrected attachment-bearing response observation. Independent focused offline QA passed; owner PC and combined regression remain outstanding. No approved catalog entry or stable release.
