@@ -210,10 +210,15 @@
       "review_assignment": {
         "package": "AM-027",
         "pr": 47,
-        "candidate": "e25716d17b5430639740c74cdc0be1ceea376393",
+        "candidate": "1621ccb14bdbecb9007e0cd1e8ba15cbfc1436e8",
         "status": "assigned",
-        "source": "https://github.com/michalholes/agentMason/issues/18#issuecomment-7728922621",
-        "disposition": "Focused independent QA before integration; combined regression deferred"
+        "source": "https://github.com/michalholes/agentMason/issues/18#issuecomment-7729434544",
+        "disposition": "Retest repaired parser then independently review AM-025",
+        "next": {
+          "package": "AM-025",
+          "pr": 46,
+          "candidate": "d247308d28889ea12e11888856714ba45487a126"
+        }
       }
     },
     {
@@ -1191,7 +1196,7 @@
       "issue": 37,
       "role": "A03",
       "role_name": "Distribution and update UX",
-      "status": "ACTIVE",
+      "status": "REVIEW",
       "dependencies": [
         "AM-024"
       ],
@@ -1199,7 +1204,7 @@
       "branch": "am-025-windows-setup",
       "scope": "Owner-approved user-initiated dashboard update, no background updates. Preserve stable release check and identify approved exact-commit test builds separately. Implement actionable manual check/download and supported installation within existing permissions; report required native updater or new permissions to A06 for separate approval. Preserve identity, OAuth manifest and local state. D-013 unchanged. Owner-approved user-level Windows native updater follow-up: nativeMessaging permission and HKCU registration only, explicit click, approved package validation, original directory/identity/OAuth preservation, rollback; no elevation, background execution or policy bypass. Owner PC follow-up: complete the one-time standard-user host setup and actual dashboard update path, not recurring manual file copying. Prepare a minimal copyable setup/recovery procedure, validate existing installer and catalog workflow, correct reproducible installer-only defects, and report actual Windows evidence separately. No catalog publication or stable release without exact candidate approval. Owner-approved conventional asInvoker executable installer, no PowerShell execution or policy change, no elevation, subject to normal Windows executable permissions and exact artifact provenance; same HKCU-only scope.",
       "pr": 46,
-      "head": "ac22e7d2e8d2902a13d75a323d85ade38422e384",
+      "head": "d247308d28889ea12e11888856714ba45487a126",
       "evidence": [
         {
           "type": "owner_approved_assignment",
@@ -1308,6 +1313,28 @@
           "type": "owner_approved_followup",
           "source": "https://github.com/michalholes/agentMason/issues/37#issuecomment-7728896096",
           "scope": "asInvoker executable installer, no policy changes/elevation"
+        },
+        {
+          "type": "developer_repair",
+          "head": "d247308d28889ea12e11888856714ba45487a126",
+          "source": "https://github.com/michalholes/agentMason/issues/37#issuecomment-7729327195",
+          "result": "Fixed Windows framework Trim overload issue; explicit 4.5 reference compilation, PE asInvoker and portable tests PASS reported"
+        },
+        {
+          "type": "owner_pc_setup",
+          "head": "d247308d28889ea12e11888856714ba45487a126",
+          "source": "https://github.com/michalholes/agentMason/issues/37#issuecomment-7729397839",
+          "result": "Installer and user registration PASS reported"
+        },
+        {
+          "type": "owner_pc_native_status",
+          "source": "https://github.com/michalholes/agentMason/issues/37#issuecomment-7729417622",
+          "result": "Chrome native round trip PASS reported; installed numeric version 0.3.17, exact SHA unknown; actual update NOT RUN"
+        },
+        {
+          "type": "qa_assignment",
+          "head": "d247308d28889ea12e11888856714ba45487a126",
+          "source": "https://github.com/michalholes/agentMason/issues/18#issuecomment-7729434544"
         }
       ],
       "target": "0.4.0",
@@ -1323,7 +1350,7 @@
         "User-level installation and update without administrator rights; verify actual Windows evidence or report NOT RUN/BLOCKED; preserve policy and manual fallback."
       ],
       "output": "Exact-head PR, test evidence and any installation prerequisites.",
-      "remaining": "PR #46 initial installer repair handed off; owner Windows PowerShell script blocked by default Restricted execution policy. Owner approved conventional user-level executable installer; A03 implementing on existing branch. Latest observed PR head not final. Windows update and catalog approval pending."
+      "remaining": "Owner PC executable setup and Chrome Native Messaging status round trip PASS reported. Independent installer review pending after AM-027; actual catalog-based package update/reload/rollback, exact SHA and data/OAuth preservation NOT RUN. Connector reports both PRs not mergeable; actual merge-tree verification pending."
     },
     {
       "id": "AM-026",
@@ -1420,7 +1447,7 @@
       ],
       "output": "Feature branch, PR, exact-head test evidence and independent QA",
       "pr": 47,
-      "head": "e25716d17b5430639740c74cdc0be1ceea376393",
+      "head": "1621ccb14bdbecb9007e0cd1e8ba15cbfc1436e8",
       "evidence": [
         {
           "type": "owner_pc_failure",
@@ -1488,9 +1515,26 @@
           "type": "qa_assignment",
           "head": "e25716d17b5430639740c74cdc0be1ceea376393",
           "source": "https://github.com/michalholes/agentMason/issues/18#issuecomment-7728922621"
+        },
+        {
+          "type": "independent_qa",
+          "head": "e25716d17b5430639740c74cdc0be1ceea376393",
+          "source": "https://github.com/michalholes/agentMason/issues/18#issuecomment-7729328547",
+          "result": "Draft recovery offline PASS; artifact parser FAIL (two additional visible prose cases)"
+        },
+        {
+          "type": "developer_repair",
+          "head": "1621ccb14bdbecb9007e0cd1e8ba15cbfc1436e8",
+          "source": "https://github.com/michalholes/agentMason/issues/44#issuecomment-7729384175",
+          "results": "33/33 artifact, 65/65 signal, 23/23 probe reported PASS"
+        },
+        {
+          "type": "qa_assignment",
+          "head": "1621ccb14bdbecb9007e0cd1e8ba15cbfc1436e8",
+          "source": "https://github.com/michalholes/agentMason/issues/18#issuecomment-7729434544"
         }
       ],
-      "remaining": "Developer handoff complete; independent exact-head QA assigned. Actual owner PC draft recovery and attachment layout acceptance pending; combined regression deferred until correction integrated."
+      "remaining": "A02 found parser regression at prior head; developer repaired and handed off new head. Independent retest and actual mergeability verification assigned; owner PC outcome unverified."
     }
   ],
   "requirements": [
