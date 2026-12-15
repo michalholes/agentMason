@@ -54,7 +54,7 @@ Owner priority: deliver the consolidated AM-008 portability package early, after
 
 | [AM-026](../../issues/41) | General conversation profile without GitHub (D-018) | High |
 
-| [AM-027](../../issues/44) | Read-only monitoring recovery and pause diagnostics | High |
+| [AM-027](../../issues/44) | Automatic monitoring recovery after temporary draft clearance and accurate pause diagnostics | High |
 
 ## 0.5.0 — Reserved
 
