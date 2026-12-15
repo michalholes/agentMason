@@ -208,12 +208,11 @@
       "output": "Independent evidence in Issue #18; explicit live status.",
       "remaining": "Original pending-discovery browser checks passed on combined AM-003 candidate. Supervised real Chrome observation and final combined release acceptance remain outstanding; no repetition of completed tests.",
       "review_assignment": {
-        "package": "AM-025",
-        "pr": 46,
-        "candidate": "d247308d28889ea12e11888856714ba45487a126",
+        "package": "AM-018",
+        "candidate": "231edf11235e0b65f7225621d846b0699ef58f01",
         "status": "assigned",
-        "source": "https://github.com/michalholes/agentMason/issues/18#issuecomment-7729434544",
-        "disposition": "Independent installer QA next; AM-027 focused review completed and integrated; combined regression pending"
+        "source": "https://github.com/michalholes/agentMason/issues/18#issuecomment-7729626628",
+        "disposition": "Combined offline regression after AM-027 and AM-025 integration"
       }
     },
     {
@@ -1191,7 +1190,7 @@
       "issue": 37,
       "role": "A03",
       "role_name": "Distribution and update UX",
-      "status": "REVIEW",
+      "status": "INTEGRATED",
       "dependencies": [
         "AM-024"
       ],
@@ -1330,6 +1329,19 @@
           "type": "qa_assignment",
           "head": "d247308d28889ea12e11888856714ba45487a126",
           "source": "https://github.com/michalholes/agentMason/issues/18#issuecomment-7729434544"
+        },
+        {
+          "type": "independent_qa",
+          "head": "d247308d28889ea12e11888856714ba45487a126",
+          "source": "https://github.com/michalholes/agentMason/issues/18#issuecomment-7729501750",
+          "result": "Exact PE hashes reproduced, framework fixture PASS, portable setup 4/4 and core 8/8 PASS; actual Windows update NOT RUN"
+        },
+        {
+          "type": "integration",
+          "head": "d247308d28889ea12e11888856714ba45487a126",
+          "merge": "0e4b3b8479d17a1978291d10761d76568bc565da",
+          "source": "https://github.com/michalholes/agentMason/pull/46",
+          "development_candidate": "231edf11235e0b65f7225621d846b0699ef58f01"
         }
       ],
       "target": "0.4.0",
@@ -1345,7 +1357,7 @@
         "User-level installation and update without administrator rights; verify actual Windows evidence or report NOT RUN/BLOCKED; preserve policy and manual fallback."
       ],
       "output": "Exact-head PR, test evidence and any installation prerequisites.",
-      "remaining": "Owner PC executable setup and Chrome Native Messaging status round trip PASS reported. Independent installer review pending after AM-027; actual catalog-based package update/reload/rollback, exact SHA and data/OAuth preservation NOT RUN. Connector reports both PRs not mergeable; actual merge-tree verification pending."
+      "remaining": "Independent installer QA PASS and PR #46 merged; owner PC setup/native status reported PASS. Actual catalog-based update/reload/rollback, exact installed SHA and local data/OAuth preservation NOT RUN. Combined 0.3.21 regression assigned; no catalog approval."
     },
     {
       "id": "AM-026",
