@@ -7,6 +7,16 @@ export function diagnosticSettings(raw={}){
 export function tabHealth(tab){
   return !tab?'unavailable':tab.discarded?'discarded':tab.status==='loading'?'loading':'available';
 }
+// Only fixed category/reason pairs are accepted. Legacy/malformed observations
+// retain an explicit unknown rather than leaking arbitrary probe values.
+export function observeAlertDiagnostic(probe,now=Date.now()){
+  if(probe?.kind!=='blocked'||probe.reason!=='UI_ALERT')return null;
+  const o=probe.alertObservation;
+  const pairs=[['blocking-dialog','alert-dialog'],['blocking-dialog','modal-dialog'],
+    ['approval-control','explicit-approval-control'],['alert','ambiguous-alert']];
+  const pair=pairs.find(([category,reason])=>o?.category===category&&o?.blockingReason===reason);
+  return {category:pair?.[0]??'unknown',blockingReason:pair?.[1]??'unknown',checkedAt:now};
+}
 export function observeDiagnostic(previous,tab,probe,now=Date.now()){
   const p=previous||{},health=tabHealth(tab);
   if(health!=='available'||!['idle','busy','blocked'].includes(probe?.kind)){
@@ -14,7 +24,9 @@ export function observeDiagnostic(previous,tab,probe,now=Date.now()){
   }
   const count=Number.isFinite(probe.diagnosticCount)?probe.diagnosticCount:null;
   const continuous=p.tabHealth==='available'&&p.lastProbeKind===probe.kind;
+  const alertObservation=observeAlertDiagnostic(probe,now);
   return {tabHealth:health,lastSuccessfulCheck:now,lastProbeKind:probe.kind,observedCount:count,
+    ...(alertObservation?{alertObservation}:{}),
     busySince:probe.kind==='busy'?(continuous?p.busySince??now:now):null,
     idleSince:probe.kind==='idle'?(continuous&&p.observedCount===count?p.idleSince??now:now):null};
 }

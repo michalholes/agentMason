@@ -242,6 +242,10 @@ Official Web Store identity, distribution configuration, migration and supervise
 
 ## Version history
 
+### 0.3.24 — UI alert diagnostics development build (not released)
+
+- AM-030 PR #53: categorical UI_ALERT observations for troubleshooting. Independent focused offline QA passed; original owner-specific cause and functional correction remain unverified. No blocking selector or continuation policy changed. Full combined regression and owner PC observation outstanding.
+
 ### 0.3.23 — Compact dashboard development build (not released)
 
 - AM-029 PR #51: compact per-conversation status details and automatic profile dialog closure after successful save. Independent focused offline QA passed (102 native tests and 52 synthetic browser scenario groups, plus isolated browser smoke). Full combined regression and owner PC acceptance remain outstanding.

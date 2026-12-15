@@ -231,14 +231,14 @@
         "No product edits in the QA role."
       ],
       "output": "Independent evidence in Issue #18; explicit live status.",
-      "remaining": "AM-029 focused review complete PASS. Prior 0.3.21 combined regression PASS; new candidate combined regression and original live acceptance remain outstanding. Await next explicit assignment.",
+      "remaining": "AM-030 diagnostic review complete PASS; combined regression on new candidate and previous live acceptance limitations remain. Await next explicit assignment.",
       "review_assignment": {
-        "package": "AM-029",
-        "pr": 51,
-        "candidate": "d9b4ba962250cfc997f5fb1565bab99fd0b66574",
+        "package": "AM-030",
+        "pr": 53,
+        "candidate": "5e4cd7c6ce04553ac3c77e21bb45dec77a14e670",
         "status": "completed",
-        "source": "https://github.com/michalholes/agentMason/issues/18#issuecomment-7731513079",
-        "disposition": "AM-029 focused review PASS; integrated. Await next assigned work."
+        "source": "https://github.com/michalholes/agentMason/issues/18#issuecomment-7731807075",
+        "disposition": "Diagnostic-only focused PASS; integrated. Await next explicit assignment."
       }
     },
     {
@@ -623,7 +623,8 @@
         "AM-027",
         "AM-028",
         "AM-029",
-        "AM-030"
+        "AM-030",
+        "AM-031"
       ],
       "base": null,
       "branch": null,
@@ -1850,7 +1851,7 @@
       "issue": 52,
       "role": "A03",
       "role_name": "Monitoring diagnostics",
-      "status": "READY",
+      "status": "PARTIAL",
       "dependencies": [
         "AM-027",
         "AM-028"
@@ -1872,18 +1873,85 @@
         "Preserve draft recovery, monitoring, archive lifecycle, explicit manual controls and existing continuation protocol; no changes to permissions or automatic approval/dismissal/rearming of actual alerts.",
         "Use offline synthetic fixtures and relevant regression tests; exact-head A02 review. No live account actions or CI."
       ],
-      "pr": null,
-      "head": null,
+      "pr": 53,
+      "head": "5e4cd7c6ce04553ac3c77e21bb45dec77a14e670",
       "evidence": [
         {
           "type": "owner_report_and_assignment",
           "base": "1c3dc05babd58b60795878c134ff2bcd0d8b58c0",
           "source": "https://github.com/michalholes/agentMason/issues/52"
+        },
+        {
+          "type": "claim",
+          "source": "https://github.com/michalholes/agentMason/issues/52#issuecomment-7731630901",
+          "base": "1c3dc05babd58b60795878c134ff2bcd0d8b58c0"
+        },
+        {
+          "type": "developer_handoff",
+          "head": "5e4cd7c6ce04553ac3c77e21bb45dec77a14e670",
+          "source": "https://github.com/michalholes/agentMason/issues/52#issuecomment-7731711209",
+          "result": "Diagnostic-only; targeted tests PASS; original live cause unknown"
+        },
+        {
+          "type": "independent_qa",
+          "head": "5e4cd7c6ce04553ac3c77e21bb45dec77a14e670",
+          "source": "https://github.com/michalholes/agentMason/issues/18#issuecomment-7731807075",
+          "result": "100/100 targeted Node, 135/135 specified synthetic Chromium scenarios, dashboard and isolated smoke PASS; diagnostic-only"
+        },
+        {
+          "type": "integration",
+          "head": "5e4cd7c6ce04553ac3c77e21bb45dec77a14e670",
+          "merge": "d13965c369068df3257dde56593f93f1622ce975",
+          "development_candidate": "fa4408de52a92c5fc25e75171f45f780849b84dd",
+          "source": "https://github.com/michalholes/agentMason/issues/52#issuecomment-7731859626"
         }
       ],
       "target": "0.4.0",
       "output": "Feature branch, PR, exact head, evidence and independent QA.",
-      "remaining": "Await A03 claim and investigation; specific live cause not established."
+      "remaining": "Diagnostic subset integrated in 0.3.24 after independent focused QA PASS. Original recurring UI_ALERT root cause and functional correction unverified; await owner-specific diagnostic observation. Combined regression and catalog approval pending."
+    },
+    {
+      "id": "AM-031",
+      "issue": 54,
+      "role": "A01",
+      "role_name": "Dashboard development",
+      "status": "ACTIVE",
+      "dependencies": [
+        "AM-029"
+      ],
+      "base": "e6d10421a05bb895e27b7381d9741b8a57f52083",
+      "branch": "am-031-conversation-first",
+      "scope": "Reorganize the dashboard around the conversation list as its primary landing view. Keep the header compact with a clearly accessible Settings (gear) entry. Place the conversation toolbar, compact operational controls, search/filter/sort and conversation table immediately below the header, without diagnostic or configuration forms above them. Move all four existing summary metrics (tracked, active, ready, paused) below the conversation list, not above it, preserving their definitions. Move diagnostic thresholds, sound settings, configuration import/export, Google Drive, GitHub credentials and update controls into the Settings view/disclosure, accessible directly from the header; preserve every existing control and feedback. Keep frequently used add/profile/check actions, global automation control, bulk actions and archive access easy to reach without expanding settings. Preserve compact per-row details, all existing behavior, both languages, all themes, and narrow-screen usability. No change to monitoring, dispatch, permissions or persistence semantics.",
+      "ownership": [
+        "dashboard.html",
+        "dashboard.css",
+        "dashboard.js",
+        "directly relevant dashboard tests and documentation"
+      ],
+      "acceptance": [
+        "On ordinary desktop viewport at default zoom, the conversation table and first rows are immediately visible without scrolling or opening settings; header and toolbar are compact.",
+        "The four summary metrics appear below the conversation list and remain accurate, including when showing archive/filtering.",
+        "Settings are accessible from the header in one action, default collapsed or separate from primary view; all existing settings, update actions, status/feedback and profile workflows remain usable.",
+        "Archive, search/filter/sort, bulk and row controls, global automation and AM-029 per-row disclosure and profile-save behavior remain accessible and unchanged in semantics.",
+        "SK/EN, light/dark/system themes, keyboard navigation and narrow-screen layout verified using synthetic Chromium; targeted regression tests and independent exact-head QA. No new permissions or CI."
+      ],
+      "pr": null,
+      "head": null,
+      "evidence": [
+        {
+          "type": "owner_requested_assignment",
+          "base": "e6d10421a05bb895e27b7381d9741b8a57f52083",
+          "source": "https://github.com/michalholes/agentMason/issues/54"
+        },
+        {
+          "type": "claim",
+          "base": "e6d10421a05bb895e27b7381d9741b8a57f52083",
+          "source": "https://github.com/michalholes/agentMason/issues/54#issuecomment-7731810135"
+        }
+      ],
+      "target": "0.4.0",
+      "output": "Feature branch, PR, exact head and independent QA.",
+      "remaining": "A01 claim received; implementing conversation-first layout."
     }
   ],
   "requirements": [

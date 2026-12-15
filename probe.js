@@ -12,9 +12,24 @@ export function probePage(request=null){
  const pick=s=>[...document.querySelectorAll(s)].find(visible);
  const stopSelector='button[data-testid="stop-button"],button[data-testid="stop-generating-button"],button[aria-label="Stop generating"],button[aria-label="Stop streaming"],button[aria-label="Zastaviť generovanie"],button[aria-label="Zastaviť odpoveď"]';
  const sendSelector='button[data-testid="send-button"],button[data-testid="composer-send-button"],button[aria-label="Send prompt"],button[aria-label="Send message"],button[aria-label="Odoslať správu"],main [data-composer-trailing-controls] button[aria-label="Odoslať"]';
- const blocked=()=>pick('[role="alertdialog"],[role="dialog"][aria-modal="true"],[role="alert"],button[data-testid="approve-button"],button[data-testid="confirm-button"],button[data-testid="allow-button"],button[aria-label="Approve"],button[aria-label="Allow once"],button[aria-label="Confirm"],button[aria-label="Povoliť"],button[aria-label="Potvrdiť"]');
+ // Preserve the exact existing blocking selector union. Classification is
+ // observational only: a generic alert's purpose cannot be inferred safely.
+ const alertDialogSelector='[role="alertdialog"]';
+ const modalDialogSelector='[role="dialog"][aria-modal="true"]';
+ const approvalSelector='button[data-testid="approve-button"],button[data-testid="confirm-button"],button[data-testid="allow-button"],button[aria-label="Approve"],button[aria-label="Allow once"],button[aria-label="Confirm"],button[aria-label="Povoliť"],button[aria-label="Potvrdiť"]';
+ const alertSelector='[role="alert"]';
+ const blocked=()=>pick([alertDialogSelector,modalDialogSelector,alertSelector,approvalSelector].join(','));
+ // Prioritize explicit evidence over an ambiguous alert when both are visible.
+ // No text, selector attributes, identifiers or DOM nodes leave the page.
+ const classifyAlert=()=>{
+   if(pick(alertDialogSelector))return {category:'blocking-dialog',blockingReason:'alert-dialog'};
+   if(pick(modalDialogSelector))return {category:'blocking-dialog',blockingReason:'modal-dialog'};
+   if(pick(approvalSelector))return {category:'approval-control',blockingReason:'explicit-approval-control'};
+   if(pick(alertSelector))return {category:'alert',blockingReason:'ambiguous-alert'};
+   return {category:'unknown',blockingReason:'unknown'};
+ };
  const stop=pick(stopSelector),send=pick(sendSelector);
- if(blocked())return {kind:'blocked',reason:'UI_ALERT'};
+ if(blocked())return {kind:'blocked',reason:'UI_ALERT',alertObservation:classifyAlert()};
  if(stop&&!observingDraft)return {kind:'busy'};
  const editable='textarea,[contenteditable="true"],[contenteditable="plaintext-only"],[role="textbox"]';
  const explicit=[...document.querySelectorAll('#prompt-textarea,[data-testid="prompt-textarea"],[data-testid="composer-input"],[data-testid="composer-text-input"]')];
