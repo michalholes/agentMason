@@ -1818,6 +1818,13 @@
           "merge": "4c76d3ac930f0360d47e6f1f3863e708fd30d46c",
           "development_candidate": "84d58f61f1e4b9e81a41a5c22c2c85ce40fdbe7f",
           "source": "https://github.com/michalholes/agentMason/issues/50#issuecomment-7731633124"
+        },
+        {
+          "type": "owner_test_catalog_approval",
+          "version": "0.3.23",
+          "head": "84d58f61f1e4b9e81a41a5c22c2c85ce40fdbe7f",
+          "source": "https://github.com/michalholes/agentMason/issues/19#issuecomment-7731650854",
+          "catalog": "https://github.com/michalholes/agentMason/blob/main/approved-test-build.json"
         }
       ],
       "target": "0.4.0",
@@ -1836,7 +1843,7 @@
         "Successful profile save closes the dialog automatically; validation/persistence errors and cancelled confirmation leave it open with appropriate existing feedback and values; dashboard refreshes after save. Test these cases."
       ],
       "output": "Feature branch, PR, exact head and independent QA.",
-      "remaining": "Focused independent QA PASS, PR #51 integrated in 0.3.23. Owner PC acceptance and combined regression outstanding; test catalog approval pending."
+      "remaining": "Independent focused QA PASS and PR #51 integrated; owner-approved test build 0.3.23 published. Combined exact-candidate regression and owner PC acceptance outstanding."
     },
     {
       "id": "AM-030",
