@@ -208,20 +208,12 @@
       "output": "Independent evidence in Issue #18; explicit live status.",
       "remaining": "Original pending-discovery browser checks passed on combined AM-003 candidate. Supervised real Chrome observation and final combined release acceptance remain outstanding; no repetition of completed tests.",
       "review_assignment": {
-        "package": "AM-025",
-        "pr": 43,
-        "candidate": "afbb9dceb8735c3b1e563e12b3812da27a14dcd6",
+        "package": "AM-027",
+        "pr": 45,
+        "candidate": "cec19475831b4edb8949683c07707a0d7f4d60bd",
         "status": "completed",
-        "disposition": "offline PASS; integrated; Windows NOT RUN",
-        "source": "https://github.com/michalholes/agentMason/issues/18#issuecomment-7710146701",
-        "next": {
-          "package": "AM-026",
-          "pr": 42,
-          "candidate": "9cb333ee47ac3f7087de1824a41fe11f38e8824c",
-          "status": "completed",
-          "disposition": "focused offline PASS; integrated; full regression incomplete",
-          "source": "https://github.com/michalholes/agentMason/issues/18#issuecomment-7710241449"
-        }
+        "disposition": "offline observation-only PASS; integration deferred for related diagnostic follow-up",
+        "source": "https://github.com/michalholes/agentMason/issues/18#issuecomment-7727848630"
       }
     },
     {
@@ -1335,7 +1327,7 @@
       "issue": 44,
       "role": "A03",
       "role_name": "Monitoring lifecycle and pause diagnostics",
-      "status": "READY",
+      "status": "ACTIVE",
       "target": "0.4.0",
       "dependencies": [
         "AM-003",
@@ -1343,7 +1335,7 @@
       ],
       "base": "86fb9fa7afd1410542cd68672261818073f04ce4",
       "branch": "am-027-monitoring-observation",
-      "scope": "Keep read-only observation of explicitly monitored conversations during a temporary draft-related pause and automatically refresh diagnostic status when the draft is no longer present. Separate observational state from execution state. Show the resolved draft condition and actionable user-review/resume status without changing dispatch eligibility. Clarify UI_ALERT as a distinct unresolved alert rather than a timeout. No automatic prompt submission, automatic execution rearming, dismissal of alerts, change to existing pause/stop safeguards, additional permission or stored conversation contents.",
+      "scope": "Keep read-only observation of explicitly monitored conversations during a temporary draft-related pause and automatically refresh diagnostic status when the draft is no longer present. Separate observational state from execution state. Show the resolved draft condition and actionable user-review/resume status without changing dispatch eligibility. Clarify UI_ALERT as a distinct unresolved alert rather than a timeout. No automatic prompt submission, automatic execution rearming, dismissal of alerts, change to existing pause/stop safeguards, additional permission or stored conversation contents.\nOwner PC follow-up — downloadable artifacts (2026-12-15): the owner reports continued monitoring failures on responses containing downloadable attachments. Earlier owner screenshots showed a visible completed response and a SIGNAL_RESPONSE_BODY_MISSING diagnostic; the attachment's causal role has not been established. Extend AM-027 with a read-only investigation and accurate diagnostic presentation for responses containing downloadable document/spreadsheet/PDF/other artifact cards, using fictional local fixtures. Distinguish observed artifact presence, missing/unavailable response information and genuinely unknown observations; report what is actually known, without treating artifact presence as execution authorization or inferring completion. Do not fetch artifact contents, collect transcript contents, alter response/signal parsing used by execution, change dispatch eligibility or rearm execution. Preserve existing behavior of the independently reviewed draft-pause diagnostics. Provide a clear user-review indication for an unverified response. Report whether the reported defect can be reproduced within this observation-only scope and any remaining limitation. Retain the existing A03 claim, original assigned base and PR #45; update its exact head, add focused diagnostic fixtures (ordinary response, attachment-bearing response, attachment-only response, unavailable/unknown observation), and hand off for independent QA. No live account actions, new permissions or changes to protocol.",
       "ownership": [
         "Read-only diagnostic observation lifecycle",
         "Dashboard diagnostic state presentation",
@@ -1354,19 +1346,37 @@
         "After a subsequent valid observation shows that the draft is gone, diagnostic status updates automatically without a Resume click merely to obtain monitoring information. Unavailable/unknown observations do not falsely establish resolution.",
         "Execution remains paused under the existing controls; only explicit existing user action can rearm it. Preserve all continuation, manual Pause/Stop, uncertain-send, GitHub, cycle-limit and global controls; no calls to dispatch from observational monitoring.",
         "UI_ALERT is shown distinctly with actionable explanation; never dismiss or reinterpret an actual warning as cleared without evidence.",
-        "Both locales and themes, existing profiles and persisted local data remain compatible; use fictional fixtures, no live account actions, no hosted CI. Record targeted tests and independent exact-head QA."
+        "Both locales and themes, existing profiles and persisted local data remain compatible; use fictional fixtures, no live account actions, no hosted CI. Record targeted tests and independent exact-head QA.",
+        "Read-only artifact-related diagnostics distinguish observed attachment-bearing output, unavailable response information and unknown state, with fictional regression fixtures; no execution parser or eligibility changes, no artifact/transcript collection, and no inferred readiness."
       ],
       "output": "Feature branch, PR, exact-head test evidence and independent QA",
-      "pr": null,
-      "head": null,
+      "pr": 45,
+      "head": "cec19475831b4edb8949683c07707a0d7f4d60bd",
       "evidence": [
         {
           "type": "owner_pc_failure",
           "source": "https://github.com/michalholes/agentMason/issues/44",
           "result": "Draft-related pause persists after subsequent owner interaction; UI_ALERT separately reported; historical alert cause unconfirmed."
+        },
+        {
+          "type": "developer_handoff",
+          "head": "cec19475831b4edb8949683c07707a0d7f4d60bd",
+          "source": "https://github.com/michalholes/agentMason/issues/44#issuecomment-7727077646",
+          "result": "94/94 focused/regression reported PASS; full suite timed out"
+        },
+        {
+          "type": "independent_qa",
+          "head": "cec19475831b4edb8949683c07707a0d7f4d60bd",
+          "source": "https://github.com/michalholes/agentMason/issues/18#issuecomment-7727848630",
+          "result": "69/69 targeted Node, 23/23 probe DOM and 7/7 dashboard DOM PASS in observation-only scope"
+        },
+        {
+          "type": "owner_followup_assignment",
+          "head": "cec19475831b4edb8949683c07707a0d7f4d60bd",
+          "source": "https://github.com/michalholes/agentMason/issues/44#issuecomment-7727878031"
         }
       ],
-      "remaining": "Read-only observation and status recovery implementation, independent QA and owner PC retest. Automatic execution recovery is outside this package."
+      "remaining": "Artifact-related observation diagnosis and regression, fresh exact-head independent QA, integration and owner PC retest. Full combined regression outstanding. No execution rearming or dispatch changes."
     }
   ],
   "requirements": [
