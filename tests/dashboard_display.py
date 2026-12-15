@@ -23,6 +23,30 @@ with sync_playwright() as p:
     assert conversation_rows.locator('.conversation-name strong').all_text_contents()==['Dokončenie EX-085','Prevzatie QA-004']
     assert conversation_rows.locator('.conversation-name small:first-of-type').all_text_contents()==['EX-085 · A03 · Example Alpha','QA-004 · A04 · Example Beta']
     print('PASS: titles and project/role/package metadata rendered in two separate rows')
+    # Primary view is useful without opening settings or scrolling.
+    for width,height in [(1280,720),(1366,768),(1500,900)]:
+        page.set_viewport_size({'width':width,'height':height})
+        assert conversation_rows.first.bounding_box()['y']+conversation_rows.first.bounding_box()['height'] < height
+        assert page.locator('#metrics').bounding_box()['y'] >= page.locator('#conversationPanel').bounding_box()['y']+page.locator('#conversationPanel').bounding_box()['height']
+    assert page.locator('#metrics strong').all_text_contents()==['2','1','0','0']
+    assert page.locator('#settingsView').is_hidden()
+    for control in ['diagnosticForm','soundForm','configurationExport','configurationImport','encryptedBackupExport','cloudPanel','versionCheck','token','saveToken']:
+        assert page.locator('#'+control).is_hidden(),control
+    for control in ['autoAdd','profiles','add','check','automationEnabled','bulkAgentActions','showArchive','dashboardSearch','dashboardProject','dashboardStatus','dashboardSort']:
+        assert page.locator('#'+control).is_visible(),control
+    toggle=page.locator('#settingsToggle')
+    toggle.focus();toggle.press('Enter')
+    assert toggle.get_attribute('aria-expanded')=='true'
+    assert page.locator('#settingsHeading').evaluate('(el)=>el===document.activeElement')
+    assert page.locator('#conversationView').is_hidden()
+    for control in ['diagnosticForm','soundForm','configurationExport','configurationImport','encryptedBackupExport','cloudPanel','versionCheck','token','saveToken']:
+        assert page.locator('#'+control).is_visible(),control
+    toggle.focus();toggle.press('Space')
+    assert toggle.get_attribute('aria-expanded')=='false'
+    assert toggle.evaluate('(el)=>el===document.activeElement')
+    assert conversation_rows.first.is_visible()
+    print('PASS: conversation-first desktop layout, metrics order and settings keyboard navigation')
+
     first, second = conversation_rows.nth(0), conversation_rows.nth(1)
     first_toggle = first.locator('.status-toggle')
     second_toggle = second.locator('.status-toggle')
@@ -48,6 +72,10 @@ with sync_playwright() as p:
     assert first.locator('.status-warning').is_visible()
     first_toggle.click()
     page.locator('#dashboardSearch').fill('QA-004')
+    assert conversation_rows.count()==1
+    assert page.locator('#metrics strong').all_text_contents()==['2','1','0','0']
+    toggle.click(); toggle.click()
+    assert page.locator('#dashboardSearch').input_value()=='QA-004'
     assert conversation_rows.count()==1
     assert conversation_rows.first.locator('.status-details').is_hidden()
     page.locator('#dashboardReset').click()
@@ -98,12 +126,14 @@ with sync_playwright() as p:
     page.evaluate("mockSnapshot.agents[1].archivedAt=1234; mockSnapshot.agents[1].reason='ARCHIVED'; mockSnapshot.soundSettings={github:true,tab:false,monitoring:true}; mockRefresh()")
     page.wait_for_function("document.querySelector('#archiveCount').textContent.includes('1')")
     assert conversation_rows.count()==1
+    assert page.locator('#metrics strong').all_text_contents()==['1','1','0','0']
     assert page.locator('#soundGithub').is_checked()
     assert not page.locator('#soundTab').is_checked()
     assert page.locator('#soundMonitoring').is_checked()
     page.locator('#showArchive').check()
     assert conversation_rows.count()==1
     assert 'QA-004' in conversation_rows.first.inner_text()
+    assert page.locator('#metrics strong').all_text_contents()==['1','1','0','0']
     assert 'Obnoviť z archívu' in conversation_rows.first.inner_text()
     archived_row=conversation_rows.first
     assert archived_row.locator('.status-details').is_hidden()
@@ -128,6 +158,7 @@ with sync_playwright() as p:
     page.evaluate("mockSnapshot.agents[0].draftObservationLabel='DRAFT_OBSERVATION_CLEARED'; mockRefresh()")
     page.get_by_text('Rozpracovaný text už nie je prítomný. Čaká na obnovenie sledovania podľa existujúcich kontrol.',exact=True).wait_for()
     assert conversation_rows.first.get_by_role('button',name='Resume',exact=True).is_enabled()
+    assert page.locator('#metrics strong').all_text_contents()==['1','0','0','1']
     assert conversation_rows.first.get_by_role('button',name='Pause',exact=True).is_enabled()
     assert conversation_rows.first.get_by_role('button',name='Start',exact=True).is_disabled()
     for lang in ['en','sk']:
@@ -135,6 +166,11 @@ with sync_playwright() as p:
             page.evaluate("([lang,theme])=>{mockSnapshot.language=lang; mockSnapshot.theme=theme; mockRefresh()}",[lang,theme])
             page.wait_for_function("([lang,theme])=>document.documentElement.lang===lang&&document.documentElement.dataset.theme===theme",arg=[lang,theme])
             assert '12' in conversation_rows.first.inner_text()
+            toggle.click()
+            assert page.locator('#settingsView').is_visible()
+            assert toggle.inner_text().endswith('Back to conversations' if lang=='en' else 'Späť na konverzácie')
+            toggle.click()
+            assert toggle.inner_text().endswith('Settings' if lang=='en' else 'Nastavenia')
             assert conversation_rows.first.get_by_role('button',name='Resume',exact=True).is_enabled()
     page.evaluate("mockSnapshot.language='en'; mockSnapshot.agents[0].draftObservationLabel='DRAFT_OBSERVATION_UNVERIFIED'; mockRefresh()")
     page.get_by_text('Draft status could not be verified. Status monitoring continues.',exact=True).wait_for()
@@ -171,6 +207,11 @@ with sync_playwright() as p:
     assert conversation_rows.first.locator('.status-toggle').is_visible()
     assert conversation_rows.first.locator('.status-details').is_visible()
     assert conversation_rows.first.get_by_role('button',name='Start',exact=True).is_enabled()
+    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
+    toggle.click()
+    assert page.locator('#settingsView').is_visible()
+    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
+    toggle.click()
     print('PASS: GitHub reopening detail, artifact-only observation and narrow viewport')
     assert not errors, errors
     browser.close()

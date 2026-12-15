@@ -34,6 +34,7 @@ with sync_playwright() as p:
     page=browser.new_page(viewport={'width':1500,'height':900})
     errors=[];page.on('pageerror',lambda e: errors.append(str(e)))
     page.add_init_script(mock);page.goto((root/'dashboard.html').as_uri())
+    page.locator('#settingsToggle').click()
     page.wait_for_function("document.querySelector('#versionInstalled').textContent.includes('0.3.14')")
     assert page.evaluate('mockNativeCalls.length')==0
     assert page.locator('#versionNativePanel').is_visible()
