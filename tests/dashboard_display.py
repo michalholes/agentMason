@@ -21,8 +21,10 @@ with sync_playwright() as p:
     conversation_rows = page.locator('#rows tr:has(.conversation-name)')
     conversation_rows.first.wait_for()
     assert conversation_rows.locator('.conversation-name strong').all_text_contents()==['Dokončenie EX-085','Prevzatie QA-004']
-    assert conversation_rows.locator('.conversation-name small:first-of-type').all_text_contents()==['EX-085 · A03 · Example Alpha','QA-004 · A04 · Example Beta']
-    print('PASS: titles and project/role/package metadata rendered in two separate rows')
+    assert conversation_rows.locator('.conversation-name small').count()==0
+    assert conversation_rows.locator('.status-toggle').count()==2
+    assert conversation_rows.locator('.status-details:visible').count()==0
+    print('PASS: title-only rows and a single collapsed disclosure per row')
     # Primary view is useful without opening settings or scrolling.
     for width,height in [(1280,720),(1366,768),(1500,900)]:
         page.set_viewport_size({'width':width,'height':height})
@@ -54,13 +56,16 @@ with sync_playwright() as p:
     assert second_toggle.get_attribute('aria-expanded')=='false'
     assert first.locator('.status-details').is_hidden()
     assert second.locator('.status-details').is_hidden()
-    assert 'Podrobnosti stavu' in first_toggle.get_attribute('aria-label')
+    assert 'Podrobnosti konverzácie a stavu' in first_toggle.get_attribute('aria-label')
     assert first_toggle.get_attribute('aria-controls')==first.locator('.status-details').get_attribute('id')
     assert first.locator('.status-details').get_attribute('id')!=second.locator('.status-details').get_attribute('id')
     first_toggle.focus()
     first_toggle.press('Space')
     assert first.locator('.status-details').is_visible()
     assert second.locator('.status-details').is_hidden()
+    for expected in ['Identita konverzácie','Identifikátor balíka: EX-085','Rola / vlastné označenie: A03','Profil: Example Alpha','Režim pokračovania: AW_CONTINUE','Diagnostika stavu']:
+        assert expected in first.locator('.status-details').inner_text(),expected
+    assert first.locator('.conversation-name').inner_text()=='Dokončenie EX-085'
     page.evaluate("Object.assign(mockSnapshot.agents[0],{lastGithubSuccess:123456,diagnostics:{lastSuccessfulCheck:123456},diagnosticAlerts:['INACTIVITY']}); mockSnapshot.agents[0].config.github.enabled=true; mockRefresh()")
     first.locator('.status-warning').wait_for()
     assert first_toggle.get_attribute('aria-expanded')=='true'
@@ -97,7 +102,10 @@ with sync_playwright() as p:
     assert '11' in conversation_rows.first.inner_text()
     print('PASS: closed tab retains title and cycles')
     page.evaluate("mockSnapshot.language='en'; mockRefresh()")
-    page.locator('table:has(#rows)').get_by_text('Conversation / package',exact=True).wait_for()
+    page.locator('table:has(#rows)').get_by_text('Conversation',exact=True).wait_for()
+    for expected in ['Conversation identity','Package ID: EX-085','Role / custom label: A03','Profile: Example Alpha','Continuation mode: AW_CONTINUE','Status diagnostics']:
+        # Check translated content without changing disclosure state.
+        assert expected in first.locator('.status-details').text_content(),expected
     print('PASS: English localization')
     page.evaluate("mockSnapshot.pendingDiscovery=[{title:'Fixture waiting',packageId:'EX-099',profileName:'Example Alpha',status:'WAITING',reason:'AWAITING_READY_STATUS'}]; mockSnapshot.pendingDiscoveryCheckedAt=1234; mockRefresh()")
     page.get_by_text('Fixture waiting',exact=True).wait_for()
@@ -213,5 +221,40 @@ with sync_playwright() as p:
     assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
     toggle.click()
     print('PASS: GitHub reopening detail, artifact-only observation and narrow viewport')
+    page.evaluate("mockSnapshot.agents[0].config.name=''; mockSnapshot.agents[0].config.packageId=''; mockSnapshot.agents[0].config.github.repo='fixture/unmatched'; mockSnapshot.agents[0].config.autoContinue=false; mockSnapshot.agents[0].url='https://chatgpt.com/c/one'; mockRefresh()")
+    page.get_by_text('Profile: Unassigned or ambiguous',exact=True).wait_for()
+    details=conversation_rows.first.locator('.status-details')
+    assert 'Package ID: —' in details.inner_text()
+    assert 'Role / custom label: —' in details.inner_text()
+    assert 'Continuation mode: Manual mode' in details.inner_text()
+    assert conversation_rows.first.locator('.conversation-name').inner_text()=='Nový názov EX-085'
+    print('PASS: missing identity fields and unassigned manual-mode profile')
+    # Status localization must not alter the filter value or the stored state.
+    page.evaluate("Object.assign(mockSnapshot.agents[0],{state:'AWAITING_GENERATION',mode:'running',reason:'NO_NEW_ACTIVITY'}); mockRefresh()")
+    status_filter=page.locator('#dashboardStatus')
+    awaiting_option=status_filter.locator('option[value="AWAITING_GENERATION"]')
+    for lang,label in [('en','Waiting for a new response'),('sk','Čaká na novú odpoveď')]:
+        page.evaluate("(lang)=>{mockSnapshot.language=lang; mockRefresh()}",lang)
+        conversation_rows.first.locator('.status-summary').get_by_text(label,exact=True).wait_for()
+        assert awaiting_option.inner_text()==label
+        status_filter.select_option('AWAITING_GENERATION')
+        assert conversation_rows.count()==1
+        assert status_filter.input_value()=='AWAITING_GENERATION'
+        assert page.evaluate('mockSnapshot.agents[0].state')=='AWAITING_GENERATION'
+        assert page.evaluate('mockSnapshot.agents[0].reason')=='NO_NEW_ACTIVITY'
+    page.locator('#dashboardReset').click()
+    page.evaluate("mockSnapshot.agents[0].archivedAt=1234; mockRefresh()")
+    page.wait_for_function("document.querySelector('#archiveCount').textContent.includes('2')")
+    page.locator('#showArchive').check()
+    status_filter.select_option('AWAITING_GENERATION')
+    assert conversation_rows.count()==1
+    archived_details=conversation_rows.first.locator('.status-details')
+    if archived_details.is_hidden():
+        conversation_rows.first.locator('.status-toggle').click()
+    assert 'Stav pred archiváciou: Čaká na novú odpoveď' in archived_details.inner_text()
+    page.evaluate("mockSnapshot.language='en'; mockRefresh()")
+    archived_details.get_by_text('Underlying status: Waiting for a new response',exact=True).wait_for()
+    assert status_filter.input_value()=='AWAITING_GENERATION'
+    print('PASS: AWAITING_GENERATION localized row, filter and archived underlying status; unchanged state and reason')
     assert not errors, errors
     browser.close()
