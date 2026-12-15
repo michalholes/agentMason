@@ -625,7 +625,8 @@
         "AM-029",
         "AM-030",
         "AM-031",
-        "AM-032"
+        "AM-032",
+        "AM-033"
       ],
       "base": null,
       "branch": null,
@@ -2134,6 +2135,44 @@
       "target": "0.4.0",
       "output": "Feature branch, PR, exact head and independent QA.",
       "remaining": "Compact identity and renamed status independently reviewed and integrated; 0.3.26 published. Owner PC acceptance and combined regression outstanding."
+    },
+    {
+      "id": "AM-033",
+      "issue": 59,
+      "role": "A01",
+      "role_name": "Dashboard development",
+      "status": "READY",
+      "dependencies": [
+        "AM-031",
+        "AM-032"
+      ],
+      "base": "c713235f8626bea767e6d5f422c7677fb118ea8a",
+      "branch": "am-033-developer-view",
+      "scope": "Provide a compact normal dashboard with a Developer mode display toggle in its header, next to Settings. Default OFF for existing and new installations with no previously saved preference. When OFF, the conversation view ends after the conversation table (retain its empty-state message); hide the explanatory technical footer, registration and GitHub health details, four summary metrics, prefix suggestions, pending discovery, portable inventory, restored statistics, project overview, local cycle statistics and event history. When ON, reveal these existing sections below the table with their existing order, data, conditional visibility and functionality. Keep the existing Settings view, updates, row information disclosure, operational controls and archive/filter workflows available in both modes. Keep actionable notices and row warnings accessible in normal mode, and provide a compact indication on the toggle for actionable pending panels if necessary, without expanding the technical sections automatically. The switch is a local presentation preference only, remembered across dashboard reloads/restarts; no browser developer-mode setting, permissions, diagnostic collection changes, monitoring changes, history deletion or portable-data schema changes.",
+      "ownership": [
+        "dashboard.html",
+        "dashboard.js",
+        "dashboard.css",
+        "directly relevant dashboard tests and documentation"
+      ],
+      "acceptance": [
+        "Normal view has no visible technical sections below the conversation table; empty-state message retained. Developer mode OFF by default.",
+        "Header toggle shows/hides all listed technical sections immediately; existing conditionally empty panels remain correctly hidden. Persist preference locally without affecting profiles, history, monitoring or backup/restore.",
+        "Settings, updates, all conversation controls, warning indicators and actionable notices remain reachable in normal mode. Hidden panels retain their original actions when revealed.",
+        "Both locales, light/dark/system themes, keyboard access, narrow view and dashboard refresh/reload covered by focused synthetic tests; independent exact-head QA. No new permissions or CI."
+      ],
+      "pr": null,
+      "head": null,
+      "evidence": [
+        {
+          "type": "owner_requested_assignment",
+          "base": "c713235f8626bea767e6d5f422c7677fb118ea8a",
+          "source": "https://github.com/michalholes/agentMason/issues/59"
+        }
+      ],
+      "target": "0.4.0",
+      "output": "Feature branch, PR, exact head and independent QA.",
+      "remaining": "Await A01 claim and implementation."
     }
   ],
   "requirements": [
