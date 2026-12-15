@@ -1525,7 +1525,7 @@
       "issue": 44,
       "role": "A03",
       "role_name": "Monitoring lifecycle and pause diagnostics",
-      "status": "READY",
+      "status": "ACTIVE",
       "target": "0.4.0",
       "dependencies": [
         "AM-003",
@@ -1533,22 +1533,25 @@
       ],
       "base": "36fc9e3c6d6a619d987aac54507f34ffb55fb754",
       "branch": "am-027-document-card-followup",
-      "scope": "Fix the recurrent false-negative response marker recognition demonstrated by the owner on development 0.3.25: the latest assistant response ends its authored prose with a genuine standalone AW_CONTINUE paragraph, followed visually by a grouped pair of downloadable Markdown document cards and ordinary turn actions; the dashboard instead reports SIGNAL_MISSING. The visual evidence does not establish exact DOM structure or the failing parser branch. Establish the relevant structural contract using a minimal sanitized read-only observation if needed, then correct recognition of the actual authored response boundary and positively identified document-card UI. Do not infer the marker from attachment presence, skip arbitrary following prose, accept quoted/code/widget text, retrieve attachment contents, weaken stable turn identity or existing eligibility/approval checks, or create an alternate submission mechanism. Keep the existing draft recovery and monitoring controls unchanged. Deliver a functional correction rather than diagnostic-only changes; if actual structural evidence is unavailable, state the precise missing evidence and supply a minimal read-only collection procedure. Do not publish owner conversation text, file names, links or identifiers.",
+      "scope": "Fix the recurrent false-negative response marker recognition demonstrated by the owner on development 0.3.25: the latest assistant response ends its authored prose with a genuine standalone AW_CONTINUE paragraph, followed visually by a grouped pair of downloadable Markdown document cards and ordinary turn actions; the dashboard instead reports SIGNAL_MISSING. The visual evidence does not establish exact DOM structure or the failing parser branch. Establish the relevant structural contract using a minimal sanitized read-only observation if needed, then correct recognition of the actual authored response boundary and positively identified document-card UI. Do not infer the marker from attachment presence, skip arbitrary following prose, accept quoted/code/widget text, retrieve attachment contents, weaken stable turn identity or existing eligibility/approval checks, or create an alternate submission mechanism. Keep the existing draft recovery and monitoring controls unchanged. Deliver a functional correction rather than diagnostic-only changes; if actual structural evidence is unavailable, state the precise missing evidence and supply a minimal read-only collection procedure. Do not publish owner conversation text, file names, links or identifiers.\nOwner requests zero additional post-recognition delay by default in the next development version, without manually editing existing conversations or profiles. Change the default delay from 10 seconds to 0 for new configurations and both profile templates. Provide an idempotent one-time upgrade of existing saved conversations (including archived records) and profiles using the previous default value of 10 seconds to 0, preserving already-zero and other explicitly configured values, all unrelated fields, lifecycle, history and counters. The previous stored value 10 cannot be distinguished from an intentionally chosen 10; document that migration explicitly. Retain the optional delay control for custom nonzero values. Keep the existing check interval, readiness checks, deduplication, user controls, platform warning handling and continuation protocol unchanged. Verify migration runs once, persists, and does not overwrite subsequent user edits or alter backup/restore semantics. Add targeted tests for default values, existing records/profiles, restarts and unchanged eligibility. Integrate with the current AM-027 document-card follow-up on PR #56; no separate owner approval is required for catalog publication after independent review.",
       "ownership": [
         "probe.js",
         "directly relevant diagnostics/worker code only if necessary",
-        "dedicated synthetic tests and documentation within supported paths"
+        "dedicated synthetic tests and documentation within supported paths",
+        "core.js and profiles.js",
+        "directly relevant local persistence migration and tests"
       ],
       "acceptance": [
         "Reproduce the observed visual arrangement in a fixture with two grouped document cards following a final standalone marker; use verified DOM structure rather than guessed selectors.",
         "Recognize the genuine last authored standalone marker in the actual supported document-card layout, with stable assistant turn identity and existing eligibility conditions intact; owner confirms the previously failing scenario no longer reports SIGNAL_MISSING.",
         "Reject a missing/quoted/inline/widget marker, actual trailing authored prose, ambiguous body or role metadata, and unknown card structures; retain prior attachment/draft regressions.",
         "Test synthetic grouped cards, normal responses, single/multiple cards, card labels and controls, ordinary turn actions, and negative cases; independently review exact head and test actual owner outcome before accepting the defect.",
-        "Preserve permissions, manual controls, genuine alerts, archive lifecycle, data, existing protocol and no CI. Keep documentation in an existing supported repository directory and verify native updater compatibility before catalog publication."
+        "Preserve permissions, manual controls, genuine alerts, archive lifecycle, data, existing protocol and no CI. Keep documentation in an existing supported repository directory and verify native updater compatibility before catalog publication.",
+        "New default delay 0; one-time persisted migration of old 10-second defaults for all saved conversations and profiles, including archives, preserving custom non-10 values and subsequent user edits. No changes to check cadence or existing eligibility/controls; test migration and restart."
       ],
       "output": "Feature branch, PR, exact-head test evidence and independent QA",
-      "pr": null,
-      "head": null,
+      "pr": 56,
+      "head": "f45341869b5b1e19bbee461b59e1a873c85bf8a4",
       "evidence": [
         {
           "type": "owner_pc_failure",
@@ -1669,9 +1672,20 @@
           "type": "owner_dom_evidence_sanitized",
           "source": "https://github.com/michalholes/agentMason/issues/44#issuecomment-7733104202",
           "result": "Actual resource-row structure and sibling label metadata confirmed; existing artifact selectors absent; exact parser branch not verified"
+        },
+        {
+          "type": "developer_handoff",
+          "head": "f45341869b5b1e19bbee461b59e1a873c85bf8a4",
+          "source": "https://github.com/michalholes/agentMason/issues/44#issuecomment-7733218781",
+          "result": "62/62 artifact DOM, 65/65 prior signal/send, 23/23 draft/probe, 14/14 alert, 67/67 relevant Node, 17/17 updater developer-reported PASS; live NOT RUN"
+        },
+        {
+          "type": "owner_followup_assignment",
+          "head": "f45341869b5b1e19bbee461b59e1a873c85bf8a4",
+          "source": "https://github.com/michalholes/agentMason/issues/44#issuecomment-7733330240"
         }
       ],
-      "remaining": "Sanitized actual document resource-row HTML supplied and recorded. Existing selectors do not recognize observed card; labels are outside preview button. Exact parser branch/ancestor relationship not established. Implement functional correction using verified layout and independent QA."
+      "remaining": "Resource-card implementation handed off at PR #56; owner-requested default delay and migration follow-up assigned before independent review of updated head."
     },
     {
       "id": "AM-028",
