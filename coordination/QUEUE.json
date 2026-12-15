@@ -1718,6 +1718,13 @@
           "merge": "1c8fdeb5e26049e165aa0232e400a0fb4ded25bf",
           "source": "https://github.com/michalholes/agentMason/issues/48#issuecomment-7730885401",
           "development_candidate": "5ed592255dd19dc5865532be569c43a95ae42063"
+        },
+        {
+          "type": "owner_test_catalog_approval",
+          "version": "0.3.22",
+          "head": "5ed592255dd19dc5865532be569c43a95ae42063",
+          "source": "https://github.com/michalholes/agentMason/issues/19#issuecomment-7730941171",
+          "catalog": "https://github.com/michalholes/agentMason/blob/main/approved-test-build.json"
         }
       ],
       "target": "0.4.0",
@@ -1738,7 +1745,7 @@
         "Targeted synthetic tests for close/reopen, different tab ID, temporary unavailable observations, duplicate tabs, manual archives, stop/pause, restart and history/counter preservation; relevant regressions and independent exact-head QA. No live account actions, new permissions or CI."
       ],
       "output": "Feature branch, PR, exact head, test evidence and independent QA.",
-      "remaining": "Independent focused offline PASS and PR #49 merged into 0.3.22. Owner reports testing complete; specific owner PC outcomes and combined exact-candidate regression not separately documented. Test catalog approval pending."
+      "remaining": "Independent focused offline PASS and PR #49 integrated. Owner-approved test build 0.3.22 published. Combined exact-candidate regression and specific live PC outcomes not separately documented."
     },
     {
       "id": "AM-029",
