@@ -39,7 +39,7 @@ export function transition(a,action,now=Date.now()) {
 // Only a GitHub-originated stop can be reopened automatically. Explicit user
 // stops, pauses, uncertain sends and exhausted cycle limits remain untouched.
 export function isGithubStopped(a){
-  return a.mode==='stopped'&&a.state==='STOPPED'&&['GH_STOP','ISSUE_CLOSED'].includes(a.reason)&&a.config.github.enabled&&!a.pending&&!a.dispatch&&!(a.config.maxCycles&&a.cycles>=a.config.maxCycles);
+  return a.archivedAt==null&&a.mode==='stopped'&&a.state==='STOPPED'&&['GH_STOP','ISSUE_CLOSED'].includes(a.reason)&&a.config.github.enabled&&!a.pending&&!a.dispatch&&!(a.config.maxCycles&&a.cycles>=a.config.maxCycles);
 }
 export function canReopen(a,gh){
   return isGithubStopped(a)&&gh?.kind==='ready'&&gh.reason==='GH_READY'&&a.config.github.map.ready.includes(gh.status);

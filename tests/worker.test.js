@@ -8,14 +8,14 @@ const agents=Array.from({length:15},(_,i)=>transition(newAgent(`https://chatgpt.
 let store={watchdog:{agents,history:[],language:'sk',theme:'system',token:'test-token',profiles:[]}};
 const tabs=agents.map(a=>({id:a.tabId,url:a.url,title:a.config.packageId,status:'complete'}));
 const probes=new Map(tabs.map(t=>[t.id,{kind:'idle',signalId:'signal-'+t.id}]));
-const submitted=[],notifications=[],badgeTexts=[],draftRequests=[];let listener,alarmListener;
+const submitted=[],notifications=[],badgeTexts=[],draftRequests=[];let listener,alarmListener,removedListener,createdListener,updatedListener,failTabQuery=false;
 const issueOverrides=new Map();
 let discoveryPermission=true,discoveryReads=0;
 const event=()=>({addListener(){}});
 globalThis.chrome={
  storage:{local:{get:async k=>({[k]:copy(store[k])}),set:async o=>{Object.assign(store,copy(o));},setAccessLevel:async()=>{}}},
  permissions:{contains:async()=>discoveryPermission},
- tabs:{query:async()=>copy(tabs),get:async id=>copy(tabs.find(t=>t.id===id))},
+ tabs:{query:async()=>{if(failTabQuery)throw Error("fixture tab inventory unavailable");return copy(tabs);},get:async id=>copy(tabs.find(t=>t.id===id)),onRemoved:{addListener:fn=>{removedListener=fn;}},onCreated:{addListener:fn=>{createdListener=fn;}},onUpdated:{addListener:fn=>{updatedListener=fn;}}},
  alarms:{get:async()=>({name:'watchdog-tick'}),create:async()=>{},onAlarm:{addListener:fn=>{alarmListener=fn;}}},
  notifications:{create:async(id,options)=>{notifications.push({id,...options});},onClicked:event()},
  runtime:{id:'fixture',getURL:path=>'chrome-extension://fixture/'+path,onMessage:{addListener:fn=>{listener=fn;}},onInstalled:event(),onStartup:event()},
@@ -628,4 +628,26 @@ test('manual Pause, bulk Pause, Stop, alert and uncertain-send prevent draft rec
    assert.equal(submitted.length,sends);
   }
  }finally{store=oldStore;tabs.splice(0,tabs.length,...oldTabs);globalThis.fetch=oldFetch;for(let i=8410;i<=8414;i++){probes.delete(i);issueOverrides.delete(i);}}
+});
+
+test('tab events archive and restore the same record without monitoring or submission',async()=>{
+ const oldStore=store,oldTabs=copy(tabs);store={watchdog:{agents:[],history:[],language:'en',theme:'system',profiles:[],automationEnabled:false}};tabs.splice(0,tabs.length);
+ const a=fixtureAgent(8501,{status:'WAITING'}),initial=copy(stateOf(a)),sent=submitted.length;
+ try{
+  tabs[0].discarded=true;updatedListener(a.tabId,{discarded:true});await rpc('list');assert.equal(stateOf(a).archivedAt,undefined);
+  tabs[0].discarded=false;tabs.push({...tabs[0],id:8502});tabs.shift();removedListener(8501);await rpc('list');assert.equal(stateOf(a).archivedAt,undefined);
+  tabs.splice(0,tabs.length);failTabQuery=true;removedListener(8502);await assert.rejects(rpc('list'),/inventory unavailable/);assert.equal(stateOf(a).archivedAt,undefined);
+  failTabQuery=false;await rpc('check');assert.equal(stateOf(a).archiveOrigin,'availability');assert.equal(stateOf(a).cycles,initial.cycles);
+  const archived=copy(stateOf(a));await rpc('check');assert.deepEqual(stateOf(a),archived);
+  // Simulate persistence across reload: load() reads a fresh JSON-cloned record.
+  store.watchdog=JSON.parse(JSON.stringify(store.watchdog));
+  tabs.push({id:8503,url:a.url,status:'complete'});createdListener(tabs[0]);await rpc('list');
+  const b=stateOf(a);assert.equal(b.archivedAt,undefined);assert.equal(b.tabId,8503);assert.equal(b.id,a.id);assert.equal(b.mode,'running');assert.equal(b.state,'CHECKING');assert.deepEqual(b.config,initial.config);assert.equal(b.cycles,initial.cycles);assert.equal(b.lastSent,initial.lastSent);
+  assert.equal(store.watchdog.agents.length,1);assert.equal(submitted.length,sent);assert.equal(store.watchdog.automationEnabled,false);
+  assert.deepEqual(store.watchdog.history.map(h=>h.event),['RESTORED','ARCHIVED']);
+  tabs.splice(0,tabs.length);removedListener(8503);await rpc('list');assert.equal(stateOf(a).archiveOrigin,'availability');
+  await rpc('all',{action:'stop'});tabs.push({id:8504,url:a.url,status:'complete'});createdListener(tabs[0]);await rpc('list');
+  assert.equal(stateOf(a).mode,'stopped');assert.equal(stateOf(a).reason,'USER');assert.equal(stateOf(a).cycles,initial.cycles);
+  assert.equal(submitted.length,sent);
+ }finally{failTabQuery=false;store=oldStore;tabs.splice(0,tabs.length,...oldTabs);probes.delete(a.tabId);issueOverrides.delete(a.tabId);}
 });
