@@ -240,6 +240,10 @@ Official Web Store identity, distribution configuration, migration and supervise
 
 ## Version history
 
+### 0.3.20 — Draft recovery development build (not released)
+
+- AM-027 PR #47: automatic restoration of existing monitoring after verified temporary draft clearance and corrected attachment-bearing response observation. Independent focused offline QA passed; owner PC and combined regression remain outstanding. No approved catalog entry or stable release.
+
 ### 0.3.19 — Monitoring diagnostics development build (not released)
 
 - Integrate AM-027 read-only observation of draft-paused conversations and artifact-related diagnostics. Independent focused offline QA passed on PR #45. Execution controls and parsing are unchanged; automatic continuation after drafts or attachments is not fixed or accepted. Combined full regression and owner PC retest remain outstanding. No stable release or approved update catalog entry.
