@@ -1327,7 +1327,7 @@
       "issue": 44,
       "role": "A03",
       "role_name": "Monitoring lifecycle and pause diagnostics",
-      "status": "INTEGRATED",
+      "status": "BLOCKED",
       "target": "0.4.0",
       "dependencies": [
         "AM-003",
@@ -1335,11 +1335,9 @@
       ],
       "base": "86fb9fa7afd1410542cd68672261818073f04ce4",
       "branch": "am-027-monitoring-observation",
-      "scope": "Keep read-only observation of explicitly monitored conversations during a temporary draft-related pause and automatically refresh diagnostic status when the draft is no longer present. Separate observational state from execution state. Show the resolved draft condition and actionable user-review/resume status without changing dispatch eligibility. Clarify UI_ALERT as a distinct unresolved alert rather than a timeout. No automatic prompt submission, automatic execution rearming, dismissal of alerts, change to existing pause/stop safeguards, additional permission or stored conversation contents.\nOwner PC follow-up — downloadable artifacts (2026-12-15): the owner reports continued monitoring failures on responses containing downloadable attachments. Earlier owner screenshots showed a visible completed response and a SIGNAL_RESPONSE_BODY_MISSING diagnostic; the attachment's causal role has not been established. Extend AM-027 with a read-only investigation and accurate diagnostic presentation for responses containing downloadable document/spreadsheet/PDF/other artifact cards, using fictional local fixtures. Distinguish observed artifact presence, missing/unavailable response information and genuinely unknown observations; report what is actually known, without treating artifact presence as execution authorization or inferring completion. Do not fetch artifact contents, collect transcript contents, alter response/signal parsing used by execution, change dispatch eligibility or rearm execution. Preserve existing behavior of the independently reviewed draft-pause diagnostics. Provide a clear user-review indication for an unverified response. Report whether the reported defect can be reproduced within this observation-only scope and any remaining limitation. Retain the existing A03 claim, original assigned base and PR #45; update its exact head, add focused diagnostic fixtures (ordinary response, attachment-bearing response, attachment-only response, unavailable/unknown observation), and hand off for independent QA. No live account actions, new permissions or changes to protocol.",
+      "scope": "Keep read-only observation of explicitly monitored conversations during a temporary draft-related pause and automatically refresh diagnostic status when the draft is no longer present. Separate observational state from execution state. Show the resolved draft condition and actionable user-review/resume status without changing dispatch eligibility. Clarify UI_ALERT as a distinct unresolved alert rather than a timeout. No automatic prompt submission, automatic execution rearming, dismissal of alerts, change to existing pause/stop safeguards, additional permission or stored conversation contents.\nOwner PC follow-up — downloadable artifacts (2026-12-15): the owner reports continued monitoring failures on responses containing downloadable attachments. Earlier owner screenshots showed a visible completed response and a SIGNAL_RESPONSE_BODY_MISSING diagnostic; the attachment's causal role has not been established. Extend AM-027 with a read-only investigation and accurate diagnostic presentation for responses containing downloadable document/spreadsheet/PDF/other artifact cards, using fictional local fixtures. Distinguish observed artifact presence, missing/unavailable response information and genuinely unknown observations; report what is actually known, without treating artifact presence as execution authorization or inferring completion. Do not fetch artifact contents, collect transcript contents, alter response/signal parsing used by execution, change dispatch eligibility or rearm execution. Preserve existing behavior of the independently reviewed draft-pause diagnostics. Provide a clear user-review indication for an unverified response. Report whether the reported defect can be reproduced within this observation-only scope and any remaining limitation. Retain the existing A03 claim, original assigned base and PR #45; update its exact head, add focused diagnostic fixtures (ordinary response, attachment-bearing response, attachment-only response, unavailable/unknown observation), and hand off for independent QA. No live account actions, new permissions or changes to protocol.\n\nOwner requirement (2026-12-15): automatic continuation after a temporary draft condition clears, without a separate Resume click or manual continuation message. Diagnostic-only recovery is insufficient. Supported execution path not established; no bypass authorized.",
       "ownership": [
-        "Read-only diagnostic observation lifecycle",
-        "Dashboard diagnostic state presentation",
-        "Dedicated tests and documentation"
+        "Integrated diagnostic subset retained; no active source assignment for blocked execution requirement."
       ],
       "acceptance": [
         "An already monitored conversation observed with DRAFT_PRESENT remains visible as a temporary draft condition; read-only status observations continue and counters/history are preserved.",
@@ -1347,7 +1345,8 @@
         "Execution remains paused under the existing controls; only explicit existing user action can rearm it. Preserve all continuation, manual Pause/Stop, uncertain-send, GitHub, cycle-limit and global controls; no calls to dispatch from observational monitoring.",
         "UI_ALERT is shown distinctly with actionable explanation; never dismiss or reinterpret an actual warning as cleared without evidence.",
         "Both locales and themes, existing profiles and persisted local data remain compatible; use fictional fixtures, no live account actions, no hosted CI. Record targeted tests and independent exact-head QA.",
-        "Read-only artifact-related diagnostics distinguish observed attachment-bearing output, unavailable response information and unknown state, with fictional regression fixtures; no execution parser or eligibility changes, no artifact/transcript collection, and no inferred readiness."
+        "Read-only artifact-related diagnostics distinguish observed attachment-bearing output, unavailable response information and unknown state, with fictional regression fixtures; no execution parser or eligibility changes, no artifact/transcript collection, and no inferred readiness.",
+        "Outstanding owner acceptance: previously active workflow continues after draft clearance without additional manual Resume or continuation input, through a supported permitted mechanism; existing manual stops and safeguards remain respected. FAIL on owner PC retest; implementation BLOCKED. Prior diagnostic PASS is not acceptance of this outcome."
       ],
       "output": "Feature branch, PR, exact-head test evidence and independent QA",
       "pr": 45,
@@ -1397,9 +1396,14 @@
           "head": "757f16b8c8ec78db14e4fbc1a8f83b6d288362df",
           "merge": "c216ddf81440203b31d349237b7265c42db48e2f",
           "source": "https://github.com/michalholes/agentMason/pull/45"
+        },
+        {
+          "type": "owner_pc_retest",
+          "source": "https://github.com/michalholes/agentMason/issues/44#issuecomment-7728502301",
+          "result": "Draft clearance recognized PASS; execution remains paused requesting Resume; requested automatic continuation FAIL."
         }
       ],
-      "remaining": "Read-only draft observation and artifact diagnostics integrated after independent offline QA. Owner PC diagnostic retest and combined full regression outstanding. Automatic rearming/submission and actual execution parser failure are not fixed or accepted."
+      "remaining": "Diagnostic subset integrated (PR #45, 0.3.19); owner-required automatic continuation after draft clearance FAIL on PC retest. BLOCKED pending a supported execution path; no implementation assignment or safeguard bypass authorized. Combined regression outstanding."
     }
   ],
   "requirements": [
