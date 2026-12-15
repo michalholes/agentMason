@@ -208,17 +208,12 @@
       "output": "Independent evidence in Issue #18; explicit live status.",
       "remaining": "Original pending-discovery browser checks passed on combined AM-003 candidate. Supervised real Chrome observation and final combined release acceptance remain outstanding; no repetition of completed tests.",
       "review_assignment": {
-        "package": "AM-027",
-        "pr": 47,
-        "candidate": "1621ccb14bdbecb9007e0cd1e8ba15cbfc1436e8",
+        "package": "AM-025",
+        "pr": 46,
+        "candidate": "d247308d28889ea12e11888856714ba45487a126",
         "status": "assigned",
         "source": "https://github.com/michalholes/agentMason/issues/18#issuecomment-7729434544",
-        "disposition": "Retest repaired parser then independently review AM-025",
-        "next": {
-          "package": "AM-025",
-          "pr": 46,
-          "candidate": "d247308d28889ea12e11888856714ba45487a126"
-        }
+        "disposition": "Independent installer QA next; AM-027 focused review completed and integrated; combined regression pending"
       }
     },
     {
@@ -1421,7 +1416,7 @@
       "issue": 44,
       "role": "A03",
       "role_name": "Monitoring lifecycle and pause diagnostics",
-      "status": "REVIEW",
+      "status": "INTEGRATED",
       "target": "0.4.0",
       "dependencies": [
         "AM-003",
@@ -1532,9 +1527,22 @@
           "type": "qa_assignment",
           "head": "1621ccb14bdbecb9007e0cd1e8ba15cbfc1436e8",
           "source": "https://github.com/michalholes/agentMason/issues/18#issuecomment-7729434544"
+        },
+        {
+          "type": "independent_qa",
+          "head": "1621ccb14bdbecb9007e0cd1e8ba15cbfc1436e8",
+          "source": "https://github.com/michalholes/agentMason/issues/18#issuecomment-7729462185",
+          "result": "33/33 artifact, 23/23 probe, 65/65 signal PASS; previous parser findings resolved; live NOT RUN"
+        },
+        {
+          "type": "integration",
+          "head": "1621ccb14bdbecb9007e0cd1e8ba15cbfc1436e8",
+          "merge": "794b95deb578f4df4c58d449df44caa8885aa696",
+          "source": "https://github.com/michalholes/agentMason/pull/47",
+          "development_candidate": "91b81e119e08627ebeac848ba298e53dfa004f76"
         }
       ],
-      "remaining": "A02 found parser regression at prior head; developer repaired and handed off new head. Independent retest and actual mergeability verification assigned; owner PC outcome unverified."
+      "remaining": "Focused independent offline QA PASS; merged PR #47; development 0.3.20. Owner PC recovery and live attachment layouts NOT RUN; combined regression pending."
     }
   ],
   "requirements": [
