@@ -84,6 +84,36 @@ export function probePage(request=null){
    }
    return b;
  };
+ // In artifact-bearing heading layouts the recognized body is not necessarily
+ // the whole assistant turn. Reject visible content after it unless it is
+ // positively identified as control-only UI chrome. Include direct text nodes.
+ const hasUnverifiedTail=body=>{
+   const tail=[];
+   for(let n=body.nextSibling;n;n=n.nextSibling){
+     if(n.nodeType===Node.ELEMENT_NODE&&
+       (n.matches('[data-conversation-role],[data-message-author-role]')||n.querySelector('[data-conversation-role],[data-message-author-role]')))break;
+     tail.push(n);
+   }
+   const visibleText=n=>{
+     const p=n.parentElement;
+     if(!p||!n.nodeValue?.trim()||p.closest('[hidden],[aria-hidden="true"]')||
+       getComputedStyle(p).visibility==='hidden')return false;
+     const r=document.createRange();r.selectNodeContents(n);return r.getClientRects().length>0;
+   };
+   return tail.some(n=>{
+     if(n.nodeType===Node.TEXT_NODE)return visibleText(n);
+     if(n.nodeType!==Node.ELEMENT_NODE||artifactChrome(n))return false;
+     // Only established action-control containers containing actual controls,
+     // with no visible text outside them, are exempted.
+     const actions=n.matches('.turn-action-controls')&&visible(n);
+     const walker=document.createTreeWalker(n,NodeFilter.SHOW_TEXT);
+     while(walker.nextNode()){
+       const t=walker.currentNode;
+       if(visibleText(t)&&!(actions&&n.contains(t.parentElement.closest('button,[role="button"]'))))return true;
+     }
+     return false;
+   });
+ };
  const messages=()=>headingMode()?[...document.querySelectorAll(headingSelector)].filter(headingPresent):[...document.querySelectorAll(turnSelector)].filter(e=>turnVisible(e)&&!e.parentElement?.closest(turnSelector));
  const validId=id=>typeof id==='string'&&/^[-\w:.]{1,200}$/.test(id);
  // The ID may be on the role element, its exclusive turn wrapper, or its content wrapper.
@@ -181,6 +211,16 @@ export function probePage(request=null){
    if(!turns.some(e=>role(e)==='user'))return {id:null,reason:'SIGNAL_USER_TURN_MISSING'};
    const modernBody=headingMode()?responseBody(last):null;
    if(headingMode()&&!modernBody)return {id:null,reason:'SIGNAL_RESPONSE_BODY_MISSING'};
+   if(modernBody){
+     // Apply the additional tail check to every artifact-associated layout,
+     // including cards before, within or after the body.
+     let artifact=!!modernBody.querySelector(artifactWidget);
+     for(let e=last.nextElementSibling;e;e=e.nextElementSibling){
+       if(e.matches('[data-conversation-role],[data-message-author-role]')||e.querySelector('[data-conversation-role],[data-message-author-role]'))break;
+       if(e.matches(artifactWidget)||e.querySelector(artifactWidget))artifact=true;
+     }
+     if(artifact&&hasUnverifiedTail(modernBody))return {id:null,reason:'SIGNAL_MISSING'};
+   }
    const bodies=modernBody?[modernBody]:[...last.querySelectorAll('.markdown,[data-message-content]')].filter(visible);
    // Outermost content containers prevent counting nested markdown wrappers twice.
    const roots=bodies.filter(e=>!bodies.some(other=>other!==e&&other.contains(e)));
