@@ -27,5 +27,27 @@ with sync_playwright() as p:
         got=page.evaluate('() => {'+code+'\nreturn probePage();}')
         assert got['kind']==kind and got.get('reason')==reason,(name,got)
         print('PASS',name,got)
+    # All requests are intercepted; this is a fictional local DOM, not a live account.
+    page.route('**/*',lambda route:route.fulfill(status=200,content_type='text/html',body='<html></html>'))
+    page.goto('https://chatgpt.com/c/fixture-draft')
+    draft_cases=[
+      ('draft present','<textarea id="prompt-textarea">Unsent fixture</textarea>',{'kind':'blocked','reason':'DRAFT_PRESENT'}),
+      ('draft cleared','<textarea id="prompt-textarea"></textarea>',{'kind':'idle','draftAbsent':True}),
+      ('busy and clear','<textarea id="prompt-textarea"></textarea><button data-testid="stop-button">Stop</button>',{'kind':'busy','draftAbsent':True}),
+      ('busy with draft','<textarea id="prompt-textarea">Unsent fixture</textarea><button data-testid="stop-button">Stop</button>',{'kind':'blocked','reason':'DRAFT_PRESENT'}),
+      ('busy missing composer','<button data-testid="stop-button">Stop</button>',{'kind':'unknown','reason':'COMPOSER_MISSING'}),
+      ('disabled composer','<textarea id="prompt-textarea" disabled></textarea>',{'kind':'blocked','reason':'COMPOSER_DISABLED'}),
+      ('alert with empty draft','<textarea id="prompt-textarea"></textarea><div role="alert">Fixture warning</div>',{'kind':'blocked','reason':'UI_ALERT'}),
+      ('ambiguous composer','<textarea id="prompt-textarea"></textarea><textarea data-testid="composer-input"></textarea>',{'kind':'unknown','reason':'COMPOSER_AMBIGUOUS'}),
+    ]
+    for name,html,expected in draft_cases:
+        page.set_content('<style>[contenteditable],textarea{min-height:20px;min-width:100px}</style>'+html+'<div data-message-author-role="assistant">Synthetic marker</div>')
+        got=page.evaluate('() => {'+code+'\nreturn probePage({action:"observeDraft",key:"https://chatgpt.com/c/fixture-draft",signal:true});}')
+        assert got==expected,(name,got)
+        print('PASS read-only',name)
+    wrong=page.evaluate('() => {'+code+'\nreturn probePage({action:"observeDraft",key:"https://chatgpt.com/c/different"});}')
+    assert wrong=={'kind':'unknown','reason':'TAB_CHANGED'},wrong
+    print('PASS read-only wrong conversation identity')
     browser.close()
+    print(f'{len(draft_cases)+1}/{len(draft_cases)+1} read-only draft DOM cases passed')
 print(f'{len(fixtures)}/{len(fixtures)} synthetic DOM tests passed')

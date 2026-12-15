@@ -29,3 +29,28 @@ export function diagnosticAlerts(agent,settings,health,now=Date.now()){
   if(s.inactivityMinutes>0&&d.lastProbeKind==='idle'&&Number.isFinite(d.idleSince)&&now-d.idleSince>=s.inactivityMinutes*60000)alerts.push('INACTIVITY');
   return alerts;
 }
+
+// A draft pause is an execution state; observations never modify that state.
+// Missing/ambiguous checks cannot prove the draft has disappeared.
+export function isDraftPaused(agent){
+  return agent?.archivedAt==null&&agent?.mode==='paused'&&agent?.reason==='DRAFT_PRESENT';
+}
+export function draftObservationDue(agent,force=false,now=Date.now()){
+  return isDraftPaused(agent)&&(force||now-(agent.diagnostics?.draftObservation?.checkedAt??agent.lastCheck??0)>=agent.config.interval*1000);
+}
+export function observeDraftDiagnostic(previous,tab,probe,now=Date.now()){
+  const health=tabHealth(tab);
+  let status='unverified';
+  if(health==='available'){
+    if(probe?.kind==='blocked'&&probe.reason==='DRAFT_PRESENT')status='present';
+    else if(probe?.kind==='blocked'&&probe.reason==='UI_ALERT')status='alert';
+    else if(['idle','busy'].includes(probe?.kind)&&probe.draftAbsent===true)status='cleared';
+  }
+  return {...observeDiagnostic(previous,tab,probe,now),draftObservation:{status,checkedAt:now}};
+}
+export function draftObservationLabel(agent,health){
+  if(!isDraftPaused(agent))return null;
+  if(health!=='available')return 'DRAFT_OBSERVATION_UNVERIFIED';
+  const status=agent.diagnostics?.draftObservation?.status;
+  return ({present:'DRAFT_PRESENT',cleared:'DRAFT_OBSERVATION_CLEARED',alert:'DRAFT_OBSERVATION_ALERT',unverified:'DRAFT_OBSERVATION_UNVERIFIED'})[status]??'DRAFT_OBSERVATION_PENDING';
+}

@@ -8,7 +8,7 @@ const agents=Array.from({length:15},(_,i)=>transition(newAgent(`https://chatgpt.
 let store={watchdog:{agents,history:[],language:'sk',theme:'system',token:'test-token',profiles:[]}};
 const tabs=agents.map(a=>({id:a.tabId,url:a.url,title:a.config.packageId,status:'complete'}));
 const probes=new Map(tabs.map(t=>[t.id,{kind:'idle',signalId:'signal-'+t.id}]));
-const submitted=[],notifications=[],badgeTexts=[];let listener,alarmListener;
+const submitted=[],notifications=[],badgeTexts=[],draftRequests=[];let listener,alarmListener;
 const issueOverrides=new Map();
 let discoveryPermission=true,discoveryReads=0;
 const event=()=>({addListener(){}});
@@ -27,6 +27,7 @@ globalThis.chrome={
      assert.equal(persisted.state,'SENDING');assert.equal(persisted.dispatch.signalId,request.signalId);assert.ok(persisted.consumedSignals.includes(request.signalId));
      submitted.push(id);return [{result:id===4?{kind:'not_sent',reason:'SEND_UNCERTAIN'}:{kind:'sent'}}];
    }
+   if(request.action==='observeDraft'){draftRequests.push({id,...request});assert.equal(request.key,tabs.find(t=>t.id===id).url);assert.equal(request.signal,undefined);}
    return [{result:copy(probes.get(id))}];
  }},
 };
@@ -509,4 +510,37 @@ test('general selection revalidates scan identity and saved settings without rea
   assert.equal((await add(rows)).skipped,2);
   assert.equal(store.watchdog.agents.length,0);assert.equal(reads,0);
  }finally{store=oldStore;tabs.splice(0,tabs.length,...oldTabs);globalThis.fetch=oldFetch;}
+});
+
+test('draft pause is checked by the alarm without rearming execution or changing counters or history',async()=>{
+ const oldStore=store,oldTabs=copy(tabs),oldFetch=globalThis.fetch;
+ store={watchdog:{agents:[],history:[],language:'en',theme:'system',profiles:[],automationEnabled:false}};
+ tabs.splice(0,tabs.length);
+ const a=fixtureAgent(8401,{status:'ACTIVE'});let reads=0;
+ globalThis.fetch=async()=>{reads++;return {ok:true,json:async()=>({state:'open',labels:[{name:'ACTIVE'}]})};};
+ const sends=submitted.length;
+ const row=async()=>(await rpc('list')).agents.find(x=>x.id===a.id);
+ const alarm=async()=>{alarmListener({name:'watchdog-tick'});return row();};
+ try{
+  probes.set(a.tabId,{kind:'blocked',reason:'DRAFT_PRESENT'});
+  await rpc('check');assert.equal((await row()).draftObservationLabel,'DRAFT_PRESENT');
+  const before=copy(stateOf(a)),history=copy(store.watchdog.history),initialReads=reads,requests=draftRequests.length;
+  assert.equal(before.mode,'paused');assert.equal(before.reason,'DRAFT_PRESENT');
+  probes.set(a.tabId,{kind:'idle',draftAbsent:true,signalId:'unread-marker'});
+  assert.equal((await alarm()).draftObservationLabel,'DRAFT_PRESENT');assert.equal(draftRequests.length,requests);
+  stateOf(a).diagnostics.draftObservation.checkedAt=Date.now()-60000;
+  assert.equal((await alarm()).draftObservationLabel,'DRAFT_OBSERVATION_CLEARED');
+  assert.equal(draftRequests.length,requests+1);
+  assert.deepEqual({...stateOf(a),diagnostics:undefined},{...before,diagnostics:undefined});
+  assert.deepEqual(store.watchdog.history,history);assert.equal(reads,initialReads);assert.equal(submitted.length,sends);
+  for(const [probe,label] of [[{kind:'unknown'},'DRAFT_OBSERVATION_UNVERIFIED'],[{kind:'blocked',reason:'UI_ALERT'},'DRAFT_OBSERVATION_ALERT'],[{kind:'blocked',reason:'DRAFT_PRESENT'},'DRAFT_PRESENT'],[{kind:'busy',draftAbsent:true},'DRAFT_OBSERVATION_CLEARED']]){
+   probes.set(a.tabId,probe);await rpc('check');assert.equal((await row()).draftObservationLabel,label);
+   assert.equal(stateOf(a).reason,'DRAFT_PRESENT');
+  }
+  tabs[0].discarded=true;await rpc('check');assert.equal((await row()).draftObservationLabel,'DRAFT_OBSERVATION_UNVERIFIED');tabs[0].discarded=false;
+  await rpc('action',{id:a.id,action:'resume'});assert.equal(stateOf(a).mode,'running');assert.equal((await row()).draftObservationLabel,null);
+  await rpc('action',{id:a.id,action:'pause'});const n=draftRequests.length;await rpc('check');assert.equal(draftRequests.length,n);
+  await rpc('action',{id:a.id,action:'stop'});await rpc('check');assert.equal(draftRequests.length,n);
+  assert.equal(submitted.length,sends);assert.equal(reads,initialReads);
+ }finally{store=oldStore;tabs.splice(0,tabs.length,...oldTabs);globalThis.fetch=oldFetch;probes.delete(a.tabId);issueOverrides.delete(a.tabId);}
 });

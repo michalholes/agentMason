@@ -1,6 +1,13 @@
 // Isolated-world UI probe. Only the exact final marker, opaque turn ID and observational UI metadata leave the page.
 // No message body is returned, stored, transmitted, or used to diagnose work blockers.
 export function probePage(request=null){
+ // This read-only request verifies the conversation identity in the page itself.
+ const observingDraft=request?.action==='observeDraft';
+ if(observingDraft){
+   try{const u=new URL(location.href),m=u.pathname.match(/(?:^|\/)c\/([a-zA-Z0-9-]+)\/?$/);
+     if(u.origin!=='https://chatgpt.com'||!m||`https://chatgpt.com/c/${m[1]}`!==request.key)return {kind:'unknown',reason:'TAB_CHANGED'};
+   }catch{return {kind:'unknown',reason:'TAB_CHANGED'};}
+ }
  const visible=e=>!!e&&e.isConnected&&e.getClientRects().length>0&&getComputedStyle(e).visibility!=='hidden'&&getComputedStyle(e).display!=='none'&&!e.closest('[hidden],[aria-hidden="true"]');
  const pick=s=>[...document.querySelectorAll(s)].find(visible);
  const stopSelector='button[data-testid="stop-button"],button[data-testid="stop-generating-button"],button[aria-label="Stop generating"],button[aria-label="Stop streaming"],button[aria-label="Zastaviť generovanie"],button[aria-label="Zastaviť odpoveď"]';
@@ -8,7 +15,7 @@ export function probePage(request=null){
  const blocked=()=>pick('[role="alertdialog"],[role="dialog"][aria-modal="true"],[role="alert"],button[data-testid="approve-button"],button[data-testid="confirm-button"],button[data-testid="allow-button"],button[aria-label="Approve"],button[aria-label="Allow once"],button[aria-label="Confirm"],button[aria-label="Povoliť"],button[aria-label="Potvrdiť"]');
  const stop=pick(stopSelector),send=pick(sendSelector);
  if(blocked())return {kind:'blocked',reason:'UI_ALERT'};
- if(stop)return {kind:'busy'};
+ if(stop&&!observingDraft)return {kind:'busy'};
  const editable='textarea,[contenteditable="true"],[contenteditable="plaintext-only"],[role="textbox"]';
  const explicit=[...document.querySelectorAll('#prompt-textarea,[data-testid="prompt-textarea"],[data-testid="composer-input"],[data-testid="composer-text-input"]')];
  const candidates=new Set();
@@ -26,6 +33,8 @@ export function probePage(request=null){
  const value=()=>String(composer.value??composer.innerText??'').trim();
  if(!usable())return {kind:'blocked',reason:'COMPOSER_DISABLED'};
  if(value())return {kind:'blocked',reason:'DRAFT_PRESENT'};
+ // Do not inspect transcript contents or continuation markers for paused observations.
+ if(observingDraft)return {kind:stop?'busy':'idle',draftAbsent:true};
  const turnSelector='[data-message-author-role="user"],[data-message-author-role="assistant"]';
  // A display:contents role wrapper has no box, but its rendered text/children may be visible.
  const turnVisible=e=>{
