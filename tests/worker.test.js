@@ -651,3 +651,27 @@ test('tab events archive and restore the same record without monitoring or submi
   assert.equal(submitted.length,sent);
  }finally{failTabQuery=false;store=oldStore;tabs.splice(0,tabs.length,...oldTabs);probes.delete(a.tabId);issueOverrides.delete(a.tabId);}
 });
+
+
+test('explicit individual or bulk Pause cancels archived temporary draft recovery',async()=>{
+ const oldStore=store,oldTabs=copy(tabs);store={watchdog:{agents:[],history:[],language:'en',theme:'system',profiles:[],automationEnabled:true}};tabs.splice(0,tabs.length);
+ const sent=submitted.length;
+ try{
+  for(const [id,action] of [[8510,'pause'],[8511,'all-pause'],[8512,'none']]){
+   const a=fixtureAgent(id,{status:'ACTIVE'});
+   probes.set(id,{kind:'blocked',reason:'DRAFT_PRESENT'});await rpc('check');
+   assert.equal(stateOf(a).reason,'DRAFT_PRESENT');
+   tabs.splice(tabs.findIndex(t=>t.id===id),1);removedListener(id);await rpc('list');
+   assert.equal(stateOf(a).archiveOrigin,'availability');assert.equal(stateOf(a).mode,'paused');
+   if(action==='pause')await rpc('action',{id:a.id,action:'pause'});
+   if(action==='all-pause')await rpc('all',{action:'pause'});
+   assert.equal(stateOf(a).reason,action==='none'?'DRAFT_PRESENT':'USER');
+   const newId=id+100;
+   tabs.push({id:newId,url:a.url,status:'complete'});probes.set(newId,{kind:'idle',draftAbsent:true,signalReason:'SIGNAL_MISSING'});
+   createdListener(tabs.at(-1));await rpc('list');await rpc('check');
+   const b=stateOf(a);assert.equal(b.archivedAt,undefined);assert.equal(b.tabId,newId);assert.equal(b.cycles,3);
+   assert.equal(b.mode,action==='none'?'running':'paused');assert.equal(b.reason,action==='none'?'DRAFT_RECOVERED':'USER');
+   assert.equal(submitted.length,sent);
+  }
+ }finally{store=oldStore;tabs.splice(0,tabs.length,...oldTabs);for(let id=8510;id<=8512;id++){probes.delete(id);probes.delete(id+100);issueOverrides.delete(id);}}
+});

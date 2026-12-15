@@ -3,6 +3,9 @@ import {chatKey} from './core.js';
 
 export const isArchived=a=>a?.archivedAt!=null;
 export const isAvailabilityArchived=a=>isArchived(a)&&a.archiveOrigin==='availability';
+// An archived temporary draft pause retains its prior running intent. Explicit
+// Pause must replace that intent just as it does for an open conversation.
+export const canPauseAvailability=a=>isAvailabilityArchived(a)&&(a.mode==='running'||(a.mode==='paused'&&a.reason==='DRAFT_PRESENT'));
 export const canArchive=a=>!!a&&!isArchived(a)&&a.mode==='stopped'&&!a.pending&&!a.dispatch;
 export function archiveAgent(a,now=Date.now()){
   if(!canArchive(a))throw Error('Only stopped conversations can be archived');
