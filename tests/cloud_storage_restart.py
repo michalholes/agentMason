@@ -40,6 +40,7 @@ with sync_playwright() as p, TemporaryDirectory() as profile:
         !JSON.stringify([snapshot,exported,status]).includes('fictional-password');
     }""")
     print('PASS: real Chrome local storage persists across full browser restart; session storage clears; account isolation, no automatic sync or exported password')
+    page.locator('#settingsToggle').click()
     page.locator('#cloudForgetPassword').wait_for(state='visible')
     from playwright.sync_api import expect
     expect(page.locator('#cloudForgetPassword')).to_be_enabled()

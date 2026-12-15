@@ -46,6 +46,7 @@ with sync_playwright() as p:
     page.on('pageerror',lambda e: errors.append(str(e)))
     page.add_init_script(mock)
     page.goto((root/'dashboard.html').as_uri())
+    page.locator('#settingsToggle').click()
     loc=lambda name:page.locator('#'+name)
     expect(loc('cloudControls')).to_be_visible()
     expect(loc('cloudRememberPassword')).not_to_be_checked()

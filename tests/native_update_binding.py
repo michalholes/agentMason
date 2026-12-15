@@ -36,6 +36,7 @@ with sync_playwright() as p, TemporaryDirectory(prefix='am-native-binding-') as 
         sw = ctx.service_workers[0] if ctx.service_workers else ctx.wait_for_event('serviceworker', timeout=20000)
         ext = sw.url.split('/')[2]
         page = ctx.new_page(); page.goto(f'chrome-extension://{ext}/dashboard.html')
+        page.locator('#settingsToggle').click()
         button = page.locator('#versionNativeStatus')
         result = page.locator('#versionNativeResult')
         expect(button).to_be_visible()
@@ -60,7 +61,7 @@ with sync_playwright() as p, TemporaryDirectory(prefix='am-native-binding-') as 
 
         # A fresh document is the supported correction; extension reload alone
         # does not guarantee that the old dashboard document was replaced.
-        page.reload(); expect(button).to_be_visible()
+        page.reload(); page.locator('#settingsToggle').click(); expect(button).to_be_visible()
         fresh = bindings(page)
         assert fresh == {'granted':True,'send':'function','connect':'function'},fresh
         button.click(); expect(button).to_be_enabled(timeout=20000)
@@ -94,7 +95,7 @@ sys.stdout.buffer.flush()
         for directory in [config/'chromium'/'NativeMessagingHosts',profile/'NativeMessagingHosts']:
             directory.mkdir(parents=True,exist_ok=True)
             (directory/'com.agentmason.updater.json').write_text(json.dumps(manifest))
-        page.reload(); expect(button).to_be_visible()
+        page.reload(); page.locator('#settingsToggle').click(); expect(button).to_be_visible()
         assert not calls.exists(), 'Host ran without explicit click'
         button.click(); expect(button).to_be_enabled(timeout=20000)
         assert calls.read_text()=='status\n',result.inner_text()
