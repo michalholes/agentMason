@@ -50,6 +50,7 @@ function renderPendingDiscovery(){
 }
 // Grouping is presentation-only; never change agent identity or configuration.
 const collapsedProjects=new Set();
+const expandedStatuses=new Set();
 Object.assign(sk,{unassignedProject:'Bez jednoznačného projektového profilu'});
 Object.assign(en,{unassignedProject:'No unambiguous project profile'});
 function groupAgents(agents,profiles,tabs){
@@ -100,6 +101,7 @@ $('dashboardSearch').addEventListener('input',()=>{if(snapshot)render();});
 for(const id of ['dashboardProject','dashboardStatus','dashboardSort'])$(id).addEventListener('change',()=>{if(snapshot)render();});
 $('dashboardReset').onclick=()=>{for(const id of ['dashboardSearch','dashboardProject','dashboardStatus'])$(id).value='';$('dashboardSort').value='activity-desc';if(snapshot)render();};
 function renderProjectRows(agents,renderAgent){
+  const focusedKey=document.activeElement?.dataset?.statusKey;
   const rows=[];
   for(const group of groupAgents(agents,snapshot.profiles,snapshot.tabs)){
     const header=node('tr',null,'project-heading'),cell=node('td');
@@ -122,6 +124,10 @@ function renderProjectRows(agents,renderAgent){
     cell.append(toggle);header.append(cell);rows.push(header,...children);
   }
   $('rows').replaceChildren(...rows);
+  if(focusedKey){
+    const toggle=Array.from($('rows').querySelectorAll('.status-toggle')).find(b=>b.dataset.statusKey===focusedKey&&!b.closest('tr').hidden);
+    toggle?.focus({preventScroll:true});
+  }
 }
 Object.assign(sk,{DRAFT_RECOVERED:'Rozpracovaný text zmizol – sledovanie obnovené',DRAFT_PRESENT:'Rozpracovaný text – dočasné pozastavenie',DRAFT_OBSERVATION_PENDING:'Čaká na kontrolu rozpracovaného textu',DRAFT_OBSERVATION_CLEARED:'Rozpracovaný text už nie je prítomný. Čaká na obnovenie sledovania podľa existujúcich kontrol.',DRAFT_OBSERVATION_UNVERIFIED:'Prítomnosť rozpracovaného textu sa nepodarilo overiť. Sledovanie stavu pokračuje.',DRAFT_OBSERVATION_ALERT:'Zistené upozornenie alebo dialóg. Skontrolujte konverzáciu; stav textu nie je overený.',UI_ALERT:'Upozornenie alebo potvrdzovací dialóg – vyžaduje kontrolu používateľom; nejde o časový limit.'});
 Object.assign(en,{DRAFT_RECOVERED:'Draft cleared – monitoring restored',DRAFT_PRESENT:'Unsent draft – temporary pause',DRAFT_OBSERVATION_PENDING:'Awaiting draft status check',DRAFT_OBSERVATION_CLEARED:'Draft no longer present. Waiting for monitoring recovery under existing checks.',DRAFT_OBSERVATION_UNVERIFIED:'Draft status could not be verified. Status monitoring continues.',DRAFT_OBSERVATION_ALERT:'An alert or dialog was detected. Review the conversation; draft status is unverified.',UI_ALERT:'Alert or confirmation dialog – user review required; not a timeout.'});
@@ -133,7 +139,59 @@ Object.assign(sk,{automationEnabled:'Globálna automatizácia',automationOn:'Zap
 Object.assign(en,{automationEnabled:'Global automation',automationOn:'Enabled',automationOff:'Disabled',automationHint:'Disabling stops automatic registration, start, reopening and prompt submission. Manual monitoring and profile settings are preserved.'});
 Object.assign(sk,{githubLastCheck:'Posledná úspešná kontrola GitHubu',githubLastRequest:'Posledná úspešná požiadavka GitHub',githubBackoff:'GitHub: ďalšia požiadavka najskôr',githubError:'Chyba GitHubu'});
 Object.assign(en,{githubLastCheck:'Last successful GitHub check',githubLastRequest:'Last successful GitHub request',githubBackoff:'GitHub: next request no earlier than',githubError:'GitHub error'});
-function render(){document.documentElement.lang=snapshot.language;document.documentElement.dataset.theme=snapshot.theme;for(const e of document.querySelectorAll('[data-t]'))e.textContent=tr(e.dataset.t);$('language').value=snapshot.language;$('theme').value=snapshot.theme;$('automationEnabled').checked=snapshot.automationEnabled!==false;$('automationStatus').textContent=tr(snapshot.automationEnabled===false?'automationOff':'automationOn');if(!$('diagnosticForm').contains(document.activeElement)){for(const key of ['inactivityMinutes','generationMinutes'])$(key).value=snapshot.diagnosticSettings?.[key]??0;}if(!$('soundForm').contains(document.activeElement)){for(const [id,key] of [['soundGithub','github'],['soundTab','tab'],['soundMonitoring','monitoring']])$(id).checked=snapshot.soundSettings?.[key]===true;}$('tokenState').textContent=tr(snapshot.hasToken?'stored':'notStored');$('registrationSummary').textContent=tr('registrationSummary')+': '+snapshot.profiles.filter(p=>p.autoRegister===true).map(p=>p.name).join(', ').replace(/^$/,'—');const health=snapshot.githubHealth||{};$('githubHealth').textContent=[tr('githubLastRequest')+': '+time(health.lastSuccessAt),health.backoffUntil>Date.now()?tr('githubBackoff')+': '+time(health.backoffUntil):'',health.lastError?tr('githubError')+': '+health.lastError:''].filter(Boolean).join(' · ');const archived=snapshot.agents.filter(isArchived),as=snapshot.agents.filter(a=>!isArchived(a)),showArchive=$('showArchive').checked===true,visible=showArchive?archived:as;$('archiveCount').textContent=tr('archiveCount')+': '+archived.length;$('bulkAgentActions').hidden=showArchive;$('metrics').replaceChildren(...[['total',as.length],['running',as.filter(a=>a.mode==='running').length],['ready',as.filter(a=>a.state==='READY'||a.state==='REVIEW').length],['paused',as.filter(a=>a.mode==='paused').length]].map(([k,v])=>{const n=node('div',null,'metric');n.append(node('span',tr(k)),node('strong',v));return n;}));$('empty').textContent=tr(showArchive?'archiveEmpty':'empty');$('empty').hidden=!!visible.length;renderProjectRows(queryAgents(visible),a=>{const r=node('tr'),name=node('td',null,'conversation-name'),display=agentDisplay(a,snapshot.tabs,snapshot.profiles,titleCache);name.append(node('strong',display.title),node('small',display.details||'—'),node('small',tr(localManual(a)?'localManual':a.config.autoContinue?'signalMode':'manualMode')));const state=node('td');state.append(node('span',isArchived(a)?tr('ARCHIVED'):st(a.state),'tag '+(isArchived(a)?'stop':['READY','GENERATING'].includes(a.state)?'good':['STOPPED','PAUSED'].includes(a.state)?'stop':'wait')),node('small',isArchived(a)?tr(isAvailabilityArchived(a)?'AUTO_ARCHIVED_UNAVAILABLE':'archivedOn')+': '+time(a.archivedAt):(a.draftObservationLabel?tr(a.draftObservationLabel):a.reason?tr(a.reason):'—')));if(isGithubStopped(a))state.append(node('small',snapshot.language==='en'?'Watching for GitHub reopening':'Čaká na opätovné otvorenie na GitHube'));if(a.githubState)state.append(node('small','GitHub: '+(a.githubState.status||a.githubState.kind)));if(a.config.github.enabled)state.append(node('small',tr('githubLastCheck')+': '+time(a.lastGithubSuccess)));state.append(node('small',tr('lastProbeCheck')+': '+time(a.diagnostics?.lastSuccessfulCheck)));for(const label of a.responseDiagnosticLabels||[])state.append(node('small',tr(label)));for(const alert of a.diagnosticAlerts||[])state.append(node('span',tr(alert),'tag wait'));const controls=node('td'),wrap=node('div',null,'actions');if(isArchived(a)){wrap.append(btn(tr('restore'),()=>call('restore',{id:a.id})),btn(tr('open'),()=>call('open',{id:a.id})));if(isAvailabilityArchived(a)){if(canPauseAvailability(a))wrap.append(btn('Pause',()=>call('action',{id:a.id,action:'pause'})));if(a.mode!=='stopped'||['GH_STOP','ISSUE_CLOSED'].includes(a.reason))wrap.append(btn('Stop',()=>call('action',{id:a.id,action:'stop'})));}}else{for(const action of ['start','pause','resume','stop'])wrap.append(btn(action[0].toUpperCase()+action.slice(1),()=>call('action',{id:a.id,action}),action==='start'?a.mode!=='stopped':action==='resume'?a.mode!=='paused':action==='pause'?a.mode!=='running'&&a.reason!=='DRAFT_PRESENT':a.mode==='stopped'&&!isGithubStopped(a)));wrap.append(btn(tr('open'),()=>call('open',{id:a.id})),btn(tr('edit'),()=>edit(a)),btn(tr('remove'),async()=>{if(confirm(tr('removeQ')))await call('remove',{id:a.id});}));if(canArchive(a))wrap.append(btn(tr('archive'),()=>call('archive',{id:a.id})));if(a.state==='READY'&&!a.config.autoContinue)wrap.append(btn(tr('prepare'),async()=>{const r=await call('prepare',{id:a.id});try{await navigator.clipboard.writeText(r.prompt);notice(tr('copied'));}catch{notice(r.prompt);}await call('open',{id:a.id});}));if(a.mode==='paused'&&['SEND_UNCERTAIN','SEND_UNCERTAIN_RESTART'].includes(a.reason)){wrap.append(btn(tr('confirmSent'),async()=>{if(confirm(tr('sentQ')))await call('action',{id:a.id,action:'acknowledgeSent'});}));}if(a.pending){wrap.append(btn(tr('confirmSent'),async()=>{if(confirm(tr('sentQ')))await call('action',{id:a.id,action:'sent'});}),btn(tr('cancel'),()=>call('action',{id:a.id,action:'cancel'})));}}controls.append(wrap);r.append(name,state,node('td',st(a.mode)),node('td',`${a.cycles}${a.config.maxCycles?' / '+a.config.maxCycles:''}`),node('td',time(a.lastActivity)),node('td',time(a.lastSent)),controls);return r;});renderPendingDiscovery();$('history').replaceChildren(...snapshot.history.map(h=>{const r=node('tr');r.append(node('td',time(h.at)),node('td',[h.agent,h.packageId].filter(Boolean).join(' / ')),node('td',h.event));return r;}));}
+Object.assign(sk,{statusDetails:'Podrobnosti stavu',statusWarning:'Upozornenie – otvorte podrobnosti',statusUnderlying:'Stav pred archiváciou'});
+Object.assign(en,{statusDetails:'Status details',statusWarning:'Warning – open details',statusUnderlying:'Underlying status'});
+function statusKey(a){return a.key||a.id;}
+function renderStatus(a,display){
+  const state=node('td',null,'status-cell'),summary=node('div',null,'status-summary');
+  const archived=isArchived(a),key=statusKey(a);
+  summary.append(node('span',archived?tr('ARCHIVED'):st(a.state),'tag '+(archived?'stop':['READY','GENERATING'].includes(a.state)?'good':['STOPPED','PAUSED'].includes(a.state)?'stop':'wait')));
+  const toggle=node('button','i','status-toggle');
+  toggle.type='button';
+  toggle.dataset.statusKey=key;
+  toggle.setAttribute('aria-label',tr('statusDetails')+': '+display.title);
+  const details=node('div',null,'status-details');
+  details.id='status-details-'+encodeURIComponent(key);
+  toggle.setAttribute('aria-controls',details.id);
+  const alerts=a.diagnosticAlerts||[],responseLabels=a.responseDiagnosticLabels||[];
+  // Keep the existing diagnostic categories; a mere artifact observation is not a warning.
+  if(alerts.length||responseLabels.includes('RESPONSE_REVIEW_REQUIRED')||
+     ['UI_ALERT','DRAFT_OBSERVATION_ALERT','DRAFT_OBSERVATION_UNVERIFIED'].includes(a.draftObservationLabel)||
+     a.reason==='UI_ALERT'){
+    const warning=node('span','!','status-warning');
+    warning.setAttribute('role','img');
+    warning.setAttribute('aria-label',tr('statusWarning'));
+    warning.title=tr('statusWarning');
+    summary.append(warning);
+  }
+  summary.append(toggle);
+  const reason=a.draftObservationLabel?tr(a.draftObservationLabel):a.reason?tr(a.reason):'—';
+  if(archived){
+    details.append(node('small',tr(isAvailabilityArchived(a)?'AUTO_ARCHIVED_UNAVAILABLE':'archivedOn')+': '+time(a.archivedAt)));
+    details.append(node('small',tr('statusUnderlying')+': '+st(a.state)));
+  }
+  details.append(node('small',reason));
+  if(isGithubStopped(a))details.append(node('small',snapshot.language==='en'?'Watching for GitHub reopening':'Čaká na opätovné otvorenie na GitHube'));
+  if(a.githubState)details.append(node('small','GitHub: '+(a.githubState.status||a.githubState.kind)));
+  if(a.config.github.enabled)details.append(node('small',tr('githubLastCheck')+': '+time(a.lastGithubSuccess)));
+  details.append(node('small',tr('lastProbeCheck')+': '+time(a.diagnostics?.lastSuccessfulCheck)));
+  for(const label of responseLabels)details.append(node('small',tr(label)));
+  for(const alert of alerts)details.append(node('span',tr(alert),'tag wait'));
+  const update=()=>{
+    const expanded=expandedStatuses.has(key);
+    toggle.setAttribute('aria-expanded',String(expanded));
+    details.hidden=!expanded;
+  };
+  toggle.onclick=()=>{
+    if(expandedStatuses.has(key))expandedStatuses.delete(key);
+    else expandedStatuses.add(key);
+    update();
+  };
+  update();
+  state.append(summary,details);
+  return state;
+}
+function render(){const existingKeys=new Set(snapshot.agents.map(statusKey));for(const key of expandedStatuses)if(!existingKeys.has(key))expandedStatuses.delete(key);document.documentElement.lang=snapshot.language;document.documentElement.dataset.theme=snapshot.theme;for(const e of document.querySelectorAll('[data-t]'))e.textContent=tr(e.dataset.t);$('language').value=snapshot.language;$('theme').value=snapshot.theme;$('automationEnabled').checked=snapshot.automationEnabled!==false;$('automationStatus').textContent=tr(snapshot.automationEnabled===false?'automationOff':'automationOn');if(!$('diagnosticForm').contains(document.activeElement)){for(const key of ['inactivityMinutes','generationMinutes'])$(key).value=snapshot.diagnosticSettings?.[key]??0;}if(!$('soundForm').contains(document.activeElement)){for(const [id,key] of [['soundGithub','github'],['soundTab','tab'],['soundMonitoring','monitoring']])$(id).checked=snapshot.soundSettings?.[key]===true;}$('tokenState').textContent=tr(snapshot.hasToken?'stored':'notStored');$('registrationSummary').textContent=tr('registrationSummary')+': '+snapshot.profiles.filter(p=>p.autoRegister===true).map(p=>p.name).join(', ').replace(/^$/,'—');const health=snapshot.githubHealth||{};$('githubHealth').textContent=[tr('githubLastRequest')+': '+time(health.lastSuccessAt),health.backoffUntil>Date.now()?tr('githubBackoff')+': '+time(health.backoffUntil):'',health.lastError?tr('githubError')+': '+health.lastError:''].filter(Boolean).join(' · ');const archived=snapshot.agents.filter(isArchived),as=snapshot.agents.filter(a=>!isArchived(a)),showArchive=$('showArchive').checked===true,visible=showArchive?archived:as;$('archiveCount').textContent=tr('archiveCount')+': '+archived.length;$('bulkAgentActions').hidden=showArchive;$('metrics').replaceChildren(...[['total',as.length],['running',as.filter(a=>a.mode==='running').length],['ready',as.filter(a=>a.state==='READY'||a.state==='REVIEW').length],['paused',as.filter(a=>a.mode==='paused').length]].map(([k,v])=>{const n=node('div',null,'metric');n.append(node('span',tr(k)),node('strong',v));return n;}));$('empty').textContent=tr(showArchive?'archiveEmpty':'empty');$('empty').hidden=!!visible.length;renderProjectRows(queryAgents(visible),a=>{const r=node('tr'),name=node('td',null,'conversation-name'),display=agentDisplay(a,snapshot.tabs,snapshot.profiles,titleCache);name.append(node('strong',display.title),node('small',display.details||'—'),node('small',tr(localManual(a)?'localManual':a.config.autoContinue?'signalMode':'manualMode')));const state=renderStatus(a,display);const controls=node('td'),wrap=node('div',null,'actions');if(isArchived(a)){wrap.append(btn(tr('restore'),()=>call('restore',{id:a.id})),btn(tr('open'),()=>call('open',{id:a.id})));if(isAvailabilityArchived(a)){if(canPauseAvailability(a))wrap.append(btn('Pause',()=>call('action',{id:a.id,action:'pause'})));if(a.mode!=='stopped'||['GH_STOP','ISSUE_CLOSED'].includes(a.reason))wrap.append(btn('Stop',()=>call('action',{id:a.id,action:'stop'})));}}else{for(const action of ['start','pause','resume','stop'])wrap.append(btn(action[0].toUpperCase()+action.slice(1),()=>call('action',{id:a.id,action}),action==='start'?a.mode!=='stopped':action==='resume'?a.mode!=='paused':action==='pause'?a.mode!=='running'&&a.reason!=='DRAFT_PRESENT':a.mode==='stopped'&&!isGithubStopped(a)));wrap.append(btn(tr('open'),()=>call('open',{id:a.id})),btn(tr('edit'),()=>edit(a)),btn(tr('remove'),async()=>{if(confirm(tr('removeQ')))await call('remove',{id:a.id});}));if(canArchive(a))wrap.append(btn(tr('archive'),()=>call('archive',{id:a.id})));if(a.state==='READY'&&!a.config.autoContinue)wrap.append(btn(tr('prepare'),async()=>{const r=await call('prepare',{id:a.id});try{await navigator.clipboard.writeText(r.prompt);notice(tr('copied'));}catch{notice(r.prompt);}await call('open',{id:a.id});}));if(a.mode==='paused'&&['SEND_UNCERTAIN','SEND_UNCERTAIN_RESTART'].includes(a.reason)){wrap.append(btn(tr('confirmSent'),async()=>{if(confirm(tr('sentQ')))await call('action',{id:a.id,action:'acknowledgeSent'});}));}if(a.pending){wrap.append(btn(tr('confirmSent'),async()=>{if(confirm(tr('sentQ')))await call('action',{id:a.id,action:'sent'});}),btn(tr('cancel'),()=>call('action',{id:a.id,action:'cancel'})));}}controls.append(wrap);r.append(name,state,node('td',st(a.mode)),node('td',`${a.cycles}${a.config.maxCycles?' / '+a.config.maxCycles:''}`),node('td',time(a.lastActivity)),node('td',time(a.lastSent)),controls);return r;});renderPendingDiscovery();$('history').replaceChildren(...snapshot.history.map(h=>{const r=node('tr');r.append(node('td',time(h.at)),node('td',[h.agent,h.packageId].filter(Boolean).join(' / ')),node('td',h.event));return r;}));}
 async function refresh(){if(loading)return;loading=true;try{snapshot=await call('list');
 if(!titleCacheLoaded){try{titleCache=(await chrome.storage.local.get(TITLE_CACHE_KEY))[TITLE_CACHE_KEY]||{};}catch{titleCache={};}titleCacheLoaded=true;}
 if(!dismissedPrefixesLoaded){try{const stored=(await chrome.storage.local.get(DISMISSED_PREFIXES_KEY))[DISMISSED_PREFIXES_KEY];dismissedPrefixes=Array.isArray(stored)?stored:[];}catch{dismissedPrefixes=[];}dismissedPrefixesLoaded=true;}
