@@ -244,6 +244,11 @@ Official Web Store identity, distribution configuration, migration and supervise
 
 ## Version history
 
+### 0.3.26 — Document cards and compact conversation rows (development build)
+
+- AM-027 PR #56: recognize the observed resource-card layout in synthetic fixtures; default additional delay is zero, with one-time migration of stored 10-second values to zero. Other custom delays remain unchanged. Independent focused QA passed; actual owner document-card behavior and in-place upgrade migration remain unverified.
+- AM-032 PR #58: title-only collapsed conversation rows, identity details under the existing information toggle, and localized Waiting for a new response label. Independent focused QA passed. Combined regression and owner PC acceptance remain outstanding.
+
 ### 0.3.25 — Conversation-first dashboard development build (not released)
 
 - AM-031 PR #55: conversation-first dashboard, summary metrics below the conversation list, and a separate settings view. Independent focused offline QA passed (119 native tests, 53 synthetic browser scenario groups, isolated smoke/native binding/cloud restart). Restore native updater source-layout compatibility by placing [AM-030 troubleshooting documentation](coordination/am-030-alert-diagnostics.md) in the existing supported coordination directory. Combined regression and owner PC update remain unverified.
