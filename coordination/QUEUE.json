@@ -231,14 +231,14 @@
         "No product edits in the QA role."
       ],
       "output": "Independent evidence in Issue #18; explicit live status.",
-      "remaining": "AM-031 focused review complete PASS. Combined regression and prior live acceptance limitations remain; await next explicit assignment.",
+      "remaining": "Resource-card focused QA complete PASS; no current actionable review assignment until new head. Prior acceptance limitations retained.",
       "review_assignment": {
-        "package": "AM-031",
-        "pr": 55,
-        "candidate": "0c609926e188fbde9c3bc66c9ec0bf133d9ceb4d",
+        "package": "AM-027",
+        "pr": 56,
+        "candidate": "f45341869b5b1e19bbee461b59e1a873c85bf8a4",
         "status": "completed",
-        "source": "https://github.com/michalholes/agentMason/issues/18#issuecomment-7732683558",
-        "disposition": "AM-031 focused review PASS; integrated. Await next explicit assignment."
+        "source": "https://github.com/michalholes/agentMason/issues/18#issuecomment-7733399514",
+        "disposition": "Resource-card focused PASS; await updated migration head"
       }
     },
     {
@@ -1684,9 +1684,15 @@
           "type": "owner_followup_assignment",
           "head": "f45341869b5b1e19bbee461b59e1a873c85bf8a4",
           "source": "https://github.com/michalholes/agentMason/issues/44#issuecomment-7733330240"
+        },
+        {
+          "type": "independent_qa",
+          "head": "f45341869b5b1e19bbee461b59e1a873c85bf8a4",
+          "source": "https://github.com/michalholes/agentMason/issues/18#issuecomment-7733399514",
+          "result": "117/117 Node, 62/62 artifact, 23/23 probe, 65/65 signal, 14/14 alert, isolated smoke PASS; resource-card correction only; live NOT RUN"
         }
       ],
-      "remaining": "Resource-card implementation handed off at PR #56; owner-requested default delay and migration follow-up assigned before independent review of updated head."
+      "remaining": "Independent focused PASS for resource-card head f45341869b5b1e19bbee461b59e1a873c85bf8a4 only. Assigned zero-delay default and migration follow-up not yet implemented at current PR head. Await updated developer handoff and independent delta review; owner PC acceptance outstanding."
     },
     {
       "id": "AM-028",
