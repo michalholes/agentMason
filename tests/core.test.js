@@ -1,4 +1,4 @@
-import test from 'node:test';import assert from 'node:assert/strict';import {config,chatKey,newAgent,transition,advance,evaluateGithub} from '../core.js';import {endpoints,githubClient,checkGithub} from '../github.js';
+import test from 'node:test';import assert from 'node:assert/strict';import {config,chatKey,newAgent,transition,advance,evaluateGithub,recoverDraftPause} from '../core.js';import {endpoints,githubClient,checkGithub} from '../github.js';
 const url='https://chatgpt.com/c/abc-123';const mk=(cfg={})=>transition(newAgent(url,1,cfg,1),'start',2);const idle={kind:'idle'},busy={kind:'busy'};const g=config({packageId:'EX-1',github:{enabled:true,repo:'owner/repo',path:'x.json',issue:'1',autoResume:true}}).github;
 test('canonical identity including projects',()=>{assert.equal(chatKey('https://chatgpt.com/g/g-p-xyz/c/abc-123?x=1'),url);assert.equal(chatKey('https://evil.example/c/abc-123'),null);assert.equal(chatKey('https://chatgpt.com/'),null)});
 test('15 independent conversations',()=>{let as=Array.from({length:15},(_,i)=>transition(newAgent(`https://chatgpt.com/c/id-${i}`,i,{delay:0},1),'start',2));as=as.map((a,i)=>advance(a,i===3?busy:idle,null,10));assert.equal(as.filter(a=>a.state==='READY').length,14);assert.equal(as[3].state,'GENERATING');assert.equal(new Set(as.map(a=>a.id)).size,15)});
@@ -27,3 +27,17 @@ test('unmapped state never becomes ready',()=>{assert.equal(evaluateGithub({...m
 test('ambiguous package never becomes ready',()=>{const doc=mmDoc();doc.tasks.push({...doc.tasks[2]});assert.equal(evaluateGithub(mm,'QA-004',doc,{state:'open'}).reason,'PACKAGE_NOT_UNIQUE')});
 test('Example Alpha explicit ACTIVE and READY are coordinator authoritative',()=>{const cfg={...g,autoResume:false};for(const status of ['ACTIVE','READY'])assert.equal(evaluateGithub(cfg,'EX-1',[{id:'EX-1',status,dependencies:['EX-0']},{id:'EX-0',status:'REVIEW'}],{state:'open'}).kind,'ready')});
 test('coordinator readiness does not replace UI or signal eligibility',()=>{const a=mk({autoContinue:true,delay:0,packageId:'QA-004',github:mm});const gh=evaluateGithub(mm,'QA-004',mmDoc(),{state:'open'});assert.equal(advance(a,{kind:'blocked',reason:'UI_ALERT'},gh,10).mode,'paused');assert.equal(advance(a,idle,gh,10).reason,'SIGNAL_MISSING');assert.equal(advance(a,busy,gh,10).state,'GENERATING')});
+
+test('draft recovery preserves persisted identity, counters, deduplication and pending safeguards',()=>{
+ const a=advance({...mk({autoContinue:true,delay:0}),cycles:2,consumedSignals:['old'],lastSent:9},{kind:'blocked',reason:'DRAFT_PRESENT'},null,10);
+ const idle={kind:'idle',draftAbsent:true};
+ const persisted=JSON.parse(JSON.stringify(a));
+ const b=recoverDraftPause(persisted,idle,20);
+ assert.equal(b.mode,'running');assert.equal(b.state,'CHECKING');assert.equal(b.readySignal,null);assert.equal(b.lastCheck,0);
+ assert.equal(b.cycles,2);assert.equal(b.lastSent,9);assert.deepEqual(b.consumedSignals,['old']);assert.equal(b.id,a.id);
+ assert.equal(advance(b,{kind:'idle',signalId:'old'},null,30).reason,'SIGNAL_CONSUMED');
+ for(const x of [{...a,reason:'USER'},{...a,reason:'SEND_UNCERTAIN'},{...a,reason:'UI_ALERT'},{...a,mode:'stopped'},{...a,dispatch:{signalId:'old'}},{...a,pending:true},{...a,archivedAt:1}])assert.equal(recoverDraftPause(x,idle,20),x);
+ for(const probe of [{kind:'busy',draftAbsent:true},{kind:'idle'},{kind:'unknown'},{kind:'missing'}])assert.equal(recoverDraftPause(a,probe,20),a);
+ assert.equal(recoverDraftPause(a,{kind:'blocked',reason:'UI_ALERT'},20).reason,'UI_ALERT');
+ assert.equal(recoverDraftPause({...a,config:{...a.config,maxCycles:2}},idle,20).reason,'MAX_CYCLES');
+});

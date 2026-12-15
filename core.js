@@ -36,7 +36,7 @@ export function transition(a,action,now=Date.now()) {
   else if(action==='cancel'){if(!b.pending)throw Error('No pending review');b.pending=false;b.mode='paused';b.state='PAUSED';b.reason='USER';b.readySince=null;}
   else throw Error('Unknown action');return b;
 }
-// Only a GitHub-originated stop can be rearmed automatically. Explicit user
+// Only a GitHub-originated stop can be reopened automatically. Explicit user
 // stops, pauses, uncertain sends and exhausted cycle limits remain untouched.
 export function isGithubStopped(a){
   return a.mode==='stopped'&&a.state==='STOPPED'&&['GH_STOP','ISSUE_CLOSED'].includes(a.reason)&&a.config.github.enabled&&!a.pending&&!a.dispatch&&!(a.config.maxCycles&&a.cycles>=a.config.maxCycles);
@@ -72,6 +72,16 @@ export function evaluateGithub(g,pkg,doc,issue){
     if(deps.length){const done=deps.every(d=>{const hit=rows.filter(r=>r&&String(getPath(r,g.idField))===String(d));return hit.length===1&&['DONE','INTEGRATED'].includes(norm(getPath(hit[0],g.statusField)));});if(!done)return result('wait',status,'DEPENDENCIES');if(classify(status)==='wait'&&g.autoResume)return result('ready',status,'DEPENDENCIES_READY');}
   } else {const labels=(issue?.labels||[]).map(l=>norm(typeof l==='string'?l:l.name));const found=labels.filter(l=>classify(l)!=='unknown');if(found.some(l=>classify(l)==='stop'))status=found.find(l=>classify(l)==='stop');else if(found.some(l=>classify(l)==='wait'))status=found.find(l=>classify(l)==='wait');else status=found.find(l=>classify(l)==='ready')||'';}
   const kind=classify(status);return result(kind,status,kind==='ready'?'GH_READY':kind==='wait'?'GH_WAIT':kind==='stop'?'GH_STOP':'GH_UNKNOWN');
+}
+// Recover only the extension-local temporary draft pause, never a user pause,
+ // an alert, an uncertain send or an outstanding reservation. The next ordinary
+ // check still has to establish all continuation conditions from scratch.
+export function recoverDraftPause(a,probe,now=Date.now()){
+  if(a.archivedAt!=null||a.mode!=='paused'||a.state!=='PAUSED'||a.reason!=='DRAFT_PRESENT'||a.pending||a.dispatch)return a;
+  if(probe?.kind==='blocked'&&probe.reason==='UI_ALERT')return {...a,reason:'UI_ALERT',lastActivity:now};
+  if(probe?.kind!=='idle'||probe.draftAbsent!==true)return a;
+  if(a.config.maxCycles&&a.cycles>=a.config.maxCycles)return {...a,mode:'stopped',state:'STOPPED',reason:'MAX_CYCLES',readySince:null,readySignal:null,lastActivity:now};
+  return {...a,mode:'running',state:'CHECKING',reason:'DRAFT_RECOVERED',lastCheck:0,readySince:null,readySignal:null,lastActivity:now};
 }
 export function advance(a,probe,gh,now=Date.now()) {
   let b={...a,lastCheck:now,githubState:gh??null};if(b.mode!=='running')return b;

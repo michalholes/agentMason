@@ -533,11 +533,14 @@ test('draft pause is checked by the alarm without rearming execution or changing
   assert.equal(draftRequests.length,requests+1);
   assert.deepEqual({...stateOf(a),diagnostics:undefined},{...before,diagnostics:undefined});
   assert.deepEqual(store.watchdog.history,history);assert.equal(reads,initialReads);assert.equal(submitted.length,sends);
-  for(const [probe,label] of [[{kind:'unknown'},'DRAFT_OBSERVATION_UNVERIFIED'],[{kind:'blocked',reason:'UI_ALERT'},'DRAFT_OBSERVATION_ALERT'],[{kind:'blocked',reason:'DRAFT_PRESENT'},'DRAFT_PRESENT'],[{kind:'busy',draftAbsent:true},'DRAFT_OBSERVATION_CLEARED']]){
+  for(const [probe,label] of [[{kind:'unknown'},'DRAFT_OBSERVATION_UNVERIFIED'],[{kind:'blocked',reason:'DRAFT_PRESENT'},'DRAFT_PRESENT'],[{kind:'busy',draftAbsent:true},'DRAFT_OBSERVATION_CLEARED']]){
    probes.set(a.tabId,probe);await rpc('check');assert.equal((await row()).draftObservationLabel,label);
    assert.equal(stateOf(a).reason,'DRAFT_PRESENT');
   }
   tabs[0].discarded=true;await rpc('check');assert.equal((await row()).draftObservationLabel,'DRAFT_OBSERVATION_UNVERIFIED');tabs[0].discarded=false;
+  probes.set(a.tabId,{kind:'blocked',reason:'UI_ALERT'});await rpc('check');
+  assert.equal(stateOf(a).reason,'UI_ALERT');assert.equal((await row()).draftObservationLabel,null);
+  probes.set(a.tabId,{kind:'idle',draftAbsent:true});await rpc('check');assert.equal(stateOf(a).reason,'UI_ALERT');
   await rpc('action',{id:a.id,action:'resume'});assert.equal(stateOf(a).mode,'running');assert.equal((await row()).draftObservationLabel,null);
   await rpc('action',{id:a.id,action:'pause'});const n=draftRequests.length;await rpc('check');assert.equal(draftRequests.length,n);
   await rpc('action',{id:a.id,action:'stop'});await rpc('check');assert.equal(draftRequests.length,n);
@@ -569,4 +572,60 @@ test('artifact diagnostics never alter existing execution eligibility and discar
   assert.equal(unavailable.state,'MISSING');assert.deepEqual(unavailable.responseDiagnosticLabels,['RESPONSE_OBSERVATION_UNKNOWN','RESPONSE_REVIEW_REQUIRED']);
   assert.equal(submitted.length,sends);
  }finally{store=oldStore;tabs.splice(0,tabs.length,...oldTabs);globalThis.fetch=oldFetch;probes.delete(a.tabId);issueOverrides.delete(a.tabId);}
+});
+
+test('temporary draft recovery uses the ordinary monitoring checks on the next alarm',async()=>{
+ const oldStore=store,oldTabs=copy(tabs),oldFetch=globalThis.fetch;
+ store={watchdog:{agents:[],history:[],language:'en',theme:'system',profiles:[],automationEnabled:true}};
+ tabs.splice(0,tabs.length);
+ const a=fixtureAgent(8403,{status:'ACTIVE'});let gh='ACTIVE',reads=0;
+ globalThis.fetch=async()=>{reads++;return {ok:true,json:async()=>({state:'open',labels:[{name:gh}]})};};
+ const sends=submitted.length;
+ const row=async()=>(await rpc('list')).agents.find(x=>x.id===a.id);
+ const alarm=async()=>{alarmListener({name:'watchdog-tick'});return row();};
+ try{
+  probes.set(a.tabId,{kind:'blocked',reason:'DRAFT_PRESENT'});await rpc('check');
+  assert.equal(stateOf(a).reason,'DRAFT_PRESENT');assert.equal(stateOf(a).cycles,3);
+  const old=copy(stateOf(a)),history=copy(store.watchdog.history),r=reads;
+  for(const probe of [{kind:'unknown'},{kind:'idle'},{kind:'busy',draftAbsent:true},{kind:'unknown',reason:'TAB_CHANGED'}]){
+   probes.set(a.tabId,probe);await rpc('check');assert.equal(stateOf(a).mode,'paused');
+   assert.equal(stateOf(a).reason,'DRAFT_PRESENT');assert.equal(submitted.length,sends);
+  }
+  tabs[0].discarded=true;probes.set(a.tabId,{kind:'idle',draftAbsent:true});await rpc('check');assert.equal(stateOf(a).mode,'paused');tabs[0].discarded=false;
+  await rpc('settings',{automationEnabled:false});await rpc('check');assert.equal(stateOf(a).mode,'paused');
+  await rpc('settings',{automationEnabled:true});
+  stateOf(a).diagnostics.draftObservation.checkedAt=Date.now()-60000;
+  assert.equal((await alarm()).reason,'DRAFT_RECOVERED');assert.equal(stateOf(a).state,'CHECKING');
+  assert.equal(reads,r);assert.equal(submitted.length,sends);assert.equal(stateOf(a).cycles,old.cycles);assert.deepEqual(stateOf(a).consumedSignals,old.consumedSignals);
+  assert.ok(store.watchdog.history.length>=history.length);
+  // A fresh GitHub check and normal signal evaluation are necessary.
+  gh='WAITING';probes.set(a.tabId,{kind:'idle',signalId:'fresh-artifact-fixture'});
+  await alarm();assert.equal(stateOf(a).state,'WAITING');assert.equal(submitted.length,sends);assert.ok(reads>r);
+  gh='ACTIVE';probes.set(a.tabId,{kind:'busy'});await rpc('check');assert.equal(stateOf(a).state,'GENERATING');assert.equal(submitted.length,sends);
+  probes.set(a.tabId,{kind:'idle',signalReason:'SIGNAL_MISSING'});await rpc('check');assert.equal(submitted.length,sends);
+  probes.set(a.tabId,{kind:'idle',signalId:'fresh-artifact-fixture'});await rpc('check');
+  assert.equal(submitted.length,sends+1);assert.equal(stateOf(a).cycles,old.cycles+1);
+  await rpc('check');assert.equal(submitted.length,sends+1);
+ }finally{store=oldStore;tabs.splice(0,tabs.length,...oldTabs);globalThis.fetch=oldFetch;probes.delete(a.tabId);issueOverrides.delete(a.tabId);}
+});
+
+test('manual Pause, bulk Pause, Stop, alert and uncertain-send prevent draft recovery',async()=>{
+ const oldStore=store,oldTabs=copy(tabs),oldFetch=globalThis.fetch;
+ store={watchdog:{agents:[],history:[],language:'en',theme:'system',profiles:[],automationEnabled:true}};
+ tabs.splice(0,tabs.length);
+ globalThis.fetch=async()=>({ok:true,json:async()=>({state:'open',labels:[{name:'ACTIVE'}]})});
+ const sends=submitted.length;
+ try{
+  for(const [id,action,reason] of [[8410,'pause','USER'],[8411,'all-pause','USER'],[8412,'stop','USER'],[8413,'alert','UI_ALERT'],[8414,'uncertain','SEND_UNCERTAIN_RESTART']]){
+   const a=fixtureAgent(id,{status:'ACTIVE'});
+   probes.set(id,{kind:'blocked',reason:'DRAFT_PRESENT'});await rpc('check');assert.equal(stateOf(a).reason,'DRAFT_PRESENT');
+   if(action==='all-pause')await rpc('all',{action:'pause'});
+   else if(action==='alert'){probes.set(id,{kind:'blocked',reason:'UI_ALERT'});await rpc('check');}
+   else if(action==='uncertain'){Object.assign(stateOf(a),{reason});}
+   else await rpc('action',{id:a.id,action});
+   probes.set(id,{kind:'idle',draftAbsent:true,signalId:'later-'+id});
+   await rpc('check');assert.equal(stateOf(a).reason,reason);assert.notEqual(stateOf(a).mode,'running');
+   assert.equal(submitted.length,sends);
+  }
+ }finally{store=oldStore;tabs.splice(0,tabs.length,...oldTabs);globalThis.fetch=oldFetch;for(let i=8410;i<=8414;i++){probes.delete(i);issueOverrides.delete(i);}}
 });

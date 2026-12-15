@@ -30,7 +30,7 @@ export function diagnosticAlerts(agent,settings,health,now=Date.now()){
   return alerts;
 }
 
-// A draft pause is an execution state; observations never modify that state.
+// A draft pause is an execution state; observations here only describe it.
 // Missing/ambiguous checks cannot prove the draft has disappeared.
 export function isDraftPaused(agent){
   return agent?.archivedAt==null&&agent?.mode==='paused'&&agent?.reason==='DRAFT_PRESENT';

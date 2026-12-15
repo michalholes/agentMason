@@ -3,7 +3,7 @@
 export function probePage(request=null){
  // This read-only request verifies the conversation identity in the page itself.
  const observingDraft=request?.action==='observeDraft';
- if(observingDraft){
+ if(observingDraft||(request?.observeResponse===true&&request?.key)){
    try{const u=new URL(location.href),m=u.pathname.match(/(?:^|\/)c\/([a-zA-Z0-9-]+)\/?$/);
      if(u.origin!=='https://chatgpt.com'||!m||`https://chatgpt.com/c/${m[1]}`!==request.key)return {kind:'unknown',reason:'TAB_CHANGED'};
    }catch{return {kind:'unknown',reason:'TAB_CHANGED'};}
@@ -55,7 +55,35 @@ export function probePage(request=null){
  const legacyPresent=()=>!!document.querySelector(turnSelector);
  const headingMode=()=>!legacyPresent()&&!!document.querySelector(headingSelector);
  const role=e=>e.getAttribute('data-message-author-role')||e.getAttribute('data-conversation-role');
- const responseBody=e=>{const b=e.nextElementSibling;return b?.hasAttribute('data-response-body')&&turnVisible(b)?b:null;};
+ // Only explicit, control-bearing artifact widgets are UI chrome. A generic
+ // link, a filename, an unknown wrapper, or actual prose is not excluded.
+ const artifactWidget='[data-testid="artifact-card"],[data-testid="file-download-card"]';
+ const artifactChrome=e=>{
+   if(!e?.matches(artifactWidget)||!visible(e)||
+     e.querySelector('[data-response-body],[data-message-content],.markdown,[data-conversation-role],[data-message-author-role]'))return false;
+   const controlSelector='button,[role="button"],a[download]';
+   if(![...e.querySelectorAll(controlSelector)].some(visible))return false;
+   // Do not discard text outside the widget's controls, even in a labelled card.
+   const walker=document.createTreeWalker(e,NodeFilter.SHOW_TEXT);
+   while(walker.nextNode()){
+     const n=walker.currentNode,p=n.parentElement;
+     if(!p||!n.nodeValue.trim()||p.closest('[hidden],[aria-hidden="true"]')||getComputedStyle(p).visibility==='hidden')continue;
+     const r=document.createRange();r.selectNodeContents(n);
+     if(r.getClientRects().length&&!e.contains(p.closest(controlSelector)))return false;
+   }
+   return true;
+ };
+ const responseBody=e=>{
+   let b=e.nextElementSibling;
+   while(artifactChrome(b))b=b.nextElementSibling;
+   if(!b?.hasAttribute('data-response-body')||!turnVisible(b))return null;
+   // Do not guess which body is genuine if there are competing body siblings.
+   for(let n=b.nextElementSibling;n;n=n.nextElementSibling){
+     if(n.matches('[data-conversation-role],[data-message-author-role]')||n.querySelector('[data-conversation-role],[data-message-author-role]'))break;
+     if(n.hasAttribute('data-response-body'))return null;
+   }
+   return b;
+ };
  const messages=()=>headingMode()?[...document.querySelectorAll(headingSelector)].filter(headingPresent):[...document.querySelectorAll(turnSelector)].filter(e=>turnVisible(e)&&!e.parentElement?.closest(turnSelector));
  const validId=id=>typeof id==='string'&&/^[-\w:.]{1,200}$/.test(id);
  // The ID may be on the role element, its exclusive turn wrapper, or its content wrapper.
@@ -96,8 +124,7 @@ export function probePage(request=null){
      [...document.querySelectorAll(turnSelector)].filter(e=>!e.parentElement?.closest(turnSelector)&&structurallyVisible(e));
    const last=roles.at(-1);
    if(!last||role(last)!=='assistant')return unknown;
-   const sibling=last.nextElementSibling;
-   const body=modern?(sibling?.hasAttribute('data-response-body')&&structurallyVisible(sibling)?sibling:null):last;
+   const body=modern?responseBody(last):last;
    // Inspect only the latest assistant's own region. In heading layouts,
    // following siblings belong to this heading only up to the next role.
    const roots=[];
@@ -113,7 +140,38 @@ export function probePage(request=null){
    return {body:body?'observed':'missing',artifact:observed?'observed':body?'not-observed':'unknown'};
  };
  const markerText='AW_CONTINUE';
- const quoted='pre,code,blockquote,q,[role="alert"],[role="alertdialog"],button,[role="button"],nav';
+ const quoted='pre,code,blockquote,q,[role="alert"],[role="alertdialog"],button,[role="button"],nav,'+artifactWidget;
+ // A final standalone response paragraph may be followed by explicit download
+ // chrome. Never accept a marker inside a widget or ignore subsequent prose.
+ const trailingArtifactMarker=roots=>{
+   const nodes=[];
+   for(const root of roots){
+     const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
+     while(walker.nextNode()){
+       const n=walker.currentNode,p=n.parentElement;
+       if(!p||!n.nodeValue.trim()||p.closest('[hidden],[aria-hidden="true"]')||getComputedStyle(p).visibility==='hidden')continue;
+       const range=document.createRange();range.selectNodeContents(n);
+       if(range.getClientRects().length)nodes.push(n);
+     }
+   }
+   let i=nodes.length-1,skipped=false;
+   for(;i>=0;i--){
+     const card=nodes[i].parentElement.closest(artifactWidget);
+     if(!artifactChrome(card))break;
+     // Only skip text belonging to the widget's visible controls, never prose.
+     const control=nodes[i].parentElement.closest('button,[role="button"],a[download]');
+     if(!control||!card.contains(control))return false;
+     skipped=true;
+   }
+   if(!skipped||i<0)return false;
+   const candidate=nodes[i].parentElement.closest('p,div');
+   if(!candidate||!roots.some(root=>root.contains(candidate))||!visible(candidate)||
+     candidate.closest(quoted)||!['block','flow-root'].includes(getComputedStyle(candidate).display)||
+     candidate.innerText.trim()!==markerText)return false;
+   const lineNodes=nodes.slice(0,i+1).filter(n=>candidate.contains(n));
+   if(!lineNodes.length||lineNodes.some(n=>n.parentElement.closest(quoted)))return false;
+   return true;
+ };
  const marker=()=>{
    if(legacyPresent()&&document.querySelector(headingSelector))return {id:null,reason:'SIGNAL_MIXED_ROLE_METADATA'};
    const turns=messages(),last=turns.at(-1);
@@ -130,7 +188,8 @@ export function probePage(request=null){
    const text=roots.map(e=>e.innerText||'').join('\n');
    const tail=text.split(/\r?\n/).map(line=>line.trim()).filter(Boolean).at(-1);
    // grep -x equivalent, restricted to the final nonempty visible line of the latest assistant turn.
-   if(tail!==markerText)return {id:null,reason:'SIGNAL_MISSING'};
+   const artifactTail=tail!==markerText&&trailingArtifactMarker(roots);
+   if(tail!==markerText&&!artifactTail)return {id:null,reason:'SIGNAL_MISSING'};
    // Reject markers rendered by quotations, code samples or controls, even in nested wrappers.
    let suffix='';let unsafe=false;
    for(const root of roots.slice().reverse()){
@@ -145,7 +204,7 @@ export function probePage(request=null){
      }
      if(suffix.length>=markerText.length)break;
    }
-   if(unsafe||!suffix.endsWith(markerText))return {id:null,reason:'SIGNAL_NOT_PLAIN'};
+   if(!artifactTail&&(unsafe||!suffix.endsWith(markerText)))return {id:null,reason:'SIGNAL_NOT_PLAIN'};
    const id=turnId(last);
    if(!id||turns.filter(e=>turnId(e)===id).length!==1)return {id:null,reason:'SIGNAL_ID_MISSING'};
    return {id};
