@@ -210,8 +210,8 @@
       "review_assignment": {
         "package": "AM-018",
         "candidate": "cbd53ff92b07b30076345fb2dbddb2b3054311a3",
-        "status": "assigned",
-        "disposition": "Combined offline regression for 0.3.19 main, excluding unintegrated PR #28; no live acceptance",
+        "status": "deferred",
+        "disposition": "Owner directed combined regression only after AM-027 functional correction. Await new exact candidate; focused QA on AM-027 first.",
         "source": "https://github.com/michalholes/agentMason/issues/18#issuecomment-7728598233"
       }
     },
@@ -1369,30 +1369,33 @@
       "issue": 44,
       "role": "A03",
       "role_name": "Monitoring lifecycle and pause diagnostics",
-      "status": "BLOCKED",
+      "status": "READY",
       "target": "0.4.0",
       "dependencies": [
         "AM-003",
         "AM-026"
       ],
-      "base": "86fb9fa7afd1410542cd68672261818073f04ce4",
-      "branch": "am-027-monitoring-observation",
-      "scope": "Keep read-only observation of explicitly monitored conversations during a temporary draft-related pause and automatically refresh diagnostic status when the draft is no longer present. Separate observational state from execution state. Show the resolved draft condition and actionable user-review/resume status without changing dispatch eligibility. Clarify UI_ALERT as a distinct unresolved alert rather than a timeout. No automatic prompt submission, automatic execution rearming, dismissal of alerts, change to existing pause/stop safeguards, additional permission or stored conversation contents.\nOwner PC follow-up — downloadable artifacts (2026-12-15): the owner reports continued monitoring failures on responses containing downloadable attachments. Earlier owner screenshots showed a visible completed response and a SIGNAL_RESPONSE_BODY_MISSING diagnostic; the attachment's causal role has not been established. Extend AM-027 with a read-only investigation and accurate diagnostic presentation for responses containing downloadable document/spreadsheet/PDF/other artifact cards, using fictional local fixtures. Distinguish observed artifact presence, missing/unavailable response information and genuinely unknown observations; report what is actually known, without treating artifact presence as execution authorization or inferring completion. Do not fetch artifact contents, collect transcript contents, alter response/signal parsing used by execution, change dispatch eligibility or rearm execution. Preserve existing behavior of the independently reviewed draft-pause diagnostics. Provide a clear user-review indication for an unverified response. Report whether the reported defect can be reproduced within this observation-only scope and any remaining limitation. Retain the existing A03 claim, original assigned base and PR #45; update its exact head, add focused diagnostic fixtures (ordinary response, attachment-bearing response, attachment-only response, unavailable/unknown observation), and hand off for independent QA. No live account actions, new permissions or changes to protocol.\n\nOwner requirement (2026-12-15): automatic continuation after a temporary draft condition clears, without a separate Resume click or manual continuation message. Diagnostic-only recovery is insufficient. Supported execution path not established; no bypass authorized.",
+      "base": "754bc12ef96d7b7e5fb286605a591f5f50150cf4",
+      "branch": "am-027-draft-recovery",
+      "scope": "Complete AM-027: restore the existing monitoring lifecycle automatically after a temporary extension-local DRAFT_PRESENT pause clears, for a conversation that was already explicitly monitored and active before the draft. Reuse the existing authorized workflow and normal eligibility checks; no extra Resume click or manually entered continuation message after a valid recovery. Do not equate draft absence with continuation authorization or bypass platform warnings, manual Pause/Stop, global disable, uncertain-send, limits, GitHub checks, identity, busy state or the existing AW_CONTINUE protocol. Distinguish temporary draft state from intentional suspension. Investigate attachment-bearing responses and ensure the existing protocol can be accurately evaluated where the genuine response is available; preserve the protocol, do not infer a marker from attachment presence, retrieve attachment contents or bypass platform restrictions. Keep diagnostics accurate. If normal existing execution is unavailable, report the actual blocker; do not introduce a different execution path.",
       "ownership": [
-        "Integrated diagnostic subset retained; no active source assignment for blocked execution requirement."
+        "worker.js",
+        "core.js",
+        "probe.js",
+        "diagnostics.js",
+        "dashboard.js",
+        "directly relevant tests and documentation only"
       ],
       "acceptance": [
-        "An already monitored conversation observed with DRAFT_PRESENT remains visible as a temporary draft condition; read-only status observations continue and counters/history are preserved.",
-        "After a subsequent valid observation shows that the draft is gone, diagnostic status updates automatically without a Resume click merely to obtain monitoring information. Unavailable/unknown observations do not falsely establish resolution.",
-        "Execution remains paused under the existing controls; only explicit existing user action can rearm it. Preserve all continuation, manual Pause/Stop, uncertain-send, GitHub, cycle-limit and global controls; no calls to dispatch from observational monitoring.",
-        "UI_ALERT is shown distinctly with actionable explanation; never dismiss or reinterpret an actual warning as cleared without evidence.",
-        "Both locales and themes, existing profiles and persisted local data remain compatible; use fictional fixtures, no live account actions, no hosted CI. Record targeted tests and independent exact-head QA.",
-        "Read-only artifact-related diagnostics distinguish observed attachment-bearing output, unavailable response information and unknown state, with fictional regression fixtures; no execution parser or eligibility changes, no artifact/transcript collection, and no inferred readiness.",
-        "Outstanding owner acceptance: previously active workflow continues after draft clearance without additional manual Resume or continuation input, through a supported permitted mechanism; existing manual stops and safeguards remain respected. FAIL on owner PC retest; implementation BLOCKED. Prior diagnostic PASS is not acceptance of this outcome."
+        "Previously active, explicitly monitored conversation pauses while draft text is present; no send while draft exists.",
+        "After a valid observation of draft clearance, restore the normal monitoring lifecycle automatically without Resume; when existing continuation conditions are satisfied the existing workflow continues, without separate manual continuation input. Diagnostic status alone is not acceptance.",
+        "Manual Pause/Stop, global disable, UI_ALERT, uncertain send, identity mismatch, unavailable/unknown observations, busy state and existing eligibility/limit checks must not be overridden. No duplicate execution or history/counter resets; preserve persistence and restart behavior.",
+        "Use synthetic regression fixtures for draft present/cleared, manual stop, busy, unknown, alert, and ordinary or attachment-bearing responses. Evaluate genuine continuation marker according to existing protocol; missing/unavailable marker remains non-authorizing.",
+        "Maintain both locales/themes and existing profiles/data; no new permissions, server changes or hosted CI. Developer targeted tests, then independent exact-head A02 QA and owner PC retest of the actual requested outcome before acceptance. Combined regression after correction."
       ],
       "output": "Feature branch, PR, exact-head test evidence and independent QA",
-      "pr": 45,
-      "head": "757f16b8c8ec78db14e4fbc1a8f83b6d288362df",
+      "pr": null,
+      "head": null,
       "evidence": [
         {
           "type": "owner_pc_failure",
@@ -1443,9 +1446,15 @@
           "type": "owner_pc_retest",
           "source": "https://github.com/michalholes/agentMason/issues/44#issuecomment-7728502301",
           "result": "Draft clearance recognized PASS; execution remains paused requesting Resume; requested automatic continuation FAIL."
+        },
+        {
+          "type": "owner_directed_followup",
+          "base": "754bc12ef96d7b7e5fb286605a591f5f50150cf4",
+          "source": "https://github.com/michalholes/agentMason/issues/44#issuecomment-7728631046",
+          "prior_pr": 45
         }
       ],
-      "remaining": "Diagnostic subset integrated (PR #45, 0.3.19); owner-required automatic continuation after draft clearance FAIL on PC retest. BLOCKED pending a supported execution path; no implementation assignment or safeguard bypass authorized. Combined regression outstanding."
+      "remaining": "Implement owner-required draft recovery using existing authorized monitoring workflow; previous diagnostic-only PR #45 remains integrated. Follow-up PR, targeted tests and independent exact-head review required; owner PC outcome still FAIL until retest."
     }
   ],
   "requirements": [
