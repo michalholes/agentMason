@@ -55,7 +55,9 @@ with sync_playwright() as p:
     assert page.locator('#profileFields textarea').input_value()=='Review manually'
     page.locator('#profileSave').click()
     page.wait_for_function("mockSnapshot.profiles.length===2")
-    page.wait_for_function("document.querySelector('#profileChoice').selectedOptions[0]?.textContent.includes('General – no GitHub')")
+    page.locator('#profileDialog').wait_for(state='hidden')
+    page.locator('#profiles').click()
+    page.locator('#profileChoice').select_option(label='Local manual fixture · General – no GitHub')
     saved=page.evaluate("mockSnapshot.profiles.find(p=>p.kind==='general')")
     assert saved['github']['enabled'] is False
     assert saved['defaults']['autoContinue'] is False
@@ -86,6 +88,7 @@ with sync_playwright() as p:
     print('PASS: explicit selection, no GitHub permission request, correct outcome and local row labels')
     rows.first.get_by_role('button',name='Start',exact=True).click()
     rows.first.get_by_role('button',name='Prepare prompt').wait_for()
+    rows.first.locator('.status-toggle').click()
     assert 'Manual review required' in rows.first.inner_text()
     rows.first.get_by_role('button',name='Pause',exact=True).click()
     rows.first.get_by_role('button',name='Resume',exact=True).wait_for()
