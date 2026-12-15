@@ -623,7 +623,8 @@
         "AM-027",
         "AM-028",
         "AM-029",
-        "AM-030"
+        "AM-030",
+        "AM-031"
       ],
       "base": null,
       "branch": null,
@@ -1884,6 +1885,44 @@
       "target": "0.4.0",
       "output": "Feature branch, PR, exact head, evidence and independent QA.",
       "remaining": "Await A03 claim and investigation; specific live cause not established."
+    },
+    {
+      "id": "AM-031",
+      "issue": 54,
+      "role": "A01",
+      "role_name": "Dashboard development",
+      "status": "READY",
+      "dependencies": [
+        "AM-029"
+      ],
+      "base": "e6d10421a05bb895e27b7381d9741b8a57f52083",
+      "branch": "am-031-conversation-first",
+      "scope": "Reorganize the dashboard around the conversation list as its primary landing view. Keep the header compact with a clearly accessible Settings (gear) entry. Place the conversation toolbar, compact operational controls, search/filter/sort and conversation table immediately below the header, without diagnostic or configuration forms above them. Move all four existing summary metrics (tracked, active, ready, paused) below the conversation list, not above it, preserving their definitions. Move diagnostic thresholds, sound settings, configuration import/export, Google Drive, GitHub credentials and update controls into the Settings view/disclosure, accessible directly from the header; preserve every existing control and feedback. Keep frequently used add/profile/check actions, global automation control, bulk actions and archive access easy to reach without expanding settings. Preserve compact per-row details, all existing behavior, both languages, all themes, and narrow-screen usability. No change to monitoring, dispatch, permissions or persistence semantics.",
+      "ownership": [
+        "dashboard.html",
+        "dashboard.css",
+        "dashboard.js",
+        "directly relevant dashboard tests and documentation"
+      ],
+      "acceptance": [
+        "On ordinary desktop viewport at default zoom, the conversation table and first rows are immediately visible without scrolling or opening settings; header and toolbar are compact.",
+        "The four summary metrics appear below the conversation list and remain accurate, including when showing archive/filtering.",
+        "Settings are accessible from the header in one action, default collapsed or separate from primary view; all existing settings, update actions, status/feedback and profile workflows remain usable.",
+        "Archive, search/filter/sort, bulk and row controls, global automation and AM-029 per-row disclosure and profile-save behavior remain accessible and unchanged in semantics.",
+        "SK/EN, light/dark/system themes, keyboard navigation and narrow-screen layout verified using synthetic Chromium; targeted regression tests and independent exact-head QA. No new permissions or CI."
+      ],
+      "pr": null,
+      "head": null,
+      "evidence": [
+        {
+          "type": "owner_requested_assignment",
+          "base": "e6d10421a05bb895e27b7381d9741b8a57f52083",
+          "source": "https://github.com/michalholes/agentMason/issues/54"
+        }
+      ],
+      "target": "0.4.0",
+      "output": "Feature branch, PR, exact head and independent QA.",
+      "remaining": "Await A01 claim and implementation."
     }
   ],
   "requirements": [
