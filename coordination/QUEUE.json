@@ -152,7 +152,7 @@
       "issue": 18,
       "role": "A02",
       "role_name": "Independent QA",
-      "status": "ACTIVE",
+      "status": "PARTIAL",
       "dependencies": [],
       "base": "7c126834cae1da9e9a5b4d7e0fd1cb25ee38676b",
       "branch": null,
@@ -231,13 +231,14 @@
         "No product edits in the QA role."
       ],
       "output": "Independent evidence in Issue #18; explicit live status.",
-      "remaining": "Active assigned AM-029 exact-head review; previous combined 0.3.21 offline regression PASS and original live acceptance limitations remain recorded. Reconcile status after QA handoff.",
+      "remaining": "AM-029 focused review complete PASS. Prior 0.3.21 combined regression PASS; new candidate combined regression and original live acceptance remain outstanding. Await next explicit assignment.",
       "review_assignment": {
         "package": "AM-029",
         "pr": 51,
         "candidate": "d9b4ba962250cfc997f5fb1565bab99fd0b66574",
-        "status": "assigned",
-        "source": "https://github.com/michalholes/agentMason/issues/18#issuecomment-7731440283"
+        "status": "completed",
+        "source": "https://github.com/michalholes/agentMason/issues/18#issuecomment-7731513079",
+        "disposition": "AM-029 focused review PASS; integrated. Await next assigned work."
       }
     },
     {
@@ -1759,7 +1760,7 @@
       "issue": 50,
       "role": "A01",
       "role_name": "Dashboard development",
-      "status": "REVIEW",
+      "status": "INTEGRATED",
       "dependencies": [
         "AM-028"
       ],
@@ -1804,6 +1805,19 @@
           "type": "qa_assignment",
           "source": "https://github.com/michalholes/agentMason/issues/18#issuecomment-7731440283",
           "head": "d9b4ba962250cfc997f5fb1565bab99fd0b66574"
+        },
+        {
+          "type": "independent_qa",
+          "head": "d9b4ba962250cfc997f5fb1565bab99fd0b66574",
+          "source": "https://github.com/michalholes/agentMason/issues/18#issuecomment-7731513079",
+          "result": "102/102 targeted Node, 52/52 synthetic browser scenario groups, isolated Chromium smoke PASS"
+        },
+        {
+          "type": "integration",
+          "head": "d9b4ba962250cfc997f5fb1565bab99fd0b66574",
+          "merge": "4c76d3ac930f0360d47e6f1f3863e708fd30d46c",
+          "development_candidate": "84d58f61f1e4b9e81a41a5c22c2c85ce40fdbe7f",
+          "source": "https://github.com/michalholes/agentMason/issues/50#issuecomment-7731633124"
         }
       ],
       "target": "0.4.0",
@@ -1822,7 +1836,7 @@
         "Successful profile save closes the dialog automatically; validation/persistence errors and cancelled confirmation leave it open with appropriate existing feedback and values; dashboard refreshes after save. Test these cases."
       ],
       "output": "Feature branch, PR, exact head and independent QA.",
-      "remaining": "Profile save follow-up handed off; independent focused QA assigned."
+      "remaining": "Focused independent QA PASS, PR #51 integrated in 0.3.23. Owner PC acceptance and combined regression outstanding; test catalog approval pending."
     },
     {
       "id": "AM-030",
