@@ -208,11 +208,12 @@
       "output": "Independent evidence in Issue #18; explicit live status.",
       "remaining": "Original pending-discovery browser checks passed on combined AM-003 candidate. Supervised real Chrome observation and final combined release acceptance remain outstanding; no repetition of completed tests.",
       "review_assignment": {
-        "package": "AM-018",
-        "candidate": "cbd53ff92b07b30076345fb2dbddb2b3054311a3",
-        "status": "deferred",
-        "disposition": "Owner directed combined regression only after AM-027 functional correction. Await new exact candidate; focused QA on AM-027 first.",
-        "source": "https://github.com/michalholes/agentMason/issues/18#issuecomment-7728598233"
+        "package": "AM-027",
+        "pr": 47,
+        "candidate": "e25716d17b5430639740c74cdc0be1ceea376393",
+        "status": "assigned",
+        "source": "https://github.com/michalholes/agentMason/issues/18#issuecomment-7728922621",
+        "disposition": "Focused independent QA before integration; combined regression deferred"
       }
     },
     {
@@ -1190,15 +1191,15 @@
       "issue": 37,
       "role": "A03",
       "role_name": "Distribution and update UX",
-      "status": "READY",
+      "status": "ACTIVE",
       "dependencies": [
         "AM-024"
       ],
       "base": "14422c49f6f2df20253760f3fdd5c9a414284aab",
       "branch": "am-025-windows-setup",
-      "scope": "Owner-approved user-initiated dashboard update, no background updates. Preserve stable release check and identify approved exact-commit test builds separately. Implement actionable manual check/download and supported installation within existing permissions; report required native updater or new permissions to A06 for separate approval. Preserve identity, OAuth manifest and local state. D-013 unchanged. Owner-approved user-level Windows native updater follow-up: nativeMessaging permission and HKCU registration only, explicit click, approved package validation, original directory/identity/OAuth preservation, rollback; no elevation, background execution or policy bypass. Owner PC follow-up: complete the one-time standard-user host setup and actual dashboard update path, not recurring manual file copying. Prepare a minimal copyable setup/recovery procedure, validate existing installer and catalog workflow, correct reproducible installer-only defects, and report actual Windows evidence separately. No catalog publication or stable release without exact candidate approval.",
-      "pr": null,
-      "head": null,
+      "scope": "Owner-approved user-initiated dashboard update, no background updates. Preserve stable release check and identify approved exact-commit test builds separately. Implement actionable manual check/download and supported installation within existing permissions; report required native updater or new permissions to A06 for separate approval. Preserve identity, OAuth manifest and local state. D-013 unchanged. Owner-approved user-level Windows native updater follow-up: nativeMessaging permission and HKCU registration only, explicit click, approved package validation, original directory/identity/OAuth preservation, rollback; no elevation, background execution or policy bypass. Owner PC follow-up: complete the one-time standard-user host setup and actual dashboard update path, not recurring manual file copying. Prepare a minimal copyable setup/recovery procedure, validate existing installer and catalog workflow, correct reproducible installer-only defects, and report actual Windows evidence separately. No catalog publication or stable release without exact candidate approval. Owner-approved conventional asInvoker executable installer, no PowerShell execution or policy change, no elevation, subject to normal Windows executable permissions and exact artifact provenance; same HKCU-only scope.",
+      "pr": 46,
+      "head": "ac22e7d2e8d2902a13d75a323d85ade38422e384",
       "evidence": [
         {
           "type": "owner_approved_assignment",
@@ -1291,6 +1292,22 @@
           "source": "https://github.com/michalholes/agentMason/issues/37#issuecomment-7728661378",
           "result": "Host discovery failed; no approved test build; recurring manual copies rejected",
           "base": "14422c49f6f2df20253760f3fdd5c9a414284aab"
+        },
+        {
+          "type": "developer_handoff",
+          "head": "ac22e7d2e8d2902a13d75a323d85ade38422e384",
+          "source": "https://github.com/michalholes/agentMason/issues/37#issuecomment-7728824788",
+          "results": "portable staging 4/4, native/version 17/17, C# 8/8 reported PASS; Windows NOT RUN"
+        },
+        {
+          "type": "owner_pc_blocker",
+          "source": "https://github.com/michalholes/agentMason/issues/37#issuecomment-7728879845",
+          "result": "All PowerShell policy scopes Undefined; client default Restricted; script did not execute"
+        },
+        {
+          "type": "owner_approved_followup",
+          "source": "https://github.com/michalholes/agentMason/issues/37#issuecomment-7728896096",
+          "scope": "asInvoker executable installer, no policy changes/elevation"
         }
       ],
       "target": "0.4.0",
@@ -1306,7 +1323,7 @@
         "User-level installation and update without administrator rights; verify actual Windows evidence or report NOT RUN/BLOCKED; preserve policy and manual fallback."
       ],
       "output": "Exact-head PR, test evidence and any installation prerequisites.",
-      "remaining": "Owner PC 0.3.17 shows host not found and no approved test build. Main 0.3.19; catalog approved:null. Existing host setup unverified. Complete one-time standard-user setup and actual dashboard install/reload/rollback test after exact candidate approval; prioritize AM-027 correction before combined QA. No local Windows execution by Linux runner."
+      "remaining": "PR #46 initial installer repair handed off; owner Windows PowerShell script blocked by default Restricted execution policy. Owner approved conventional user-level executable installer; A03 implementing on existing branch. Latest observed PR head not final. Windows update and catalog approval pending."
     },
     {
       "id": "AM-026",
@@ -1377,7 +1394,7 @@
       "issue": 44,
       "role": "A03",
       "role_name": "Monitoring lifecycle and pause diagnostics",
-      "status": "READY",
+      "status": "REVIEW",
       "target": "0.4.0",
       "dependencies": [
         "AM-003",
@@ -1402,8 +1419,8 @@
         "Maintain both locales/themes and existing profiles/data; no new permissions, server changes or hosted CI. Developer targeted tests, then independent exact-head A02 QA and owner PC retest of the actual requested outcome before acceptance. Combined regression after correction."
       ],
       "output": "Feature branch, PR, exact-head test evidence and independent QA",
-      "pr": null,
-      "head": null,
+      "pr": 47,
+      "head": "e25716d17b5430639740c74cdc0be1ceea376393",
       "evidence": [
         {
           "type": "owner_pc_failure",
@@ -1460,9 +1477,20 @@
           "base": "754bc12ef96d7b7e5fb286605a591f5f50150cf4",
           "source": "https://github.com/michalholes/agentMason/issues/44#issuecomment-7728631046",
           "prior_pr": 45
+        },
+        {
+          "type": "developer_handoff",
+          "head": "e25716d17b5430639740c74cdc0be1ceea376393",
+          "source": "https://github.com/michalholes/agentMason/issues/44#issuecomment-7728865242",
+          "results": "99/99 focused Node, 25/25 artifact DOM, 23/23 draft/probe DOM, 65/65 synthetic scenarios and dashboard locales/themes PASS reported; full suite deferred, live unverified"
+        },
+        {
+          "type": "qa_assignment",
+          "head": "e25716d17b5430639740c74cdc0be1ceea376393",
+          "source": "https://github.com/michalholes/agentMason/issues/18#issuecomment-7728922621"
         }
       ],
-      "remaining": "Implement owner-required draft recovery using existing authorized monitoring workflow; previous diagnostic-only PR #45 remains integrated. Follow-up PR, targeted tests and independent exact-head review required; owner PC outcome still FAIL until retest."
+      "remaining": "Developer handoff complete; independent exact-head QA assigned. Actual owner PC draft recovery and attachment layout acceptance pending; combined regression deferred until correction integrated."
     }
   ],
   "requirements": [
