@@ -152,7 +152,7 @@
       "issue": 18,
       "role": "A02",
       "role_name": "Independent QA",
-      "status": "PARTIAL",
+      "status": "ACTIVE",
       "dependencies": [],
       "base": "7c126834cae1da9e9a5b4d7e0fd1cb25ee38676b",
       "branch": null,
@@ -231,14 +231,14 @@
         "No product edits in the QA role."
       ],
       "output": "Independent evidence in Issue #18; explicit live status.",
-      "remaining": "AM-030 diagnostic review complete PASS; combined regression on new candidate and previous live acceptance limitations remain. Await next explicit assignment.",
+      "remaining": "Active AM-031 independent review; prior acceptance limitations preserved.",
       "review_assignment": {
-        "package": "AM-030",
-        "pr": 53,
-        "candidate": "5e4cd7c6ce04553ac3c77e21bb45dec77a14e670",
-        "status": "completed",
-        "source": "https://github.com/michalholes/agentMason/issues/18#issuecomment-7731807075",
-        "disposition": "Diagnostic-only focused PASS; integrated. Await next explicit assignment."
+        "package": "AM-031",
+        "pr": 55,
+        "candidate": "0c609926e188fbde9c3bc66c9ec0bf133d9ceb4d",
+        "status": "assigned",
+        "source": "https://github.com/michalholes/agentMason/issues/18#issuecomment-7732605886",
+        "disposition": "Independent focused review of conversation-first layout"
       }
     },
     {
@@ -1915,7 +1915,7 @@
       "issue": 54,
       "role": "A01",
       "role_name": "Dashboard development",
-      "status": "ACTIVE",
+      "status": "REVIEW",
       "dependencies": [
         "AM-029"
       ],
@@ -1935,8 +1935,8 @@
         "Archive, search/filter/sort, bulk and row controls, global automation and AM-029 per-row disclosure and profile-save behavior remain accessible and unchanged in semantics.",
         "SK/EN, light/dark/system themes, keyboard navigation and narrow-screen layout verified using synthetic Chromium; targeted regression tests and independent exact-head QA. No new permissions or CI."
       ],
-      "pr": null,
-      "head": null,
+      "pr": 55,
+      "head": "0c609926e188fbde9c3bc66c9ec0bf133d9ceb4d",
       "evidence": [
         {
           "type": "owner_requested_assignment",
@@ -1947,11 +1947,22 @@
           "type": "claim",
           "base": "e6d10421a05bb895e27b7381d9741b8a57f52083",
           "source": "https://github.com/michalholes/agentMason/issues/54#issuecomment-7731810135"
+        },
+        {
+          "type": "developer_handoff",
+          "head": "0c609926e188fbde9c3bc66c9ec0bf133d9ceb4d",
+          "source": "https://github.com/michalholes/agentMason/issues/54#issuecomment-7732004411",
+          "result": "55/55 targeted Node and 12 dashboard groups reported PASS on final head; six other browser reruns incomplete, full suite timed out"
+        },
+        {
+          "type": "qa_assignment",
+          "head": "0c609926e188fbde9c3bc66c9ec0bf133d9ceb4d",
+          "source": "https://github.com/michalholes/agentMason/issues/18#issuecomment-7732605886"
         }
       ],
       "target": "0.4.0",
       "output": "Feature branch, PR, exact head and independent QA.",
-      "remaining": "A01 claim received; implementing conversation-first layout."
+      "remaining": "Developer handoff complete; independent exact-head layout and settings regression review assigned."
     }
   ],
   "requirements": [
