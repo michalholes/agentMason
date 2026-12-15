@@ -240,6 +240,10 @@ Official Web Store identity, distribution configuration, migration and supervise
 
 ## Version history
 
+### 0.3.22 — Automatic availability archive development build (not released)
+
+- AM-028 PR #49: automatically archive unavailable conversation tabs and restore matching conversations when reopened. Independent focused offline QA passed, including explicit Pause preservation. Owner PC live testing and combined regression on the new candidate remain outstanding.
+
 ### 0.3.21 — Windows updater setup development build (not released)
 
 - AM-025 PR #46: independently reviewed standard-user executable setup and framework compatibility corrections. Owner reports Windows helper registration and Chrome native status PASS. Actual catalog-based update, reload, rollback and data preservation remain unverified. Includes AM-027 correction; combined regression pending. No approved catalog entry or stable release.
