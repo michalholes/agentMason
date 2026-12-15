@@ -37,7 +37,7 @@ with sync_playwright() as p:
       ('busy with draft','<textarea id="prompt-textarea">Unsent fixture</textarea><button data-testid="stop-button">Stop</button>',{'kind':'blocked','reason':'DRAFT_PRESENT'}),
       ('busy missing composer','<button data-testid="stop-button">Stop</button>',{'kind':'unknown','reason':'COMPOSER_MISSING'}),
       ('disabled composer','<textarea id="prompt-textarea" disabled></textarea>',{'kind':'blocked','reason':'COMPOSER_DISABLED'}),
-      ('alert with empty draft','<textarea id="prompt-textarea"></textarea><div role="alert">Fixture warning</div>',{'kind':'blocked','reason':'UI_ALERT'}),
+      ('alert with empty draft','<textarea id="prompt-textarea"></textarea><div role="alert">Fixture warning</div>',{'kind':'blocked','reason':'UI_ALERT','alertObservation':{'category':'alert','blockingReason':'ambiguous-alert'}}),
       ('ambiguous composer','<textarea id="prompt-textarea"></textarea><textarea data-testid="composer-input"></textarea>',{'kind':'unknown','reason':'COMPOSER_AMBIGUOUS'}),
     ]
     for name,html,expected in draft_cases:
