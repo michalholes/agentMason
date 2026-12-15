@@ -152,7 +152,7 @@
       "issue": 18,
       "role": "A02",
       "role_name": "Independent QA",
-      "status": "PARTIAL",
+      "status": "ACTIVE",
       "dependencies": [],
       "base": "7c126834cae1da9e9a5b4d7e0fd1cb25ee38676b",
       "branch": null,
@@ -214,6 +214,13 @@
           "candidate": "231edf11235e0b65f7225621d846b0699ef58f01",
           "source": "https://github.com/michalholes/agentMason/issues/18#issuecomment-7729815000",
           "result": "npm 340/340; synthetic Chromium 169/169 stated checks; isolated binding 4/4, restart 2/2, manual lifecycle 2/2, portable setup 4/4 and core 8/8 PASS; live not run by A02"
+        },
+        {
+          "type": "coordinator_status_correction",
+          "source": "https://github.com/michalholes/agentMason/issues/18#issuecomment-7731473094",
+          "from": "PARTIAL",
+          "to": "ACTIVE",
+          "reason": "Existing actionable review assignment"
         }
       ],
       "target": "0.3.14",
@@ -224,7 +231,7 @@
         "No product edits in the QA role."
       ],
       "output": "Independent evidence in Issue #18; explicit live status.",
-      "remaining": "Combined 0.3.21 offline regression complete PASS; original live pending-discovery scenario and final release acceptance not individually evidenced. No repeat of completed checks.",
+      "remaining": "Active assigned AM-029 exact-head review; previous combined 0.3.21 offline regression PASS and original live acceptance limitations remain recorded. Reconcile status after QA handoff.",
       "review_assignment": {
         "package": "AM-029",
         "pr": 51,
