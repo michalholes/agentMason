@@ -7,6 +7,7 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 if ($env:OS -ne 'Windows_NT') { throw 'Windows only' }
+. (Join-Path $PSScriptRoot 'Setup-Staging.ps1')
 $hostName = 'com.agentmason.updater'
 $registryPath = 'Software\Google\Chrome\NativeMessagingHosts\' + $hostName
 $target = [IO.Path]::GetFullPath($ExtensionDirectory).TrimEnd('\')
@@ -15,7 +16,7 @@ function Assert-NoReparse([string]$Path) {
   $item = Get-Item -LiteralPath $Path -Force
   while ($null -ne $item) {
     if (($item.Attributes -band [IO.FileAttributes]::ReparsePoint) -ne 0) { throw 'Reparse-point paths require manual setup' }
-    $item = $item.Parent
+    if ($item -is [IO.FileInfo]) { $item = $item.Directory } else { $item = $item.Parent }
   }
 }
 function Test-WriteDirectory([string]$Path) {
@@ -65,16 +66,20 @@ foreach ($view in $views) {
 Write-Host "Registering only $hostName for chrome-extension://$ExtensionId/"
 Write-Host "Target: $target"
 if ((Read-Host 'Type INSTALL to continue') -cne 'INSTALL') { throw 'Setup cancelled' }
-if (-not $reuseHome) { New-Item -ItemType Directory -Path $homePath | Out-Null }
 $registered = $false
+$stage = $null
+$published = $false
 try {
   $exe = Join-Path $homePath 'AgentMasonUpdater.exe'
-  & $csc '/nologo' '/target:exe' '/langversion:5' "/out:$exe" "/win32manifest:$PSScriptRoot\asInvoker.manifest" '/r:System.Web.Extensions.dll' '/r:System.IO.Compression.dll' '/r:System.IO.Compression.FileSystem.dll' "$PSScriptRoot\UpdaterCore.cs" "$PSScriptRoot\UpdateTransaction.cs" "$PSScriptRoot\Host.cs"
-  if ($LASTEXITCODE -ne 0 -or -not (Test-Path -LiteralPath $exe -PathType Leaf)) { throw 'Local compilation failed; no registration created' }
-  $utf8 = New-Object Text.UTF8Encoding($false)
-  if (-not $reuseHome) { [IO.File]::WriteAllText((Join-Path $homePath 'config.json'),(@{extensionId=$ExtensionId;target=$target}|ConvertTo-Json -Compress),$utf8) }
+  $compile = {
+    param($output)
+    & $csc '/nologo' '/target:exe' '/langversion:5' "/out:$output" "/win32manifest:$PSScriptRoot\asInvoker.manifest" '/r:System.Web.Extensions.dll' '/r:System.IO.Compression.dll' '/r:System.IO.Compression.FileSystem.dll' "$PSScriptRoot\UpdaterCore.cs" "$PSScriptRoot\UpdateTransaction.cs" "$PSScriptRoot\Host.cs"
+    if ($LASTEXITCODE -ne 0) { throw 'Local compilation failed; no registration created' }
+  }
+  $stage = New-UserUpdaterStage -LocalDirectory $local -Compile $compile -ExtensionId $ExtensionId -Target $target -FinalExecutable $exe
+  Publish-UserUpdaterStage -Stage $stage -HomePath $homePath -ReuseHome $reuseHome
+  $published = $true
   $hostManifest = Join-Path $homePath 'host.json'
-  [IO.File]::WriteAllText($hostManifest,(@{name=$hostName;description='AgentMason explicit user updater';path=$exe;type='stdio';allowed_origins=@("chrome-extension://$ExtensionId/")}|ConvertTo-Json -Compress),$utf8)
   $root = [Microsoft.Win32.RegistryKey]::OpenBaseKey([Microsoft.Win32.RegistryHive]::CurrentUser,[Microsoft.Win32.RegistryView]::Registry32)
   try {
     $key = $root.CreateSubKey($registryPath)
@@ -83,8 +88,17 @@ try {
   Write-Host 'User registration written. Verify availability in the dashboard. No extension files have been updated.'
 } catch {
   if (-not $registered) {
-    # Never remove an existing or unrelated registration.
-    Write-Warning "Setup incomplete. Inspect $homePath and the exact HKCU host registration before retrying."
+    if ($published) {
+      # A registry write may have partially succeeded; keep the exact local
+      # files and let the operator inspect rather than guess or delete a key.
+      Write-Warning "Setup incomplete after publishing helper files. Inspect $homePath and the exact HKCU host registration before retrying."
+    } else {
+      Write-Warning 'Setup failed before registration; existing host and recovery records were not replaced.'
+    }
   }
   throw
+} finally {
+  if ($null -ne $stage -and (Test-Path -LiteralPath $stage -PathType Container)) {
+    Remove-Item -LiteralPath $stage -Recurse -Force
+  }
 }
