@@ -64,6 +64,12 @@
           "pr": 20,
           "head": "a527bc33217ec1e9cc1d9a9c2a29175d6a76d861",
           "merge_commit": "49fff27fe627c56008b4e92c3edcf15e1644ddb4"
+        },
+        {
+          "type": "combined_independent_qa",
+          "candidate": "231edf11235e0b65f7225621d846b0699ef58f01",
+          "source": "https://github.com/michalholes/agentMason/issues/18#issuecomment-7729815000",
+          "result": "npm 340/340; synthetic Chromium 169/169 stated checks; isolated binding 4/4, restart 2/2, manual lifecycle 2/2, portable setup 4/4 and core 8/8 PASS; live not run by A02"
         }
       ],
       "target": "0.4.0",
@@ -121,6 +127,12 @@
           "pr": 21,
           "head": "9966da943c2166c22f9410ed99cd256d8f10b222",
           "merge_commit": "26e5a2e4b94fab3eab77cae65e05e6f66d830e77"
+        },
+        {
+          "type": "combined_independent_qa",
+          "candidate": "231edf11235e0b65f7225621d846b0699ef58f01",
+          "source": "https://github.com/michalholes/agentMason/issues/18#issuecomment-7729815000",
+          "result": "npm 340/340; synthetic Chromium 169/169 stated checks; isolated binding 4/4, restart 2/2, manual lifecycle 2/2, portable setup 4/4 and core 8/8 PASS; live not run by A02"
         }
       ],
       "target": "0.4.0",
@@ -196,6 +208,12 @@
           "source": "https://github.com/michalholes/agentMason/issues/18#issuecomment-7660805411",
           "browser": "Original pending-discovery UI checks PASS on combined candidate",
           "live": "NOT RUN"
+        },
+        {
+          "type": "combined_independent_qa",
+          "candidate": "231edf11235e0b65f7225621d846b0699ef58f01",
+          "source": "https://github.com/michalholes/agentMason/issues/18#issuecomment-7729815000",
+          "result": "npm 340/340; synthetic Chromium 169/169 stated checks; isolated binding 4/4, restart 2/2, manual lifecycle 2/2, portable setup 4/4 and core 8/8 PASS; live not run by A02"
         }
       ],
       "target": "0.3.14",
@@ -206,13 +224,13 @@
         "No product edits in the QA role."
       ],
       "output": "Independent evidence in Issue #18; explicit live status.",
-      "remaining": "Original pending-discovery browser checks passed on combined AM-003 candidate. Supervised real Chrome observation and final combined release acceptance remain outstanding; no repetition of completed tests.",
+      "remaining": "Combined 0.3.21 offline regression complete PASS; original live pending-discovery scenario and final release acceptance not individually evidenced. No repeat of completed checks.",
       "review_assignment": {
         "package": "AM-018",
         "candidate": "231edf11235e0b65f7225621d846b0699ef58f01",
-        "status": "assigned",
-        "source": "https://github.com/michalholes/agentMason/issues/18#issuecomment-7729626628",
-        "disposition": "Combined offline regression after AM-027 and AM-025 integration"
+        "status": "completed",
+        "source": "https://github.com/michalholes/agentMason/issues/18#issuecomment-7729815000",
+        "disposition": "Combined offline regression PASS on exact 0.3.21"
       }
     },
     {
@@ -312,6 +330,12 @@
           "head": "ae8e6e0e0f4d4b55c11c25fbf956a8ea9c355b6a",
           "merge": "0446e09d10e2f3cb87b4d694915e2dbde7ca65c9",
           "source": "https://github.com/michalholes/agentMason/pull/25"
+        },
+        {
+          "type": "combined_independent_qa",
+          "candidate": "231edf11235e0b65f7225621d846b0699ef58f01",
+          "source": "https://github.com/michalholes/agentMason/issues/18#issuecomment-7729815000",
+          "result": "npm 340/340; synthetic Chromium 169/169 stated checks; isolated binding 4/4, restart 2/2, manual lifecycle 2/2, portable setup 4/4 and core 8/8 PASS; live not run by A02"
         }
       ],
       "target": "0.4.0",
@@ -415,6 +439,12 @@
           "head": "f9b1afffa3617a154e858910f2926beefa5d7d74",
           "merge": "0c951d5b100b604b0a3255d51829d2c905f313de",
           "source": "https://github.com/michalholes/agentMason/pull/26"
+        },
+        {
+          "type": "combined_independent_qa",
+          "candidate": "231edf11235e0b65f7225621d846b0699ef58f01",
+          "source": "https://github.com/michalholes/agentMason/issues/18#issuecomment-7729815000",
+          "result": "npm 340/340; synthetic Chromium 169/169 stated checks; isolated binding 4/4, restart 2/2, manual lifecycle 2/2, portable setup 4/4 and core 8/8 PASS; live not run by A02"
         }
       ],
       "target": "0.4.0",
@@ -518,6 +548,12 @@
           "head": "96e7de029a17d612cd5db349d90156a81560e0db",
           "merge": "2999c0fe4bfe537b9230871733b7ba8b5b8d9472",
           "source": "https://github.com/michalholes/agentMason/pull/27"
+        },
+        {
+          "type": "combined_independent_qa",
+          "candidate": "231edf11235e0b65f7225621d846b0699ef58f01",
+          "source": "https://github.com/michalholes/agentMason/issues/18#issuecomment-7729815000",
+          "result": "npm 340/340; synthetic Chromium 169/169 stated checks; isolated binding 4/4, restart 2/2, manual lifecycle 2/2, portable setup 4/4 and core 8/8 PASS; live not run by A02"
         }
       ],
       "target": "0.4.0",
@@ -672,6 +708,12 @@
         {
           "type": "owner_approved_target_change",
           "source": "https://github.com/michalholes/agentMason/issues/7#issuecomment-7670660250"
+        },
+        {
+          "type": "combined_independent_qa",
+          "candidate": "231edf11235e0b65f7225621d846b0699ef58f01",
+          "source": "https://github.com/michalholes/agentMason/issues/18#issuecomment-7729815000",
+          "result": "npm 340/340; synthetic Chromium 169/169 stated checks; isolated binding 4/4, restart 2/2, manual lifecycle 2/2, portable setup 4/4 and core 8/8 PASS; live not run by A02"
         }
       ],
       "target": "0.4.0",
@@ -1087,6 +1129,12 @@
           "version": "0.3.17",
           "result": "PASS: automatic chat addition and monitoring start observed by owner; status mapping and lifecycle unresolved",
           "source": "https://github.com/michalholes/agentMason/issues/33#issuecomment-7707585561"
+        },
+        {
+          "type": "combined_independent_qa",
+          "candidate": "231edf11235e0b65f7225621d846b0699ef58f01",
+          "source": "https://github.com/michalholes/agentMason/issues/18#issuecomment-7729815000",
+          "result": "npm 340/340; synthetic Chromium 169/169 stated checks; isolated binding 4/4, restart 2/2, manual lifecycle 2/2, portable setup 4/4 and core 8/8 PASS; live not run by A02"
         }
       ],
       "target": "0.4.0",
@@ -1104,7 +1152,7 @@
         "SK/EN, themes, native and synthetic browser regressions"
       ],
       "output": "Feature branch, PR and exact-head test evidence.",
-      "remaining": "Owner PC reports automatic chat addition and monitoring start PASS on 0.3.17. IN_PROGRESS mapping and REVIEW monitoring lifecycle remain unresolved; full combined regression outstanding.",
+      "remaining": "Owner PC reports automatic chat addition and monitoring start PASS on 0.3.17. IN_PROGRESS mapping and REVIEW monitoring lifecycle remain unresolved; full Combined offline regression PASS on 0.3.21.",
       "followup": {
         "status": "INTEGRATED",
         "reason": "AM-025 source integrated; ownership released",
@@ -1171,6 +1219,12 @@
           "head": "59b1b29de1fed8112af00b29a45ac8fc58b4f090",
           "merge": "3474885fc9f882d490b12f9956b1517a0100c142",
           "source": "https://github.com/michalholes/agentMason/pull/36"
+        },
+        {
+          "type": "combined_independent_qa",
+          "candidate": "231edf11235e0b65f7225621d846b0699ef58f01",
+          "source": "https://github.com/michalholes/agentMason/issues/18#issuecomment-7729815000",
+          "result": "npm 340/340; synthetic Chromium 169/169 stated checks; isolated binding 4/4, restart 2/2, manual lifecycle 2/2, portable setup 4/4 and core 8/8 PASS; live not run by A02"
         }
       ],
       "target": "0.4.0",
@@ -1183,7 +1237,7 @@
         "SK/EN, native and synthetic browser tests, independent QA and owner live retest"
       ],
       "output": "Exact-head PR and test evidence",
-      "remaining": "Owner PC live restore, remembrance/forget and combined regression outstanding; original preview failure cause unconfirmed. Trusted-context local storage is not OS-backed vault. Durable disconnect cannot be guaranteed if both cleanup marker persistence and stale-session deletion fail; explicit warning implemented."
+      "remaining": "Owner PC live restore, remembrance/forget and Combined offline regression PASS on 0.3.21.; original preview failure cause unconfirmed. Trusted-context local storage is not OS-backed vault. Durable disconnect cannot be guaranteed if both cleanup marker persistence and stale-session deletion fail; explicit warning implemented."
     },
     {
       "id": "AM-025",
@@ -1349,6 +1403,24 @@
           "head": "231edf11235e0b65f7225621d846b0699ef58f01",
           "source": "https://github.com/michalholes/agentMason/issues/19#issuecomment-7729716606",
           "catalog": "https://github.com/michalholes/agentMason/blob/main/approved-test-build.json"
+        },
+        {
+          "type": "combined_independent_qa",
+          "candidate": "231edf11235e0b65f7225621d846b0699ef58f01",
+          "source": "https://github.com/michalholes/agentMason/issues/18#issuecomment-7729815000",
+          "result": "npm 340/340; synthetic Chromium 169/169 stated checks; isolated binding 4/4, restart 2/2, manual lifecycle 2/2, portable setup 4/4 and core 8/8 PASS; live not run by A02"
+        },
+        {
+          "type": "owner_pc_update",
+          "candidate": "231edf11235e0b65f7225621d846b0699ef58f01",
+          "source": "https://github.com/michalholes/agentMason/issues/37#issuecomment-7730063622",
+          "result": "Native update and reload convergence PASS, matching declared SHA"
+        },
+        {
+          "type": "owner_pc_data_retention",
+          "candidate": "231edf11235e0b65f7225621d846b0699ef58f01",
+          "source": "https://github.com/michalholes/agentMason/issues/37#issuecomment-7730285296",
+          "result": "Owner confirms profiles, conversations, history, Drive connection retained"
         }
       ],
       "target": "0.4.0",
@@ -1364,7 +1436,7 @@
         "User-level installation and update without administrator rights; verify actual Windows evidence or report NOT RUN/BLOCKED; preserve policy and manual fallback."
       ],
       "output": "Exact-head PR, test evidence and any installation prerequisites.",
-      "remaining": "Independent installer QA PASS and PR #46 merged; owner PC setup/native status reported PASS. Owner-approved test build 0.3.21 published. Actual catalog-based update/reload/rollback, exact installed SHA and local data/OAuth preservation NOT RUN. Combined regression proceeds independently."
+      "remaining": "Owner PC setup, dashboard update/reload, matching declared SHA and retention of profiles/conversations/history/Drive connection PASS reported. Independent combined offline regression PASS. Actual Windows rollback not separately evidenced; no repeat of successful update required."
     },
     {
       "id": "AM-026",
@@ -1426,6 +1498,12 @@
           "head": "9cb333ee47ac3f7087de1824a41fe11f38e8824c",
           "merge": "3aece0706d0527a59cfbdac61f8699a46710e170",
           "source": "https://github.com/michalholes/agentMason/pull/42"
+        },
+        {
+          "type": "combined_independent_qa",
+          "candidate": "231edf11235e0b65f7225621d846b0699ef58f01",
+          "source": "https://github.com/michalholes/agentMason/issues/18#issuecomment-7729815000",
+          "result": "npm 340/340; synthetic Chromium 169/169 stated checks; isolated binding 4/4, restart 2/2, manual lifecycle 2/2, portable setup 4/4 and core 8/8 PASS; live not run by A02"
         }
       ],
       "remaining": "Independent focused QA PASS; full exact-head regression timed out. Combined regression and owner PC acceptance outstanding."
@@ -1559,9 +1637,21 @@
           "merge": "794b95deb578f4df4c58d449df44caa8885aa696",
           "source": "https://github.com/michalholes/agentMason/pull/47",
           "development_candidate": "91b81e119e08627ebeac848ba298e53dfa004f76"
+        },
+        {
+          "type": "combined_independent_qa",
+          "candidate": "231edf11235e0b65f7225621d846b0699ef58f01",
+          "source": "https://github.com/michalholes/agentMason/issues/18#issuecomment-7729815000",
+          "result": "npm 340/340; synthetic Chromium 169/169 stated checks; isolated binding 4/4, restart 2/2, manual lifecycle 2/2, portable setup 4/4 and core 8/8 PASS; live not run by A02"
+        },
+        {
+          "type": "owner_general_test_report",
+          "candidate": "231edf11235e0b65f7225621d846b0699ef58f01",
+          "source": "https://github.com/michalholes/agentMason/issues/19#issuecomment-7730316935",
+          "result": "Owner reports all current testing completed; specific live scenario outcomes not separately stated"
         }
       ],
-      "remaining": "Focused independent offline QA PASS; merged PR #47; development 0.3.20. Owner PC recovery and live attachment layouts NOT RUN; combined regression pending."
+      "remaining": "Integrated and combined offline regression PASS on 0.3.21. Owner reports current PC testing completed; individual draft recovery and live attachment scenario outcomes not separately documented."
     }
   ],
   "requirements": [
