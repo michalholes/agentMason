@@ -12,6 +12,17 @@ import tempfile
 from xml.etree import ElementTree as ET
 
 ROOT = Path(__file__).resolve().parent
+# Compile against the reference API, never the executing Mono runtime. The
+# latter exposes overloads (e.g. String.Trim(char)) absent from .NET Framework.
+REF = Path("/usr/lib/mono/4.5-api")
+ASSEMBLIES = ("mscorlib", "System", "System.Core", "System.Web.Extensions",
+              "System.IO.Compression", "System.IO.Compression.FileSystem")
+
+def framework_references():
+    refs = [REF/(name+".dll") for name in ASSEMBLIES]
+    if not all(p.is_file() for p in refs):
+        raise SystemExit("Install Mono .NET Framework 4.5 reference assemblies (mono-devel); refusing runtime fallback")
+    return ["-noconfig", "-nostdlib"]+["-r:"+str(p) for p in refs]
 
 def sha(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
@@ -65,9 +76,7 @@ def verify_manifest(path):
 
 def compile_exe(output, main, sources, resource, embedded=None):
     cmd = ["mcs", "-langversion:5", "-platform:anycpu", "-target:exe",
-           "-main:"+main, "-out:"+str(output), "-win32res:"+str(resource),
-           "-r:System.Web.Extensions", "-r:System.IO.Compression",
-           "-r:System.IO.Compression.FileSystem"]
+           "-main:"+main, "-out:"+str(output), "-win32res:"+str(resource)]+framework_references()
     if embedded:
         cmd.append("-resource:"+str(embedded)+",AgentMasonUpdater.exe")
     subprocess.run(cmd+[str(ROOT/s) for s in sources],check=True)
@@ -76,6 +85,7 @@ def main():
     parser=argparse.ArgumentParser()
     parser.add_argument("--output", required=True, type=Path)
     args=parser.parse_args()
+    framework_references()
     output=args.output.resolve()
     output.mkdir(parents=True,exist_ok=True)
     setup=output/"AgentMasonSetup.exe"

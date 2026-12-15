@@ -77,11 +77,11 @@ If Windows PowerShell refuses to load scripts under its effective Restricted pol
 
 ### Build and distribution (maintainer/A06)
 
-Build the approved exact source in a trusted environment with Python 3 and the Mono C# compiler:
+Build the approved exact source in a trusted environment with Python 3 and the Mono C# compiler and .NET Framework 4.5 reference assemblies (Debian mono-devel):
 
     python3 native/windows/build-executable-setup.py --output /tmp/agentmason-setup-build
 
-The builder compiles the helper from that checkout, embeds it as a managed resource in the setup executable and validates both actual PE RT_MANIFEST resources for asInvoker and uiAccess=false. It prints SHA-256 of both the embedded helper and final setup. Record the exact source SHA, compiler/tool versions and final hashes with review evidence. A binary hash is not a signature or Windows acceptance. The installer is not an Authenticode-signed release, and build outputs may differ across compilations. Do not publish a binary, catalog entry or stable release without the corresponding approval. The setup executable itself is not a candidate extension build.
+The builder uses explicit .NET Framework 4.5 reference assemblies with no runtime fallback. The first owner executable test exposed a MissingMethodException for the Mono-only single-char String.Trim overload; the build now targets the Windows-compatible API for both executables. Run python3 tests/native_setup_framework.py (requires mono-utils) to exercise the compiled prompt and inspect both emitted binaries for incompatible Trim references. The builder compiles the helper from that checkout, embeds it as a managed resource in the setup executable and validates both actual PE RT_MANIFEST resources for asInvoker and uiAccess=false. It prints SHA-256 of both the embedded helper and final setup. Record the exact source SHA, compiler/tool versions and final hashes with review evidence. A binary hash is not a signature or Windows acceptance. The installer is not an Authenticode-signed release, and build outputs may differ across compilations. Do not publish a binary, catalog entry or stable release without the corresponding approval. The setup executable itself is not a candidate extension build.
 
 ### Owner setup (after the executable artifact has been reviewed and authorized)
 

@@ -106,7 +106,7 @@ namespace AgentMason.Update {
                 using(var mem=new MemoryStream()){stream.CopyTo(mem);return mem.ToArray();}
             }
         }
-        static string Prompt(string text){Console.Write(text);return (Console.ReadLine()??"").Trim().Trim('"');}
+        static string Prompt(string text){Console.Write(text);return (Console.ReadLine()??"").Trim().Trim(new[]{'"'});}
         static void Install(){
             var targetInput=Prompt("Existing AgentMason extension directory: ");
             var id=Prompt("Existing Chrome extension ID: ");
