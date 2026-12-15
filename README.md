@@ -242,6 +242,10 @@ Official Web Store identity, distribution configuration, migration and supervise
 
 ## Version history
 
+### 0.3.25 — Conversation-first dashboard development build (not released)
+
+- AM-031 PR #55: conversation-first dashboard, summary metrics below the conversation list, and a separate settings view. Independent focused offline QA passed (119 native tests, 53 synthetic browser scenario groups, isolated smoke/native binding/cloud restart). Restore native updater source-layout compatibility by placing [AM-030 troubleshooting documentation](coordination/am-030-alert-diagnostics.md) in the existing supported coordination directory. Combined regression and owner PC update remain unverified.
+
 ### 0.3.24 — UI alert diagnostics development build (not released)
 
 - AM-030 PR #53: categorical UI_ALERT observations for troubleshooting. Independent focused offline QA passed; original owner-specific cause and functional correction remain unverified. No blocking selector or continuation policy changed. Full combined regression and owner PC observation outstanding.
