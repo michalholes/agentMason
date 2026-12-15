@@ -54,3 +54,25 @@ export function draftObservationLabel(agent,health){
   const status=agent.diagnostics?.draftObservation?.status;
   return ({present:'DRAFT_PRESENT',cleared:'DRAFT_OBSERVATION_CLEARED',alert:'DRAFT_OBSERVATION_ALERT',unverified:'DRAFT_OBSERVATION_UNVERIFIED'})[status]??'DRAFT_OBSERVATION_PENDING';
 }
+
+// Store only allowlisted categorical observations; no artifact or transcript data.
+export function observeResponseDiagnostic(tab,probe){
+  const o=tabHealth(tab)==='available'&&probe?.kind==='idle'?probe.responseObservation:null;
+  return {body:['observed','missing'].includes(o?.body)?o.body:'unknown',
+    artifact:['observed','not-observed'].includes(o?.artifact)?o.artifact:'unknown',
+    signalUnverified:tabHealth(tab)==='available'&&probe?.kind==='idle'&&typeof probe.signalReason==='string'&&
+      probe.signalReason.startsWith('SIGNAL_')&&probe.signalReason!=='SIGNAL_LAST_TURN_USER'};
+}
+export function responseDiagnosticLabels(agent,health){
+  if(agent?.archivedAt!=null||agent?.mode!=='running'||['CHECKING','GENERATING'].includes(agent.state))return [];
+  if(health!=='available')return ['RESPONSE_OBSERVATION_UNKNOWN','RESPONSE_REVIEW_REQUIRED'];
+  const o=agent.diagnostics?.responseObservation;
+  const labels=[];
+  if(o?.artifact==='observed')labels.push('RESPONSE_ARTIFACT_OBSERVED');
+  if(agent.reason==='SIGNAL_RESPONSE_BODY_MISSING'||o?.body==='missing')labels.push('RESPONSE_BODY_UNVERIFIED');
+  else if((o?.body==='unknown'||!o)&&(['UNKNOWN','MISSING'].includes(agent.state)||o?.signalUnverified||agent.reason==='SIGNAL_RESPONSE_BODY_MISSING'))labels.push('RESPONSE_OBSERVATION_UNKNOWN');
+  if(o?.body==='missing'||agent.reason==='SIGNAL_RESPONSE_BODY_MISSING'||
+    (o?.signalUnverified&&(o.artifact==='observed'||o.body==='unknown'))||
+    ['UNKNOWN','MISSING'].includes(agent.state))labels.push('RESPONSE_REVIEW_REQUIRED');
+  return labels;
+}

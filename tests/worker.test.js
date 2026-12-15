@@ -544,3 +544,29 @@ test('draft pause is checked by the alarm without rearming execution or changing
   assert.equal(submitted.length,sends);assert.equal(reads,initialReads);
  }finally{store=oldStore;tabs.splice(0,tabs.length,...oldTabs);globalThis.fetch=oldFetch;probes.delete(a.tabId);issueOverrides.delete(a.tabId);}
 });
+
+test('artifact diagnostics never alter existing execution eligibility and discard stale observations',async()=>{
+ const oldStore=store,oldTabs=copy(tabs),oldFetch=globalThis.fetch;
+ store={watchdog:{agents:[],history:[],language:'en',theme:'system',profiles:[],automationEnabled:true}};
+ tabs.splice(0,tabs.length);
+ const a=fixtureAgent(8402,{status:'ACTIVE'});globalThis.fetch=async()=>({ok:true,json:async()=>({state:'open',labels:[{name:'ACTIVE'}]})});
+ const sends=submitted.length;
+ const row=async()=>(await rpc('list')).agents.find(x=>x.id===a.id);
+ try{
+  for(const [probe,reason,labels] of [
+   [{kind:'idle',signalReason:'SIGNAL_RESPONSE_BODY_MISSING',responseObservation:{body:'missing',artifact:'observed',filename:'not retained'}},'SIGNAL_RESPONSE_BODY_MISSING',['RESPONSE_ARTIFACT_OBSERVED','RESPONSE_BODY_UNVERIFIED','RESPONSE_REVIEW_REQUIRED']],
+   [{kind:'idle',signalReason:'SIGNAL_MISSING',responseObservation:{body:'observed',artifact:'observed'}},'SIGNAL_MISSING',['RESPONSE_ARTIFACT_OBSERVED','RESPONSE_REVIEW_REQUIRED']],
+   [{kind:'idle',signalReason:'SIGNAL_MISSING',responseObservation:{body:'observed',artifact:'not-observed'}},'SIGNAL_MISSING',[]],
+   [{kind:'unknown',reason:'PROBE_FAILED'},'PROBE_FAILED',['RESPONSE_OBSERVATION_UNKNOWN','RESPONSE_REVIEW_REQUIRED']],
+  ]){
+   probes.set(a.tabId,probe);await rpc('check');const b=await row();
+   assert.equal(b.reason,reason);assert.deepEqual(b.responseDiagnosticLabels,labels);
+   assert.equal(b.mode,'running');assert.equal(b.cycles,3);assert.equal(b.dispatch,null);
+   assert.equal(submitted.length,sends);assert.ok(!JSON.stringify(b.diagnostics).includes('not retained'));
+  }
+  probes.set(a.tabId,{kind:'idle',signalReason:'SIGNAL_MISSING',responseObservation:{body:'observed',artifact:'observed'}});
+  await rpc('check');tabs[0].discarded=true;await rpc('check');const unavailable=await row();
+  assert.equal(unavailable.state,'MISSING');assert.deepEqual(unavailable.responseDiagnosticLabels,['RESPONSE_OBSERVATION_UNKNOWN','RESPONSE_REVIEW_REQUIRED']);
+  assert.equal(submitted.length,sends);
+ }finally{store=oldStore;tabs.splice(0,tabs.length,...oldTabs);globalThis.fetch=oldFetch;probes.delete(a.tabId);issueOverrides.delete(a.tabId);}
+});

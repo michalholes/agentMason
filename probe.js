@@ -77,6 +77,41 @@ export function probePage(request=null){
    const ids=[...new Set([...turn.querySelectorAll('[data-message-id]')].filter(e=>visible(e)&&!e.closest('button,[role="button"],pre,code,blockquote,[role="alert"]')).map(e=>e.getAttribute('data-message-id')).filter(validId))];
    return ids.length===1?ids[0]:null;
  };
+ // Diagnostic-only structural observation. Never read names, links, contents,
+ // or marker text here. Explicit artifact indicators are not proof of readiness.
+ const responseObservation=()=>{
+   const unknown={body:'unknown',artifact:'unknown'};
+   if(request.key){
+     try{const u=new URL(location.href),m=u.pathname.match(/(?:^|\/)c\/([a-zA-Z0-9-]+)\/?$/);
+       if(u.origin!=='https://chatgpt.com'||!m||`https://chatgpt.com/c/${m[1]}`!==request.key)return unknown;
+     }catch{return unknown;}
+   }
+   if(legacyPresent()&&document.querySelector(headingSelector))return unknown;
+   const modern=headingMode();
+   const structurallyVisible=e=>visible(e)||(
+     e.isConnected&&!e.closest('[hidden],[aria-hidden="true"],[inert]')&&
+     getComputedStyle(e).display==='contents'&&getComputedStyle(e).visibility!=='hidden'&&
+     [...e.querySelectorAll('*')].some(visible));
+   const roles=modern?[...document.querySelectorAll(headingSelector)].filter(headingPresent):
+     [...document.querySelectorAll(turnSelector)].filter(e=>!e.parentElement?.closest(turnSelector)&&structurallyVisible(e));
+   const last=roles.at(-1);
+   if(!last||role(last)!=='assistant')return unknown;
+   const sibling=last.nextElementSibling;
+   const body=modern?(sibling?.hasAttribute('data-response-body')&&structurallyVisible(sibling)?sibling:null):last;
+   // Inspect only the latest assistant's own region. In heading layouts,
+   // following siblings belong to this heading only up to the next role.
+   const roots=[];
+   if(modern){
+     for(let e=last.nextElementSibling;e;e=e.nextElementSibling){
+       if(e.matches('[data-conversation-role],[data-message-author-role]')||e.querySelector('[data-conversation-role],[data-message-author-role]'))break;
+       roots.push(e);
+     }
+   }else roots.push(last);
+   // Explicit structural hints only; a new/unsupported UI may yield unknown.
+   const selector='a[download],a[href^="sandbox:/mnt/data/"],[data-testid="artifact-card"],[data-testid="file-download-card"]';
+   const observed=roots.some(e=>[...(e.matches(selector)?[e]:[]),...e.querySelectorAll(selector)].some(visible));
+   return {body:body?'observed':'missing',artifact:observed?'observed':body?'not-observed':'unknown'};
+ };
  const markerText='AW_CONTINUE';
  const quoted='pre,code,blockquote,q,[role="alert"],[role="alertdialog"],button,[role="button"],nav';
  const marker=()=>{
@@ -118,7 +153,13 @@ export function probePage(request=null){
  // Only inspect the opt-in marker for agents using the signal protocol.
  const detected=request?.signal===true||request?.action==='send'?marker():{id:null};
  const signalId=detected.id;
- if(request?.action!=='send')return {kind:'idle',diagnosticCount:messages().length,sendVisible:!!send,signalId,...(detected.reason?{signalReason:detected.reason}:{})};
+ if(request?.action!=='send'){
+   let observation;
+   if(request?.observeResponse===true){
+     try{observation=responseObservation();}catch{observation={body:'unknown',artifact:'unknown'};}
+   }
+   return {kind:'idle',diagnosticCount:messages().length,sendVisible:!!send,signalId,...(detected.reason?{signalReason:detected.reason}:{}),...(observation?{responseObservation:observation}:{})};
+ }
  const sameChat=()=>{try{const u=new URL(location.href),m=u.pathname.match(/(?:^|\/)c\/([a-zA-Z0-9-]+)\/?$/);return u.origin==='https://chatgpt.com'&&!!m&&`https://chatgpt.com/c/${m[1]}`===request.key;}catch{return false;}};
  const fail=reason=>({kind:'not_sent',reason});
  const prompt=typeof request.prompt==='string'?request.prompt.trim():'';

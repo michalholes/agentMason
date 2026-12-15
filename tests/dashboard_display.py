@@ -93,5 +93,17 @@ with sync_playwright() as p:
     page.evaluate("mockSnapshot.language='sk'; mockRefresh()")
     page.get_by_text('Upozornenie alebo potvrdzovací dialóg – vyžaduje kontrolu používateľom; nejde o časový limit.',exact=True).wait_for()
     print('PASS: draft diagnostics refresh without resume; both locales and all themes; distinct unresolved alert')
+    page.evaluate("Object.assign(mockSnapshot.agents[0],{mode:'running',state:'WAITING',reason:'SIGNAL_RESPONSE_BODY_MISSING',responseDiagnosticLabels:['RESPONSE_ARTIFACT_OBSERVED','RESPONSE_BODY_UNVERIFIED','RESPONSE_REVIEW_REQUIRED']}); mockRefresh()")
+    page.get_by_text('Rozpoznaný prvok prílohy na stiahnutie (nie dôkaz dokončenia).',exact=True).wait_for()
+    page.get_by_text('Telo odpovede sa nepodarilo overiť.',exact=True).wait_for()
+    page.get_by_text('Skontrolujte odpoveď v konverzácii; stav nie je overený.',exact=True).wait_for()
+    page.evaluate("mockSnapshot.language='en'; mockRefresh()")
+    page.get_by_text('Downloadable artifact indicator detected (not proof of completion).',exact=True).wait_for()
+    page.get_by_text('Response body could not be verified.',exact=True).wait_for()
+    page.get_by_text('Review the response in the conversation; its status is unverified.',exact=True).wait_for()
+    page.evaluate("mockSnapshot.agents[0].responseDiagnosticLabels=['RESPONSE_OBSERVATION_UNKNOWN','RESPONSE_REVIEW_REQUIRED']; mockRefresh()")
+    page.get_by_text('Response structure unverified.',exact=True).wait_for()
+    assert page.get_by_text('Downloadable artifact indicator detected (not proof of completion).',exact=True).count()==0
+    print('PASS: artifact presence, missing body and unknown observation in both locales')
     assert not errors, errors
     browser.close()
