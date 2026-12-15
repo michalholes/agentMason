@@ -1190,15 +1190,15 @@
       "issue": 37,
       "role": "A03",
       "role_name": "Distribution and update UX",
-      "status": "PARTIAL",
+      "status": "READY",
       "dependencies": [
         "AM-024"
       ],
-      "base": "f1466273631f593b626c9d2c082dd044ff4aa571",
-      "branch": "am-025-native-api",
-      "scope": "Owner-approved user-initiated dashboard update, no background updates. Preserve stable release check and identify approved exact-commit test builds separately. Implement actionable manual check/download and supported installation within existing permissions; report required native updater or new permissions to A06 for separate approval. Preserve identity, OAuth manifest and local state. D-013 unchanged. Owner-approved user-level Windows native updater follow-up: nativeMessaging permission and HKCU registration only, explicit click, approved package validation, original directory/identity/OAuth preservation, rollback; no elevation, background execution or policy bypass.",
-      "pr": 43,
-      "head": "afbb9dceb8735c3b1e563e12b3812da27a14dcd6",
+      "base": "14422c49f6f2df20253760f3fdd5c9a414284aab",
+      "branch": "am-025-windows-setup",
+      "scope": "Owner-approved user-initiated dashboard update, no background updates. Preserve stable release check and identify approved exact-commit test builds separately. Implement actionable manual check/download and supported installation within existing permissions; report required native updater or new permissions to A06 for separate approval. Preserve identity, OAuth manifest and local state. D-013 unchanged. Owner-approved user-level Windows native updater follow-up: nativeMessaging permission and HKCU registration only, explicit click, approved package validation, original directory/identity/OAuth preservation, rollback; no elevation, background execution or policy bypass. Owner PC follow-up: complete the one-time standard-user host setup and actual dashboard update path, not recurring manual file copying. Prepare a minimal copyable setup/recovery procedure, validate existing installer and catalog workflow, correct reproducible installer-only defects, and report actual Windows evidence separately. No catalog publication or stable release without exact candidate approval.",
+      "pr": null,
+      "head": null,
       "evidence": [
         {
           "type": "owner_approved_assignment",
@@ -1285,11 +1285,19 @@
           "head": "afbb9dceb8735c3b1e563e12b3812da27a14dcd6",
           "merge": "3d8ec3bb50569d84f4759a8610af3659d4173da4",
           "source": "https://github.com/michalholes/agentMason/pull/43"
+        },
+        {
+          "type": "owner_pc_followup",
+          "source": "https://github.com/michalholes/agentMason/issues/37#issuecomment-7728661378",
+          "result": "Host discovery failed; no approved test build; recurring manual copies rejected",
+          "base": "14422c49f6f2df20253760f3fdd5c9a414284aab"
         }
       ],
       "target": "0.4.0",
       "ownership": [
-        "Windows live acceptance evidence only; source integrated. Any later source correction requires A06 coordination."
+        "native/windows installer/setup and dedicated tests/docs only",
+        "catalog workflow preparation (A06 controls approval/publication)",
+        "No shared runtime/dashboard files while AM-027 owns them; coordinate if needed"
       ],
       "acceptance": [
         "Explicit user action, approved source/build identity and accurate check/download/install feedback",
@@ -1298,7 +1306,7 @@
         "User-level installation and update without administrator rights; verify actual Windows evidence or report NOT RUN/BLOCKED; preserve policy and manual fallback."
       ],
       "output": "Exact-head PR, test evidence and any installation prerequisites.",
-      "remaining": "Native API diagnostic repair integrated after independent offline QA; owner must verify fresh dashboard binding, actual Windows standard-user host setup, installation/reload/rollback and data preservation. No approved catalog entry."
+      "remaining": "Owner PC 0.3.17 shows host not found and no approved test build. Main 0.3.19; catalog approved:null. Existing host setup unverified. Complete one-time standard-user setup and actual dashboard install/reload/rollback test after exact candidate approval; prioritize AM-027 correction before combined QA. No local Windows execution by Linux runner."
     },
     {
       "id": "AM-026",
