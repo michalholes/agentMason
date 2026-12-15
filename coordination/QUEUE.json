@@ -612,7 +612,8 @@
         "AM-024",
         "AM-025",
         "AM-026",
-        "AM-027"
+        "AM-027",
+        "AM-028"
       ],
       "base": null,
       "branch": null,
@@ -1652,6 +1653,49 @@
         }
       ],
       "remaining": "Integrated and combined offline regression PASS on 0.3.21. Owner reports current PC testing completed; individual draft recovery and live attachment scenario outcomes not separately documented."
+    },
+    {
+      "id": "AM-028",
+      "issue": 48,
+      "role": "A03",
+      "role_name": "Conversation availability lifecycle",
+      "status": "READY",
+      "dependencies": [
+        "AM-002",
+        "AM-003",
+        "AM-027"
+      ],
+      "base": "8a7348c348af5210fb8640abcea45a42704d325d",
+      "branch": "am-028-auto-archive",
+      "scope": "Automatically archive an existing tracked conversation when a successful Chrome tab inventory establishes that no open tab matches its conversation identity. Automatically restore the same record from the availability archive when a matching conversation tab reappears, even under a different tab ID. Preserve identity, profile, configuration, counters, history and existing manual controls. Distinguish automatic availability archives from manual/completed archives. Do not confuse loading/discarded tabs, transient probe failures or failed tab queries with a confirmed absent tab; do not open tabs, create duplicate records or change GitHub state. Restoration returns the record to the normal list and restores its previous monitoring intent only within the existing authorized lifecycle and eligibility checks; never override manual Stop/Pause, global disable, completed work or uncertain/pending dispatch state.",
+      "pr": null,
+      "head": null,
+      "evidence": [
+        {
+          "type": "owner_approved_assignment",
+          "base": "8a7348c348af5210fb8640abcea45a42704d325d",
+          "source": "https://github.com/michalholes/agentMason/issues/48"
+        }
+      ],
+      "target": "0.4.0",
+      "ownership": [
+        "archive.js",
+        "worker.js",
+        "core.js",
+        "registration.js",
+        "dashboard.js",
+        "directly relevant local persistence/portability compatibility tests and documentation only"
+      ],
+      "acceptance": [
+        "A confirmed missing conversation tab is automatically moved into the archive without a manual action; no new arbitrary time delay.",
+        "Reopening the same conversation restores the original record automatically, including changed tab ID; no duplicate, counter reset or history loss.",
+        "Manual/completed archives remain archived unless explicitly restored; a manually stopped/paused record does not become running merely because its tab reappears.",
+        "Loading/discarded tabs and unavailable tab-query/probe results do not falsely establish absence. Preserve pending/uncertain execution evidence and existing eligibility/controls; no new execution mechanism.",
+        "Persist archive origin and relevant prior lifecycle across extension/browser restarts; backward compatible with existing archives and local/Drive portability. Show automatic archive reason in both locales/themes.",
+        "Targeted synthetic tests for close/reopen, different tab ID, temporary unavailable observations, duplicate tabs, manual archives, stop/pause, restart and history/counter preservation; relevant regressions and independent exact-head QA. No live account actions, new permissions or CI."
+      ],
+      "output": "Feature branch, PR, exact head, test evidence and independent QA.",
+      "remaining": "Await A03 claim and implementation."
     }
   ],
   "requirements": [
