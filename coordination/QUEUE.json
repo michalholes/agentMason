@@ -1904,11 +1904,18 @@
           "merge": "d13965c369068df3257dde56593f93f1622ce975",
           "development_candidate": "fa4408de52a92c5fc25e75171f45f780849b84dd",
           "source": "https://github.com/michalholes/agentMason/issues/52#issuecomment-7731859626"
+        },
+        {
+          "type": "standing_owner_authorized_test_catalog",
+          "version": "0.3.24",
+          "head": "fa4408de52a92c5fc25e75171f45f780849b84dd",
+          "source": "https://github.com/michalholes/agentMason/issues/19#issuecomment-7732644468",
+          "catalog": "https://github.com/michalholes/agentMason/blob/main/approved-test-build.json"
         }
       ],
       "target": "0.4.0",
       "output": "Feature branch, PR, exact head, evidence and independent QA.",
-      "remaining": "Diagnostic subset integrated in 0.3.24 after independent focused QA PASS. Original recurring UI_ALERT root cause and functional correction unverified; await owner-specific diagnostic observation. Combined regression and catalog approval pending."
+      "remaining": "Diagnostic subset integrated in 0.3.24 and published under standing owner authorization. Original recurring UI_ALERT root cause and functional correction unverified; await owner-specific diagnostic observation. Combined regression outstanding."
     },
     {
       "id": "AM-031",
