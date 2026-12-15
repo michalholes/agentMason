@@ -226,11 +226,12 @@
       "output": "Independent evidence in Issue #18; explicit live status.",
       "remaining": "Combined 0.3.21 offline regression complete PASS; original live pending-discovery scenario and final release acceptance not individually evidenced. No repeat of completed checks.",
       "review_assignment": {
-        "package": "AM-018",
-        "candidate": "231edf11235e0b65f7225621d846b0699ef58f01",
-        "status": "completed",
-        "source": "https://github.com/michalholes/agentMason/issues/18#issuecomment-7729815000",
-        "disposition": "Combined offline regression PASS on exact 0.3.21"
+        "package": "AM-028",
+        "pr": 49,
+        "candidate": "29abdb3cb33845387801650f8455fe7f9a571298",
+        "status": "assigned",
+        "source": "https://github.com/michalholes/agentMason/issues/18#issuecomment-7730821349",
+        "disposition": "Independent retest after Pause repair"
       }
     },
     {
@@ -613,7 +614,8 @@
         "AM-025",
         "AM-026",
         "AM-027",
-        "AM-028"
+        "AM-028",
+        "AM-029"
       ],
       "base": null,
       "branch": null,
@@ -1659,7 +1661,7 @@
       "issue": 48,
       "role": "A03",
       "role_name": "Conversation availability lifecycle",
-      "status": "READY",
+      "status": "REVIEW",
       "dependencies": [
         "AM-002",
         "AM-003",
@@ -1668,13 +1670,41 @@
       "base": "8a7348c348af5210fb8640abcea45a42704d325d",
       "branch": "am-028-auto-archive",
       "scope": "Automatically archive an existing tracked conversation when a successful Chrome tab inventory establishes that no open tab matches its conversation identity. Automatically restore the same record from the availability archive when a matching conversation tab reappears, even under a different tab ID. Preserve identity, profile, configuration, counters, history and existing manual controls. Distinguish automatic availability archives from manual/completed archives. Do not confuse loading/discarded tabs, transient probe failures or failed tab queries with a confirmed absent tab; do not open tabs, create duplicate records or change GitHub state. Restoration returns the record to the normal list and restores its previous monitoring intent only within the existing authorized lifecycle and eligibility checks; never override manual Stop/Pause, global disable, completed work or uncertain/pending dispatch state.",
-      "pr": null,
-      "head": null,
+      "pr": 49,
+      "head": "29abdb3cb33845387801650f8455fe7f9a571298",
       "evidence": [
         {
           "type": "owner_approved_assignment",
           "base": "8a7348c348af5210fb8640abcea45a42704d325d",
           "source": "https://github.com/michalholes/agentMason/issues/48"
+        },
+        {
+          "type": "claim",
+          "source": "https://github.com/michalholes/agentMason/issues/48#issuecomment-7730453004",
+          "base": "8a7348c348af5210fb8640abcea45a42704d325d"
+        },
+        {
+          "type": "developer_handoff",
+          "head": "ad76e969bb9957d35f3495517bb639c4f7ef47de",
+          "source": "https://github.com/michalholes/agentMason/issues/48#issuecomment-7730599363",
+          "result": "Full 347/347 developer-reported PASS"
+        },
+        {
+          "type": "independent_qa",
+          "head": "ad76e969bb9957d35f3495517bb639c4f7ef47de",
+          "source": "https://github.com/michalholes/agentMason/issues/18#issuecomment-7730671397",
+          "result": "79/79 targeted PASS; explicit Pause lifecycle FAIL"
+        },
+        {
+          "type": "developer_repair",
+          "head": "29abdb3cb33845387801650f8455fe7f9a571298",
+          "source": "https://github.com/michalholes/agentMason/issues/48#issuecomment-7730780670",
+          "result": "43/43 focused, 80/80 regression, isolated Chromium smoke PASS reported"
+        },
+        {
+          "type": "qa_assignment",
+          "head": "29abdb3cb33845387801650f8455fe7f9a571298",
+          "source": "https://github.com/michalholes/agentMason/issues/18#issuecomment-7730821349"
         }
       ],
       "target": "0.4.0",
@@ -1695,7 +1725,44 @@
         "Targeted synthetic tests for close/reopen, different tab ID, temporary unavailable observations, duplicate tabs, manual archives, stop/pause, restart and history/counter preservation; relevant regressions and independent exact-head QA. No live account actions, new permissions or CI."
       ],
       "output": "Feature branch, PR, exact head, test evidence and independent QA.",
-      "remaining": "Await A03 claim and implementation."
+      "remaining": "Previous independent QA found explicit Pause regression. Developer repair handed off; independent retest assigned before integration."
+    },
+    {
+      "id": "AM-029",
+      "issue": 50,
+      "role": "A01",
+      "role_name": "Dashboard development",
+      "status": "WAITING",
+      "dependencies": [
+        "AM-028"
+      ],
+      "base": null,
+      "branch": null,
+      "scope": "Compact the dashboard conversation table by showing the primary status badge and a small information toggle in the Status/GitHub cell; move secondary details into a per-row expandable disclosure, collapsed by default. On activation show the existing state/reason, GitHub status and reopening note, last successful GitHub/tab check timestamps, archive origin/time and diagnostic alerts without losing any information. Keep a compact warning indicator visible when an actionable diagnostic exists, without displaying the full detail text. Use a keyboard-accessible button with localized accessible label and expanded state; preserve expansion by stable conversation identity during live dashboard refresh, filtering and sorting; avoid opening other rows unintentionally. Preserve both locales and themes, mobile/narrow layout, existing actions and all monitoring/archiving behavior.",
+      "pr": null,
+      "head": null,
+      "evidence": [
+        {
+          "type": "owner_requested_scope",
+          "source": "https://github.com/michalholes/agentMason/issues/50"
+        }
+      ],
+      "target": "0.4.0",
+      "ownership": [
+        "dashboard.js",
+        "dashboard.css",
+        "dashboard.html if needed",
+        "directly relevant dashboard tests and documentation"
+      ],
+      "acceptance": [
+        "Default rows show concise status and an information (i) control; secondary details no longer inflate row height.",
+        "Click or keyboard activation toggles only the selected row; details are accurate and available even after live refresh; existing details remain accessible.",
+        "Compact warning indicator remains visible for actionable alerts; no change to diagnostic semantics or notifications.",
+        "Works for active, stopped, manually archived and availability-archived rows in SK/EN and light/dark/system themes; no conflict with action buttons or filters.",
+        "Targeted dashboard synthetic Chromium checks and relevant regression tests; independent exact-head review; no product behavior or permissions changes."
+      ],
+      "output": "Feature branch, PR, exact head and independent QA.",
+      "remaining": "Wait for AM-028 integration to avoid overlapping dashboard ownership; assign fresh exact base and branch on activation."
     }
   ],
   "requirements": [
