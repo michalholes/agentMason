@@ -240,6 +240,10 @@ Official Web Store identity, distribution configuration, migration and supervise
 
 ## Version history
 
+### 0.3.23 — Compact dashboard development build (not released)
+
+- AM-029 PR #51: compact per-conversation status details and automatic profile dialog closure after successful save. Independent focused offline QA passed (102 native tests and 52 synthetic browser scenario groups, plus isolated browser smoke). Full combined regression and owner PC acceptance remain outstanding.
+
 ### 0.3.22 — Automatic availability archive development build (not released)
 
 - AM-028 PR #49: automatically archive unavailable conversation tabs and restore matching conversations when reopened. Independent focused offline QA passed, including explicit Pause preservation. Owner PC live testing and combined regression on the new candidate remain outstanding.
