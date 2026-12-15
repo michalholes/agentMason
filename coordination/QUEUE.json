@@ -1525,33 +1525,30 @@
       "issue": 44,
       "role": "A03",
       "role_name": "Monitoring lifecycle and pause diagnostics",
-      "status": "INTEGRATED",
+      "status": "READY",
       "target": "0.4.0",
       "dependencies": [
         "AM-003",
         "AM-026"
       ],
-      "base": "754bc12ef96d7b7e5fb286605a591f5f50150cf4",
-      "branch": "am-027-draft-recovery",
-      "scope": "Complete AM-027: restore the existing monitoring lifecycle automatically after a temporary extension-local DRAFT_PRESENT pause clears, for a conversation that was already explicitly monitored and active before the draft. Reuse the existing authorized workflow and normal eligibility checks; no extra Resume click or manually entered continuation message after a valid recovery. Do not equate draft absence with continuation authorization or bypass platform warnings, manual Pause/Stop, global disable, uncertain-send, limits, GitHub checks, identity, busy state or the existing AW_CONTINUE protocol. Distinguish temporary draft state from intentional suspension. Investigate attachment-bearing responses and ensure the existing protocol can be accurately evaluated where the genuine response is available; preserve the protocol, do not infer a marker from attachment presence, retrieve attachment contents or bypass platform restrictions. Keep diagnostics accurate. If normal existing execution is unavailable, report the actual blocker; do not introduce a different execution path.",
+      "base": "36fc9e3c6d6a619d987aac54507f34ffb55fb754",
+      "branch": "am-027-document-card-followup",
+      "scope": "Fix the recurrent false-negative response marker recognition demonstrated by the owner on development 0.3.25: the latest assistant response ends its authored prose with a genuine standalone AW_CONTINUE paragraph, followed visually by a grouped pair of downloadable Markdown document cards and ordinary turn actions; the dashboard instead reports SIGNAL_MISSING. The visual evidence does not establish exact DOM structure or the failing parser branch. Establish the relevant structural contract using a minimal sanitized read-only observation if needed, then correct recognition of the actual authored response boundary and positively identified document-card UI. Do not infer the marker from attachment presence, skip arbitrary following prose, accept quoted/code/widget text, retrieve attachment contents, weaken stable turn identity or existing eligibility/approval checks, or create an alternate submission mechanism. Keep the existing draft recovery and monitoring controls unchanged. Deliver a functional correction rather than diagnostic-only changes; if actual structural evidence is unavailable, state the precise missing evidence and supply a minimal read-only collection procedure. Do not publish owner conversation text, file names, links or identifiers.",
       "ownership": [
-        "worker.js",
-        "core.js",
         "probe.js",
-        "diagnostics.js",
-        "dashboard.js",
-        "directly relevant tests and documentation only"
+        "directly relevant diagnostics/worker code only if necessary",
+        "dedicated synthetic tests and documentation within supported paths"
       ],
       "acceptance": [
-        "Previously active, explicitly monitored conversation pauses while draft text is present; no send while draft exists.",
-        "After a valid observation of draft clearance, restore the normal monitoring lifecycle automatically without Resume; when existing continuation conditions are satisfied the existing workflow continues, without separate manual continuation input. Diagnostic status alone is not acceptance.",
-        "Manual Pause/Stop, global disable, UI_ALERT, uncertain send, identity mismatch, unavailable/unknown observations, busy state and existing eligibility/limit checks must not be overridden. No duplicate execution or history/counter resets; preserve persistence and restart behavior.",
-        "Use synthetic regression fixtures for draft present/cleared, manual stop, busy, unknown, alert, and ordinary or attachment-bearing responses. Evaluate genuine continuation marker according to existing protocol; missing/unavailable marker remains non-authorizing.",
-        "Maintain both locales/themes and existing profiles/data; no new permissions, server changes or hosted CI. Developer targeted tests, then independent exact-head A02 QA and owner PC retest of the actual requested outcome before acceptance. Combined regression after correction."
+        "Reproduce the observed visual arrangement in a fixture with two grouped document cards following a final standalone marker; use verified DOM structure rather than guessed selectors.",
+        "Recognize the genuine last authored standalone marker in the actual supported document-card layout, with stable assistant turn identity and existing eligibility conditions intact; owner confirms the previously failing scenario no longer reports SIGNAL_MISSING.",
+        "Reject a missing/quoted/inline/widget marker, actual trailing authored prose, ambiguous body or role metadata, and unknown card structures; retain prior attachment/draft regressions.",
+        "Test synthetic grouped cards, normal responses, single/multiple cards, card labels and controls, ordinary turn actions, and negative cases; independently review exact head and test actual owner outcome before accepting the defect.",
+        "Preserve permissions, manual controls, genuine alerts, archive lifecycle, data, existing protocol and no CI. Keep documentation in an existing supported repository directory and verify native updater compatibility before catalog publication."
       ],
       "output": "Feature branch, PR, exact-head test evidence and independent QA",
-      "pr": 47,
-      "head": "1621ccb14bdbecb9007e0cd1e8ba15cbfc1436e8",
+      "pr": null,
+      "head": null,
       "evidence": [
         {
           "type": "owner_pc_failure",
@@ -1661,9 +1658,15 @@
           "candidate": "231edf11235e0b65f7225621d846b0699ef58f01",
           "source": "https://github.com/michalholes/agentMason/issues/19#issuecomment-7730316935",
           "result": "Owner reports all current testing completed; specific live scenario outcomes not separately stated"
+        },
+        {
+          "type": "owner_pc_regression_followup",
+          "base": "36fc9e3c6d6a619d987aac54507f34ffb55fb754",
+          "source": "https://github.com/michalholes/agentMason/issues/44#issuecomment-7732953629",
+          "result": "SIGNAL_MISSING with grouped downloadable document cards; actual DOM not yet examined"
         }
       ],
-      "remaining": "Integrated and combined offline regression PASS on 0.3.21. Owner reports current PC testing completed; individual draft recovery and live attachment scenario outcomes not separately documented."
+      "remaining": "Owner PC regression on 0.3.25: visible standalone marker followed by grouped document cards but SIGNAL_MISSING. Prior PR #47 integrated; actual DOM evidence requested, then functional parser correction and independent QA."
     },
     {
       "id": "AM-028",
