@@ -152,7 +152,7 @@
       "issue": 18,
       "role": "A02",
       "role_name": "Independent QA",
-      "status": "ACTIVE",
+      "status": "PARTIAL",
       "dependencies": [],
       "base": "7c126834cae1da9e9a5b4d7e0fd1cb25ee38676b",
       "branch": null,
@@ -231,14 +231,14 @@
         "No product edits in the QA role."
       ],
       "output": "Independent evidence in Issue #18; explicit live status.",
-      "remaining": "Active AM-027 migration delta QA; AM-032 final label delta awaits handoff.",
+      "remaining": "Focused AM-027 and AM-032 reviews complete; combined regression and actual in-place migration acceptance outstanding. No current assignment.",
       "review_assignment": {
-        "package": "AM-027",
-        "pr": 56,
-        "candidate": "538086a9a109f58e19e2f636031ec29d7ad6eb4e",
-        "status": "assigned",
-        "source": "https://github.com/michalholes/agentMason/issues/18#issuecomment-7733770964",
-        "disposition": "Migration delta review; AM-032 previous head PASS, final label delta follows"
+        "package": "AM-032",
+        "pr": 58,
+        "candidate": "3be7c08d5a4f12e331d544b72100328b5dd077cc",
+        "status": "completed",
+        "source": "https://github.com/michalholes/agentMason/issues/18#issuecomment-7733973205",
+        "disposition": "Both focused reviews complete; integrated. AM-027 actual in-place migration unverified. Await explicit combined regression assignment."
       }
     },
     {
@@ -1526,7 +1526,7 @@
       "issue": 44,
       "role": "A03",
       "role_name": "Monitoring lifecycle and pause diagnostics",
-      "status": "REVIEW",
+      "status": "INTEGRATED",
       "target": "0.4.0",
       "dependencies": [
         "AM-003",
@@ -1696,9 +1696,28 @@
           "head": "538086a9a109f58e19e2f636031ec29d7ad6eb4e",
           "source": "https://github.com/michalholes/agentMason/issues/44#issuecomment-7733661878",
           "result": "177/177 targeted Node PASS reported; broader encrypted/cloud run incomplete; probe unchanged"
+        },
+        {
+          "type": "independent_qa",
+          "head": "538086a9a109f58e19e2f636031ec29d7ad6eb4e",
+          "source": "https://github.com/michalholes/agentMason/issues/18#issuecomment-7733898028",
+          "result": "171/171 targeted Node, synthetic browser and seeded actual Chromium migration/restart PASS; same-path upgrade NOT ACCEPTED"
+        },
+        {
+          "type": "integration",
+          "head": "538086a9a109f58e19e2f636031ec29d7ad6eb4e",
+          "merge": "a4fd354cfa85220d9a8bdfc45b22e881d70cd66d",
+          "development_candidate": "eee622498ae4fdfa369034777eb1cf874e7575e5",
+          "source": "https://github.com/michalholes/agentMason/issues/19#issuecomment-7734092714"
+        },
+        {
+          "type": "standing_owner_authorized_test_catalog",
+          "version": "0.3.26",
+          "head": "eee622498ae4fdfa369034777eb1cf874e7575e5",
+          "source": "https://github.com/michalholes/agentMason/issues/19#issuecomment-7734092714"
         }
       ],
-      "remaining": "Zero-delay migration handoff complete; independent delta review in progress/assigned, previous resource-card focused PASS retained. Owner PC acceptance outstanding."
+      "remaining": "Resource-card recognition and zero-delay migration independently reviewed and integrated; 0.3.26 published. Actual owner card recognition and in-place upgrade migration remain unverified; isolated same-path QA attempts did not migrate, cause undetermined. Combined regression outstanding."
     },
     {
       "id": "AM-028",
@@ -2036,7 +2055,7 @@
       "issue": 57,
       "role": "A01",
       "role_name": "Dashboard development",
-      "status": "ACTIVE",
+      "status": "INTEGRATED",
       "dependencies": [
         "AM-029",
         "AM-031"
@@ -2057,7 +2076,7 @@
         "Rename the displayed AWAITING_GENERATION label in both locales, retaining internal state and behavior; focused localization test."
       ],
       "pr": 58,
-      "head": "3930524bc68b12623a672d7e1e39f5e58e7e52b1",
+      "head": "3be7c08d5a4f12e331d544b72100328b5dd077cc",
       "evidence": [
         {
           "type": "owner_requested_assignment",
@@ -2085,11 +2104,36 @@
           "type": "owner_followup_assignment",
           "head": "3930524bc68b12623a672d7e1e39f5e58e7e52b1",
           "source": "https://github.com/michalholes/agentMason/issues/57#issuecomment-7733763528"
+        },
+        {
+          "type": "developer_handoff",
+          "head": "3be7c08d5a4f12e331d544b72100328b5dd077cc",
+          "source": "https://github.com/michalholes/agentMason/issues/57#issuecomment-7733839457",
+          "result": "20/20 Node, 14/14 dashboard groups developer PASS"
+        },
+        {
+          "type": "independent_qa",
+          "head": "3be7c08d5a4f12e331d544b72100328b5dd077cc",
+          "source": "https://github.com/michalholes/agentMason/issues/18#issuecomment-7733973205",
+          "result": "32/32 Node, 14/14 dashboard final delta PASS; parent evidence retained"
+        },
+        {
+          "type": "integration",
+          "head": "3be7c08d5a4f12e331d544b72100328b5dd077cc",
+          "merge": "b1243bd83595e6a9c005ab30a36e2680957404a5",
+          "development_candidate": "eee622498ae4fdfa369034777eb1cf874e7575e5",
+          "source": "https://github.com/michalholes/agentMason/issues/19#issuecomment-7734092714"
+        },
+        {
+          "type": "standing_owner_authorized_test_catalog",
+          "version": "0.3.26",
+          "head": "eee622498ae4fdfa369034777eb1cf874e7575e5",
+          "source": "https://github.com/michalholes/agentMason/issues/19#issuecomment-7734092714"
         }
       ],
       "target": "0.4.0",
       "output": "Feature branch, PR, exact head and independent QA.",
-      "remaining": "Initial compact identity implementation independently passed; label-only follow-up assigned before integration. Await final head and independent delta review."
+      "remaining": "Compact identity and renamed status independently reviewed and integrated; 0.3.26 published. Owner PC acceptance and combined regression outstanding."
     }
   ],
   "requirements": [
