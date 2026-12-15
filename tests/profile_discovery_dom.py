@@ -19,7 +19,7 @@ window.chrome={runtime:{sendMessage:async m=>{
     if(m.action==='repository')return {ok:true,data:repo};
   }
   if(m.type==='settings'){Object.assign(mockSnapshot,m);return {ok:true,data:true};}
-  if(m.type==='profileSave'){mockSnapshot.profiles.push(m.profile);return {ok:true,data:true};}
+  if(m.type==='profileSave'){if(window.failSave)return {ok:false,error:'Fixture persistence failure'};mockSnapshot.profiles=mockSnapshot.profiles.filter(p=>p.id!==m.profile.id);mockSnapshot.profiles.push(m.profile);return {ok:true,data:true};}
   return {ok:false,error:'Unsupported fixture request'};
 }},permissions:{contains:async()=>window.permission,request:async()=>window.permission},storage:{local:{get:async k=>({[k]:stored[k]}),set:async d=>Object.assign(stored,d)},onChanged:{addListener:()=>{}}}};
 })();'''
@@ -51,7 +51,9 @@ with sync_playwright() as p:
     page.locator('#profileSave').click()
     page.wait_for_function("mockSnapshot.profiles.length===1")
     assert page.evaluate("mockSnapshot.profiles[0].github.path")=='work/board.json'
-    print('PASS: single-result automatic draft fill, canonical role mapping and explicit save')
+    page.locator('#profileDialog').wait_for(state='hidden')
+    page.locator('#profiles').click()
+    print('PASS: single-result automatic draft fill, canonical role mapping and explicit save closes dialog')
     page.locator('#profileJsonMode').click()
     original=page.locator('#profileJson').input_value()
     page.locator('#profileFormMode').click()
@@ -165,12 +167,14 @@ with sync_playwright() as p:
     page.on('dialog',dismiss_manual)
     before=page.evaluate("requests.filter(x=>x.type==='profileSave').length")
     page.locator('#profileSave').click()
+    assert page.locator('#profileDialog').is_visible()
     assert len(confirmations)==1 and 'empty collection means the JSON root' in confirmations[0]
     assert page.evaluate("requests.filter(x=>x.type==='profileSave').length")==before
     # Mode switching must not silently resolve an ambiguous schema.
     page.locator('#profileJsonMode').click()
     page.locator('#profileFormMode').click()
     page.locator('#profileSave').click()
+    assert page.locator('#profileDialog').is_visible()
     assert len(confirmations)==2
     assert page.evaluate("requests.filter(x=>x.type==='profileSave').length")==before
     page.remove_listener('dialog',dismiss_manual)
@@ -182,6 +186,7 @@ with sync_playwright() as p:
     page.once('dialog',accept_manual)
     page.locator('#profileSave').click()
     page.wait_for_function("mockSnapshot.profiles.some(x=>x.github.collection==='manual.collection')")
+    page.locator('#profileDialog').wait_for(state='hidden')
     assert len(confirmations)==3
     print('PASS: unresolved collection cannot silently save as root; explicit manual mapping can save')
     page.reload(); page.evaluate('window.twoCollections=true')
@@ -194,6 +199,7 @@ with sync_playwright() as p:
     selector.select_option('1')
     page.locator('#profileSave').click()
     page.wait_for_function("mockSnapshot.profiles.some(x=>x.github.collection==='requirements')")
+    page.locator('#profileDialog').wait_for(state='hidden')
     page.evaluate('window.twoCollections=false')
     print('PASS: explicitly selected collection saves without extra confirmation')
     page.reload()
@@ -221,5 +227,51 @@ with sync_playwright() as p:
     page.locator('#theme').select_option('system')
     page.wait_for_function("document.documentElement.dataset.theme==='system'")
     print('PASS: Slovak labels and light/system/dark themes')
+    # Test the save lifecycle in both languages, including unsaved edits.
+    for lang in ['en','sk']:
+        page.locator('#language').select_option(lang)
+        page.wait_for_function("(lang)=>document.documentElement.lang===lang",arg=lang)
+        page.locator('#profiles').click()
+        page.locator('#profileNewGeneral').click()
+        name=page.locator('#profileFields label:visible input[type=text]')
+        name.fill('')
+        before=page.evaluate("requests.filter(x=>x.type==='profileSave').length")
+        page.locator('#profileSave').click()
+        assert page.locator('#profileDialog').is_visible()
+        assert 'Profile name required' in page.locator('#profileError').inner_text()
+        assert name.input_value()==''
+        assert page.evaluate("requests.filter(x=>x.type==='profileSave').length")==before
+        name.fill('Save fixture '+lang)
+        page.locator('#profileFields textarea').fill('Retained draft')
+        page.evaluate('window.failSave=true')
+        page.locator('#profileSave').click()
+        page.get_by_text('Fixture persistence failure',exact=True).wait_for()
+        assert page.locator('#profileDialog').is_visible()
+        assert name.input_value()=='Save fixture '+lang
+        assert page.locator('#profileFields textarea').input_value()=='Retained draft'
+        page.evaluate('window.failSave=false')
+        page.locator('#profileSave').click()
+        page.locator('#profileDialog').wait_for(state='hidden')
+        page.wait_for_function("(lang)=>mockSnapshot.profiles.some(p=>p.name==='Save fixture '+lang)",arg=lang)
+        page.locator('#autoAdd').click()
+        assert 'Save fixture '+lang in page.locator('#autoProfile').inner_text()
+        page.locator('#autoClose').click()
+        # Ambiguous discovery prompts must not save or close if dismissed.
+        page.locator('#profiles').click()
+        page.locator('#profileNew').click()
+        page.evaluate('window.twoCollections=true')
+        page.locator('#profileDiscover').click()
+        page.locator('#profileDiscoveryResults select').first.wait_for()
+        name=page.locator('#profileFields input').first
+        draft=page.locator('#profileFields').inner_text()
+        before=page.evaluate("requests.filter(x=>x.type==='profileSave').length")
+        page.once('dialog',lambda dialog:dialog.dismiss())
+        page.locator('#profileSave').click()
+        assert page.locator('#profileDialog').is_visible()
+        assert page.locator('#profileFields').inner_text()==draft
+        assert page.evaluate("requests.filter(x=>x.type==='profileSave').length")==before
+        page.locator('#profileClose').click()
+        page.evaluate('window.twoCollections=false')
+    print('PASS: save closes and refreshes; validation, persistence failure and cancelled confirmation stay open in SK/EN')
     assert not errors,errors
     browser.close()

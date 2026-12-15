@@ -21,3 +21,14 @@
 #bulkAgentActions[hidden]{display:none}
 
 #profileFields label[hidden],#profileRegistrationControls[hidden],#profileGeneralHint[hidden],#profileDiscoveryPanel[hidden]{display:none}
+
+/* Compact row status; disclosure remains in the cell and uses the theme palette. */
+.status-summary{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.status-toggle,.status-warning{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border:1px solid var(--border);border-radius:50%;font-weight:700;font-size:12px;line-height:1;padding:0;flex:none}
+.status-toggle{color:var(--accent);background:var(--panel)}
+.status-toggle[aria-expanded=true]{background:var(--soft);border-color:var(--accent)}
+.status-toggle:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.status-warning{color:var(--amber);border-color:var(--amber);width:20px;height:20px}
+.status-details{white-space:normal;overflow-wrap:anywhere;max-width:270px;min-width:145px;margin-top:6px}
+.status-details[hidden]{display:none}
+.status-details .tag{margin:3px 4px 0 0;white-space:normal}
