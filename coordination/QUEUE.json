@@ -624,7 +624,8 @@
         "AM-028",
         "AM-029",
         "AM-030",
-        "AM-031"
+        "AM-031",
+        "AM-032"
       ],
       "base": null,
       "branch": null,
@@ -2017,6 +2018,43 @@
       "target": "0.4.0",
       "output": "Feature branch, PR, exact head and independent QA.",
       "remaining": "Independent focused PASS; PR #55 integrated and development build 0.3.25 published. Owner PC acceptance and combined regression outstanding."
+    },
+    {
+      "id": "AM-032",
+      "issue": 57,
+      "role": "A01",
+      "role_name": "Dashboard development",
+      "status": "READY",
+      "dependencies": [
+        "AM-029",
+        "AM-031"
+      ],
+      "base": "5d4604efad0713f95c54acaa804885ac476894e6",
+      "branch": "am-032-compact-conversation-identity",
+      "scope": "Further compact the conversation table: keep only the conversation title in the first column by default. Move the secondary package ID, role, profile name/custom label and continuation-mode label currently displayed below the title into the existing per-row information disclosure introduced by AM-029. Use the same existing information (i) button, not a second toggle. Retain the primary status, warning indicator, project group headings and operational columns/actions. When expanded, make both identity details and status diagnostics accessible with clear localized labels. Preserve title, search/filter/sort behavior, stable row identity, refresh/focus/expansion retention and all underlying configuration. No monitoring, eligibility, permissions or persistence changes.",
+      "ownership": [
+        "dashboard.js",
+        "dashboard.css",
+        "directly relevant dashboard tests and documentation"
+      ],
+      "acceptance": [
+        "Collapsed rows display only conversation title in the first column; no redundant identity/mode lines and no additional info button.",
+        "Existing information toggle reveals package, role, profile/custom label and continuation mode alongside existing status details; unassigned/general profiles and missing fields handled accurately.",
+        "Existing warning, archive, group headings, row actions, search/filter/sort, keyboard access and focus/expansion persistence remain functional.",
+        "SK/EN, all themes and narrow viewports checked; targeted synthetic dashboard regression and independent exact-head QA. No changes to core, worker, probe or profile migration files."
+      ],
+      "pr": null,
+      "head": null,
+      "evidence": [
+        {
+          "type": "owner_requested_assignment",
+          "base": "5d4604efad0713f95c54acaa804885ac476894e6",
+          "source": "https://github.com/michalholes/agentMason/issues/57"
+        }
+      ],
+      "target": "0.4.0",
+      "output": "Feature branch, PR, exact head and independent QA.",
+      "remaining": "Await A01 claim and implementation."
     }
   ],
   "requirements": [
