@@ -28,8 +28,44 @@ Object.assign(en,{pendingDiscoveryTitle:'Discovered, not yet registered',pending
 Object.assign(sk,{settingsHeading:'Nastavenia',backToConversations:'Späť na konverzácie'});
 Object.assign(en,{settingsHeading:'Settings',backToConversations:'Back to conversations'});
 const tr=k=>(snapshot?.language==='en'?en:sk)[k]||k;
+Object.assign(sk,{developerMode:'Vývojársky režim',developerPending:'Podrobnosti na kontrolu',developerSaveFailed:'Nepodarilo sa uložiť vývojársky režim.'});
+Object.assign(en,{developerMode:'Developer mode',developerPending:'Details to review',developerSaveFailed:'Could not save developer mode.'});
+// Separate local UI preference: never part of the watchdog or portable configuration.
+const DEVELOPER_MODE_KEY='dashboardDeveloperMode';
+let developerMode=false,developerModeLoaded=false,developerModeSaving=false,prefixSuggestionCount=0;
+function renderDeveloperMode(){
+  $('developerFooter').hidden=$('developerSections').hidden=!developerMode;
+  $('developerToggle').setAttribute('aria-pressed',String(developerMode));
+  $('developerToggle').disabled=!developerModeLoaded;
+  $('developerToggle').setAttribute('aria-disabled',String(developerModeSaving));
+  $('developerToggle').setAttribute('aria-label',tr('developerMode'));
+  const health=snapshot?.githubHealth||{};
+  const pending=[
+    prefixSuggestionCount?tr('prefixSuggestions')+': '+prefixSuggestionCount:'',
+    snapshot?.pendingDiscovery?.length?tr('pendingDiscoveryTitle')+': '+snapshot.pendingDiscovery.length:'',
+    health.lastError?tr('githubError'):'',
+    health.backoffUntil>Date.now()?tr('githubBackoff'):''
+  ].filter(Boolean);
+  const indicator=$('developerPending');
+  indicator.hidden=developerMode||!pending.length;
+  indicator.textContent=indicator.hidden?'':tr('developerPending');
+  indicator.title=pending.join(' · ');
+  $('developerToggle').title=indicator.hidden?'':pending.join(' · ');
+}
+$('developerToggle').onclick=async()=>{
+  if(!developerModeLoaded||developerModeSaving)return;
+  const previous=developerMode;
+  developerMode=!previous;
+  developerModeSaving=true;
+  renderDeveloperMode();
+  try{await chrome.storage.local.set({[DEVELOPER_MODE_KEY]:developerMode});}
+  catch{developerMode=previous;notice(tr('developerSaveFailed'));}
+  finally{developerModeSaving=false;renderDeveloperMode();}
+};
+
 function renderSettingsToggle(){
   const open=!$('settingsView').hidden;
+  $('developerToggle').hidden=open;
   $('settingsToggle').setAttribute('aria-expanded',String(open));
   $('settingsToggleLabel').textContent=tr(open?'backToConversations':'settingsHeading');
 }
@@ -228,6 +264,7 @@ async function refresh(afterSave=false){
   try{await loading;}finally{loading=null;}
 }
 async function refreshSnapshot(){snapshot=await call('list');
+if(!developerModeLoaded){try{developerMode=(await chrome.storage.local.get(DEVELOPER_MODE_KEY))[DEVELOPER_MODE_KEY]===true;}catch{developerMode=false;}developerModeLoaded=true;}
 if(!titleCacheLoaded){try{titleCache=(await chrome.storage.local.get(TITLE_CACHE_KEY))[TITLE_CACHE_KEY]||{};}catch{titleCache={};}titleCacheLoaded=true;}
 if(!dismissedPrefixesLoaded){try{const stored=(await chrome.storage.local.get(DISMISSED_PREFIXES_KEY))[DISMISSED_PREFIXES_KEY];dismissedPrefixes=Array.isArray(stored)?stored:[];}catch{dismissedPrefixes=[];}dismissedPrefixesLoaded=true;}
 const next=updateTitleCache(snapshot.agents,snapshot.tabs,titleCache),changed=JSON.stringify(next)!==JSON.stringify(titleCache);titleCache=next;render();refreshIntelligence(snapshot);renderPrefixSuggestions();renderRestoredStatistics();renderPortableInventory();renderUpdates();refreshCloudStatus();
@@ -701,6 +738,7 @@ Object.assign(en,{prefixSuggestions:'Suggested new project profiles',prefixSugge
 function renderPrefixSuggestions(){
   const list=$('prefixSuggestionsList'),suggestions=unknownPrefixSuggestions(snapshot.tabs,snapshot.profiles,dismissedPrefixes);
   list.replaceChildren();$('prefixSuggestionsPanel').hidden=!suggestions.length&&!dismissedPrefixes.length;
+  prefixSuggestionCount=suggestions.length;renderDeveloperMode();
   for(const item of suggestions){
     const row=node('div',null,'actions candidate');
     row.append(node('strong',item.prefix),node('span',tr('prefixConversations')+': '+item.count),btn(tr('prefixSetup'),()=>{

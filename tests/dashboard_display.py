@@ -25,6 +25,12 @@ with sync_playwright() as p:
     assert conversation_rows.locator('.status-toggle').count()==2
     assert conversation_rows.locator('.status-details:visible').count()==0
     print('PASS: title-only rows and a single collapsed disclosure per row')
+    # Default normal mode hides technical sections; legacy layout assertions below run in developer mode.
+    developer=page.locator('#developerToggle')
+    assert developer.get_attribute('aria-pressed')=='false'
+    assert page.locator('#metrics').is_hidden()
+    developer.click()
+    assert page.locator('#metrics').is_visible()
     # Primary view is useful without opening settings or scrolling.
     for width,height in [(1280,720),(1366,768),(1500,900)]:
         page.set_viewport_size({'width':width,'height':height})

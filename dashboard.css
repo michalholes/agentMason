@@ -70,3 +70,10 @@ header{position:sticky;top:0;z-index:2;background:var(--bg);padding:8px 0}
   #dashboardQuery label{flex:1 1 135px}
   #settingsView .panel{padding:12px}
 }
+
+/* Developer display is presentation only; inner conditional visibility stays intact. */
+#developerFooter[hidden],#developerSections[hidden],#developerToggle[hidden],#developerPending[hidden]{display:none}
+#developerToggle{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;font-weight:650}
+#developerToggle[aria-pressed=true]{background:var(--soft);border-color:var(--accent);color:var(--accent)}
+#developerToggle:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+#developerPending{white-space:normal}
