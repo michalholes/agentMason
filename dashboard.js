@@ -43,8 +43,8 @@ $('settingsToggle').onclick=()=>{
   window.scrollTo(0,0);
 };
 
-const states={STOPPED:'Zastavený',PAUSED:'Pozastavený',CHECKING:'Kontrola',GENERATING:'Generuje',WAITING:'Čaká',UNKNOWN:'Neznámy',MISSING:'Karta nedostupná',READY:'Pripravený',REVIEW:'Na kontrolu',COOLDOWN:'Časový odstup',AWAITING_GENERATION:'Čaká na generovanie',SENDING:'Odosiela',running:'Aktívny',paused:'Pozastavený',stopped:'Vypnutý'};
-const st=x=>snapshot?.language==='en'?x:states[x]||x;
+const states={STOPPED:'Zastavený',PAUSED:'Pozastavený',CHECKING:'Kontrola',GENERATING:'Generuje',WAITING:'Čaká',UNKNOWN:'Neznámy',MISSING:'Karta nedostupná',READY:'Pripravený',REVIEW:'Na kontrolu',COOLDOWN:'Časový odstup',AWAITING_GENERATION:'Čaká na novú odpoveď',SENDING:'Odosiela',running:'Aktívny',paused:'Pozastavený',stopped:'Vypnutý'};
+const st=x=>snapshot?.language==='en'?(x==='AWAITING_GENERATION'?'Waiting for a new response':x):states[x]||x;
 async function call(type,rest={}){const r=await chrome.runtime.sendMessage({type,...rest});if(!r?.ok)throw Error(r?.error||'No response');return r.data;}
 function notice(text){$('notice').hidden=false;$('notice').textContent=text;}
 function node(tag,text,cls){const n=document.createElement(tag);if(text!=null)n.textContent=text;if(cls)n.className=cls;return n;}

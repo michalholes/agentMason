@@ -229,5 +229,32 @@ with sync_playwright() as p:
     assert 'Continuation mode: Manual mode' in details.inner_text()
     assert conversation_rows.first.locator('.conversation-name').inner_text()=='Nový názov EX-085'
     print('PASS: missing identity fields and unassigned manual-mode profile')
+    # Status localization must not alter the filter value or the stored state.
+    page.evaluate("Object.assign(mockSnapshot.agents[0],{state:'AWAITING_GENERATION',mode:'running',reason:'NO_NEW_ACTIVITY'}); mockRefresh()")
+    status_filter=page.locator('#dashboardStatus')
+    awaiting_option=status_filter.locator('option[value="AWAITING_GENERATION"]')
+    for lang,label in [('en','Waiting for a new response'),('sk','Čaká na novú odpoveď')]:
+        page.evaluate("(lang)=>{mockSnapshot.language=lang; mockRefresh()}",lang)
+        conversation_rows.first.locator('.status-summary').get_by_text(label,exact=True).wait_for()
+        assert awaiting_option.inner_text()==label
+        status_filter.select_option('AWAITING_GENERATION')
+        assert conversation_rows.count()==1
+        assert status_filter.input_value()=='AWAITING_GENERATION'
+        assert page.evaluate('mockSnapshot.agents[0].state')=='AWAITING_GENERATION'
+        assert page.evaluate('mockSnapshot.agents[0].reason')=='NO_NEW_ACTIVITY'
+    page.locator('#dashboardReset').click()
+    page.evaluate("mockSnapshot.agents[0].archivedAt=1234; mockRefresh()")
+    page.wait_for_function("document.querySelector('#archiveCount').textContent.includes('2')")
+    page.locator('#showArchive').check()
+    status_filter.select_option('AWAITING_GENERATION')
+    assert conversation_rows.count()==1
+    archived_details=conversation_rows.first.locator('.status-details')
+    if archived_details.is_hidden():
+        conversation_rows.first.locator('.status-toggle').click()
+    assert 'Stav pred archiváciou: Čaká na novú odpoveď' in archived_details.inner_text()
+    page.evaluate("mockSnapshot.language='en'; mockRefresh()")
+    archived_details.get_by_text('Underlying status: Waiting for a new response',exact=True).wait_for()
+    assert status_filter.input_value()=='AWAITING_GENERATION'
+    print('PASS: AWAITING_GENERATION localized row, filter and archived underlying status; unchanged state and reason')
     assert not errors, errors
     browser.close()
