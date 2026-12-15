@@ -244,6 +244,10 @@ Official Web Store identity, distribution configuration, migration and supervise
 
 ## Version history
 
+### 0.3.27 — Optional developer dashboard view (development build)
+
+- AM-033 PR #60: default-off Developer mode in the header hides technical sections below the conversation table, preserves actionable notices and settings, and remembers the local display preference. Independent focused QA passed (79 Node tests, 57 synthetic Chromium scenario groups and isolated browser restart checks). Full combined regression and owner PC acceptance remain outstanding.
+
 ### 0.3.26 — Document cards and compact conversation rows (development build)
 
 - AM-027 PR #56: recognize the observed resource-card layout in synthetic fixtures; default additional delay is zero, with one-time migration of stored 10-second values to zero. Other custom delays remain unchanged. Independent focused QA passed; actual owner document-card behavior and in-place upgrade migration remain unverified.
