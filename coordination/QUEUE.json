@@ -152,7 +152,7 @@
       "issue": 18,
       "role": "A02",
       "role_name": "Independent QA",
-      "status": "ACTIVE",
+      "status": "PARTIAL",
       "dependencies": [],
       "base": "7c126834cae1da9e9a5b4d7e0fd1cb25ee38676b",
       "branch": null,
@@ -231,14 +231,14 @@
         "No product edits in the QA role."
       ],
       "output": "Independent evidence in Issue #18; explicit live status.",
-      "remaining": "Active AM-031 independent review; prior acceptance limitations preserved.",
+      "remaining": "AM-031 focused review complete PASS. Combined regression and prior live acceptance limitations remain; await next explicit assignment.",
       "review_assignment": {
         "package": "AM-031",
         "pr": 55,
         "candidate": "0c609926e188fbde9c3bc66c9ec0bf133d9ceb4d",
-        "status": "assigned",
-        "source": "https://github.com/michalholes/agentMason/issues/18#issuecomment-7732605886",
-        "disposition": "Independent focused review of conversation-first layout"
+        "status": "completed",
+        "source": "https://github.com/michalholes/agentMason/issues/18#issuecomment-7732683558",
+        "disposition": "AM-031 focused review PASS; integrated. Await next explicit assignment."
       }
     },
     {
@@ -1911,18 +1911,24 @@
           "head": "fa4408de52a92c5fc25e75171f45f780849b84dd",
           "source": "https://github.com/michalholes/agentMason/issues/19#issuecomment-7732644468",
           "catalog": "https://github.com/michalholes/agentMason/blob/main/approved-test-build.json"
+        },
+        {
+          "type": "packaging_compatibility_correction",
+          "candidate": "64cbd4dad492382dd2a18a0c9e8feb5004376a50",
+          "source": "https://github.com/michalholes/agentMason/issues/19#issuecomment-7732748357",
+          "result": "0.3.24 reproduces Unsupported source layout: docs; 0.3.25 verifies 53 runtime files with unchanged 0.3.23 updater core; Windows update not run"
         }
       ],
       "target": "0.4.0",
       "output": "Feature branch, PR, exact head, evidence and independent QA.",
-      "remaining": "Diagnostic subset integrated in 0.3.24 and published under standing owner authorization. Original recurring UI_ALERT root cause and functional correction unverified; await owner-specific diagnostic observation. Combined regression outstanding."
+      "remaining": "Diagnostic subset integrated; 0.3.24 source layout rejected by installed updater. Documentation moved unchanged in published 0.3.25; original UI_ALERT cause and fix unverified. Await owner-specific observation."
     },
     {
       "id": "AM-031",
       "issue": 54,
       "role": "A01",
       "role_name": "Dashboard development",
-      "status": "REVIEW",
+      "status": "INTEGRATED",
       "dependencies": [
         "AM-029"
       ],
@@ -1965,11 +1971,30 @@
           "type": "qa_assignment",
           "head": "0c609926e188fbde9c3bc66c9ec0bf133d9ceb4d",
           "source": "https://github.com/michalholes/agentMason/issues/18#issuecomment-7732605886"
+        },
+        {
+          "type": "independent_qa",
+          "head": "0c609926e188fbde9c3bc66c9ec0bf133d9ceb4d",
+          "source": "https://github.com/michalholes/agentMason/issues/18#issuecomment-7732683558",
+          "result": "119/119 Node, 53/53 browser groups, isolated smoke/native binding/cloud restart PASS"
+        },
+        {
+          "type": "integration",
+          "head": "0c609926e188fbde9c3bc66c9ec0bf133d9ceb4d",
+          "merge": "e90077914f60f9a76399ddf0c7fa11b21b75456d",
+          "development_candidate": "64cbd4dad492382dd2a18a0c9e8feb5004376a50",
+          "source": "https://github.com/michalholes/agentMason/issues/19#issuecomment-7732748357"
+        },
+        {
+          "type": "standing_owner_authorized_test_catalog",
+          "version": "0.3.25",
+          "head": "64cbd4dad492382dd2a18a0c9e8feb5004376a50",
+          "source": "https://github.com/michalholes/agentMason/issues/19#issuecomment-7732748357"
         }
       ],
       "target": "0.4.0",
       "output": "Feature branch, PR, exact head and independent QA.",
-      "remaining": "Developer handoff complete; independent exact-head layout and settings regression review assigned."
+      "remaining": "Independent focused PASS; PR #55 integrated and development build 0.3.25 published. Owner PC acceptance and combined regression outstanding."
     }
   ],
   "requirements": [
