@@ -2209,17 +2209,22 @@
       "issue": 61,
       "role": "A01",
       "role_name": "Dashboard development",
-      "status": "READY",
+      "status": "REVIEW",
       "dependencies": [],
       "base": "8c90b41415218947f49630c64cf134151cd8037a",
       "branch": "am-034",
       "scope": "Cost-conscious per-role model/reasoning preferences and evidence-based investigation and implementation of available usage, model-change, pause/resume and efficiency capabilities; see issue #61.",
-      "pr": null,
-      "head": null,
+      "pr": 62,
+      "head": "79deaa08fb174126c1e1f39fcf3f7ccbdcdf9d94",
       "evidence": [
         {
           "type": "owner_approval",
           "source": "https://github.com/michalholes/agentMason/issues/19#issuecomment-7764844262"
+        },
+        {
+          "type": "developer_handoff",
+          "source": "https://github.com/michalholes/agentMason/issues/61#issuecomment-7765112576",
+          "result": "Focused tests PASS; full final-head suite and independent QA NOT RUN"
         }
       ],
       "ownership": [
@@ -2233,6 +2238,33 @@
         "Focused and relevant regression tests; independent A02 review."
       ],
       "output": "Feature branch, PR and issue handoff with exact SHA and test evidence."
+    },
+    {
+      "id": "AM-035",
+      "issue": 63,
+      "role": "A07",
+      "role_name": "Local test engineering",
+      "status": "READY",
+      "dependencies": [],
+      "base": "9a96ab5d3b9c39ada5a6b042d6b8136361691363",
+      "branch": "am-035",
+      "scope": "Optional deterministic offline test runner and evidence guide; see issue #63.",
+      "pr": null,
+      "head": null,
+      "evidence": [],
+      "ownership": [
+        "new dedicated local test runner",
+        "coordination/ AM-035 guide",
+        "dedicated tests"
+      ],
+      "acceptance": [
+        "Selectable groups, honest PASS/FAIL/NOT RUN and exit status; no CI.",
+        "English guide and evidence of actual tests, synthetic vs live distinction.",
+        "No runtime, dashboard or monitoring changes; independent A02 review."
+      ],
+      "output": "PR and issue handoff with exact SHA and actual evidence.",
+      "model": "Local Luna 6",
+      "reasoning": "medium"
     }
   ],
   "requirements": [
