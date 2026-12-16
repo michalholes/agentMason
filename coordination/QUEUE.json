@@ -246,7 +246,13 @@
           "9079d462132b8b011f4648822de3ebcdcef0372f"
         ],
         "status": "active",
-        "source": "https://github.com/michalholes/agentMason/issues/18#issuecomment-7765844563"
+        "source": "https://github.com/michalholes/agentMason/issues/18#issuecomment-7765844563",
+        "replacement": {
+          "model": "owner-operated local Luna 6",
+          "reasoning": "high",
+          "source": "https://github.com/michalholes/agentMason/issues/18#issuecomment-7765876415",
+          "note": "Prior QA chat superseded for assignment; independent new session, not AM-035 implementation session."
+        }
       }
     },
     {
