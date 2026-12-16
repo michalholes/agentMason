@@ -2203,6 +2203,36 @@
       "target": "0.4.0",
       "output": "Feature branch, PR, exact head and independent QA.",
       "remaining": "Independent focused QA PASS; developer view integrated and 0.3.27 published. Owner PC acceptance and combined regression outstanding."
+    },
+    {
+      "id": "AM-034",
+      "issue": 61,
+      "role": "A01",
+      "role_name": "Dashboard development",
+      "status": "READY",
+      "dependencies": [],
+      "base": "8c90b41415218947f49630c64cf134151cd8037a",
+      "branch": "am-034",
+      "scope": "Cost-conscious per-role model/reasoning preferences and evidence-based investigation and implementation of available usage, model-change, pause/resume and efficiency capabilities; see issue #61.",
+      "pr": null,
+      "head": null,
+      "evidence": [
+        {
+          "type": "owner_approval",
+          "source": "https://github.com/michalholes/agentMason/issues/19#issuecomment-7764844262"
+        }
+      ],
+      "ownership": [
+        "dashboard UI",
+        "new local preference module",
+        "focused tests; coordinate worker/probe with AM-030"
+      ],
+      "acceptance": [
+        "Meet issue #61, preserve existing data, languages, themes, permissions and continuation protocol.",
+        "Distinguish verified platform support from unavailable data; no fabricated usage or model control.",
+        "Focused and relevant regression tests; independent A02 review."
+      ],
+      "output": "Feature branch, PR and issue handoff with exact SHA and test evidence."
     }
   ],
   "requirements": [
