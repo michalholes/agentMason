@@ -1,0 +1,48 @@
+{
+  "comment": "Static group definition for scripts/local_test_runner.mjs. File lists expand deterministically (sorted). Do not add live or network-dependent commands here.",
+  "groups": {
+    "node": {
+      "prerequisite": "node",
+      "pattern": "tests/*.test.js"
+    },
+    "browser": {
+      "prerequisite": "browser",
+      "pattern": "tests/*.py",
+      "exclude": [
+        "tests/browser_smoke.py",
+        "tests/cloud_storage_restart.py",
+        "tests/native_setup_framework.py",
+        "tests/native_update_binding.py",
+        "tests/unpacked_update_lifecycle.py"
+      ]
+    },
+    "browser-display": {
+      "prerequisite": "display",
+      "files": [
+        "tests/browser_smoke.py",
+        "tests/cloud_storage_restart.py",
+        "tests/native_update_binding.py",
+        "tests/unpacked_update_lifecycle.py"
+      ]
+    },
+    "native": {
+      "prerequisite": "mono",
+      "files": [
+        "tests/native_setup_framework.py"
+      ]
+    },
+    "selftest": {
+      "prerequisite": "node",
+      "commands": [
+        { "name": "selftest-pass", "cmd": ["node", "-e", "process.exit(0)"] },
+        { "name": "selftest-fail", "cmd": ["node", "-e", "process.exit(3)"] }
+      ]
+    }
+  },
+  "prerequisites": {
+    "node": "node interpreter available",
+    "browser": "python3 with the playwright package importable and /usr/bin/chromium present",
+    "display": "DISPLAY or WAYLAND_DISPLAY environment variable set (these Chromium tests launch headful)",
+    "mono": "mono runtime on PATH (framework build test only)"
+  }
+}
