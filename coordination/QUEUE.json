@@ -152,7 +152,7 @@
       "issue": 18,
       "role": "A02",
       "role_name": "Independent QA",
-      "status": "PARTIAL",
+      "status": "ACTIVE",
       "dependencies": [],
       "base": "7c126834cae1da9e9a5b4d7e0fd1cb25ee38676b",
       "branch": null,
@@ -233,12 +233,20 @@
       "output": "Independent evidence in Issue #18; explicit live status.",
       "remaining": "AM-033 focused review complete PASS. Await explicit combined regression assignment; prior actual in-place migration acceptance outstanding.",
       "review_assignment": {
-        "package": "AM-033",
-        "pr": 60,
-        "candidate": "f90759892b8d25df7b542dee348164e4f82e9f5d",
-        "status": "completed",
-        "source": "https://github.com/michalholes/agentMason/issues/18#issuecomment-7734580436",
-        "disposition": "Focused review PASS; integrated. Combined regression and previous live acceptance limitations remain."
+        "packages": [
+          "AM-034",
+          "AM-035"
+        ],
+        "prs": [
+          62,
+          64
+        ],
+        "candidates": [
+          "79deaa08fb174126c1e1f39fcf3f7ccbdcdf9d94",
+          "9079d462132b8b011f4648822de3ebcdcef0372f"
+        ],
+        "status": "active",
+        "source": "https://github.com/michalholes/agentMason/issues/18#issuecomment-7765844563"
       }
     },
     {
@@ -2244,14 +2252,20 @@
       "issue": 63,
       "role": "A07",
       "role_name": "Local test engineering",
-      "status": "READY",
+      "status": "REVIEW",
       "dependencies": [],
       "base": "9a96ab5d3b9c39ada5a6b042d6b8136361691363",
       "branch": "am-035",
       "scope": "Optional deterministic offline test runner and evidence guide; see issue #63.",
-      "pr": null,
-      "head": null,
-      "evidence": [],
+      "pr": 64,
+      "head": "9079d462132b8b011f4648822de3ebcdcef0372f",
+      "evidence": [
+        {
+          "type": "developer_handoff",
+          "source": "https://github.com/michalholes/agentMason/issues/63#issuecomment-7765817303",
+          "result": "59 PASS, 5 NOT RUN; independent review pending"
+        }
+      ],
       "ownership": [
         "new dedicated local test runner",
         "coordination/ AM-035 guide",
