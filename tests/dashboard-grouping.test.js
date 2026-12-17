@@ -16,6 +16,7 @@ test('dashboard groups tracked rows without changing agents, history or actions'
   });
   const nodes=new Map();
   const byId=id=>{if(!nodes.has(id))nodes.set(id,makeNode());return nodes.get(id);};
+  byId("modelPreferencesPanel").querySelector=selector=>byId(selector.slice(1));
   const document={documentElement:makeNode('html'),getElementById:byId,createElement:makeNode,querySelectorAll:()=>[]};
   const profiles=[
     {id:'p1',name:'Example',project:'g-p-abc',github:{repo:'fixture/alpha'}},
