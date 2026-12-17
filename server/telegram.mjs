@@ -2,14 +2,16 @@ import {handleOwnerUpdate,ingestReport} from './transport.mjs';
 import {isReportSource,receiveBotReport} from './telegram-report.mjs';
 import {isGroupReportSource,parseGroupReport} from './group-report.mjs';
 
-export function createTelegramClient(token,{fetchImpl=globalThis.fetch}={}){
+export function createTelegramClient(token,{fetchImpl=globalThis.fetch,signal}={}){
   if(typeof token!=='string'||!/^\d+:[A-Za-z0-9_-]+$/.test(token))throw new Error('Telegram bot token required');
   async function call(method,body){
     let response,result;
     try{
+      signal?.throwIfAborted();
+      const deadline=AbortSignal.timeout(35000);
       response=await fetchImpl('https://api.telegram.org/bot'+token+'/'+method,{
         method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),
-        redirect:'error',signal:AbortSignal.timeout(35000)
+        redirect:'error',signal:signal?AbortSignal.any([signal,deadline]):deadline
       });
       result=await response.json();
     }catch{throw new Error('Telegram transport unavailable');}
@@ -37,11 +39,14 @@ async function saveBotReportOutcome(store,update,status){
 }
 
 // Owner commands, private bot reports, and opt-in group reports are separate paths.
-export async function pollOnce(client,store,config,adapters){
+export async function pollOnce(client,store,config,adapters,{signal}={}){
+  if(signal?.aborted)return;
   const offset=store.snapshot().telegramOffset??0;
   const updates=await client.getUpdates(offset);
   if(!Array.isArray(updates))throw new Error('Invalid Telegram update list');
   for(const update of [...updates].sort((a,b)=>a.update_id-b.update_id)){
+    // Finish the current durable transaction, but leave later updates pending.
+    if(signal?.aborted)break;
     if(!Number.isSafeInteger(update?.update_id)||update.update_id<(store.snapshot().telegramOffset??0))continue;
     if(isReportSource(update,config)){
       const reportOutcome=await receiveBotReport(store,update,config,new Date().toISOString());
@@ -65,7 +70,10 @@ export async function pollOnce(client,store,config,adapters){
     }
     const outcome=await handleOwnerUpdate(store,update,config,adapters);
     if(!['ignored','duplicate'].includes(outcome.status)){
-      try{await client.sendReply(config.owner.chatId,summarize(outcome));}
+      try{
+        signal?.throwIfAborted();
+        await client.sendReply(config.owner.chatId,summarize(outcome));
+      }
       catch{await store.transact(state=>{
         const key='telegram:'+update.update_id;
         if(state.commands[key])state.commands[key].replyStatus='failed';

@@ -23,7 +23,7 @@ Telegram Bot API 10.0 (May 8, 2026) introduced bot-to-bot communication in speci
 
 The existing MCP producer is send-only and sends to one preconfigured numeric chat ID; it has no recipient parameter and does not read updates. Therefore enabling bot-to-bot communication alone neither redirects those notifications to a bot nor gives this service an update consumer.
 
-The optional private report adapter is disabled by default. Its `reportBot: {"userId":"34","chatId":"34"}` mapping (fictional identifiers) accepts only the configured bot in that private chat and the `AM_REPORT_V1` JSON envelope. The separate `reportGroup: {"userId":"34","chatId":"-56"}` mapping (fictional identifiers) opts into reports from one configured bot in one group/supergroup. It accepts `AM_GROUP_REPORT_V1` text or the earlier four-line fixture format. Neither path is enabled unless its source mapping is present; group reports are never replies or owner commands. The receiver bot must already be in the group, and Telegram's bot-to-bot settings must permit the intended messages. These settings and group membership are not changed by this service. Never commit actual IDs or credentials.
+The optional private report adapter is disabled by default. Its `reportBot: {"userId":"34","chatId":"34"}` mapping (fictional identifiers) accepts only the configured bot in that private chat and the `AM_REPORT_V1` JSON envelope. The separate `reportGroup: {"userId":"34","chatId":"-56"}` mapping (fictional identifiers) opts into reports from one configured bot in one group/supergroup. It accepts `AM_GROUP_REPORT_V1` text and the observed four-line legacy layout: `Project | PACKAGE | ROLE`, a raw status or `Status:`/`Stav:`, a raw summary or `Summary:`/`Zhrnutie:`, then `Next:`/`Next step:`. Neither path is enabled unless its source mapping is present; group reports are never replies or owner commands. The receiver bot must already be in the group, and Telegram's bot-to-bot settings must permit the intended messages. These settings and group membership are not changed by this service. Never commit actual IDs or credentials.
 
 Reports are validated, recorded and deduplicated as data. The poller advances the update offset only after recording the report outcome; storage failure leaves it retryable. It never replies to a bot report, invokes a command from report text, or initiates continuation. Malformed or conflicting reports are rejected. The versioned group wire format is:
 
@@ -37,7 +37,7 @@ Summary: Synthetic status only
 Next step: Review
 ```
 
-The repository's continuation protocol specifies the notification fields but not a wire format. The current external producer sends plain text and does not promise this envelope; parsing synthetic fixtures is not evidence of producer compatibility. Producer changes or enabling live group polling require owner approval and A06 coordination.
+The repository's continuation protocol specifies notification fields but not a versioned wire format. The existing producer emits plain text; the parser accepts the observed legacy four-line layout as well as the explicit versioned envelope, and rejects other shapes. The Pi receiver has stored matching live group reports; unmatched free-form or incomplete messages do not become reports. New producer changes or changing BotFather settings require owner approval and A06 coordination.
 
 ## Browser compatibility
 
@@ -51,7 +51,7 @@ No extension changes. Local preview deployment is not release acceptance. Stop a
 
 ## Remaining work
 
-A06 must reconcile the selected existing Telegram producer with the versioned report format, including the notification protocol's private-chat destination wording. Proposed format is documented above, but is not yet a binding producer contract. Live Telegram receipt and actual producer format compatibility remain NOT RUN. The supported unattended ChatGPT continuation interface remains unresolved; synthetic Chromium tests do not establish it. Independent QA and the owner review of VNC exposure are outstanding.
+The current producer remains the existing send-only MCP bot and fixed group; the receiver uses an explicit private `reportGroup` config. The versioned format remains a receiver contract, not a change to the sender. Independent QA and owner review of VNC exposure remain outstanding. The supported unattended ChatGPT continuation interface remains unresolved; synthetic Chromium tests do not establish it.
 
 ## Running local commands
 
@@ -60,20 +60,27 @@ Use Node.js 18 or later. Store a private JSON config and state file outside the 
 ```json
 {
   "owner": {"userId": "123456789", "chatId": "123456789"},
+  "reportGroup": {"userId": "234567890", "chatId": "-345678901"},
   "projects": {
-    "Example": {"repository": "example/repo", "queuePath": "coordination/QUEUE.json"}
+    "AgentMason": {"repository": "michalholes/agentMason", "queuePath": "coordination/QUEUE.json"}
   }
 }
 ```
 
-All example values are fictional. Use the actual owner's authorized private chat and user IDs in deployment. Run one inventory writer at a time; do not share the state file between simultaneous CLI processes.
+All example values are fictional. Use the actual owner's authorized private chat/user IDs and the existing sender-bot/group IDs in deployment. Keep the existing receiver token in its private file; do not put it in this JSON. Keep config and state files mode `0600` in `/workspace/agentmason-am020/private`. Run one poller/state writer at a time.
 
 - `node server/cli.mjs CONFIG STATE ingest`: consume newline-delimited structured JSON reports from an explicitly trusted local producer via stdin.
 - `node server/cli.mjs CONFIG STATE status`: read project queues on main over GitHub HTTPS GET only. Optional `AM_GITHUB_READ_TOKEN` is read from the environment, not persisted.
 - `node server/cli.mjs CONFIG STATE decisions`: list recorded decision requests.
-- `node server/cli.mjs CONFIG STATE poll`: one incoming owner-command and optional private/group report polling cycle. Requires an explicitly configured `AM_TELEGRAM_BOT_TOKEN` for the authorized receiver bot; it uses `getUpdates`, which cannot be used while a webhook is set or another poller is consuming the same bot. Do not reuse the existing outgoing MCP bot without confirming its ownership and configuration. Polling offset and command outcomes are persisted. An interrupted command is not automatically replayed. Browser commands currently return unavailable.
+- `node server/cli.mjs CONFIG STATE poll`: one incoming owner-command and optional private/group report polling cycle. Requires an explicitly configured `AM_TELEGRAM_BOT_TOKEN`; it uses `getUpdates`, which cannot run with a webhook or a competing poller. Do not poll the sender bot or start a second consumer. Polling offset and command outcomes are persisted. Browser commands currently return unavailable.
 
-No long-running service installation or existing Telegram bot reconfiguration is included. Report ingestion through stdin is not a verified connection to outgoing MCP notifications. Do not infer authorization or continuation from notification text.
+## Persistent Pi receiver
+
+`agentmason-am020.service` and `poller-control.sh` run the existing receiver token inside the existing `cli-runner` container. The host systemd unit does not contain a token; the container wrapper reads the existing mode-`0600` token file. A `flock` lock prevents a second poller, and the daemon uses `getUpdates` long polling with a persistent private state file. The unit does not install or create a bot, change BotFather settings, or start a browser action.
+
+After staging the release and private config/state, install the unit on the Pi with `sudo cp server/agentmason-am020.service /etc/systemd/system/agentmason-am020.service`, then `sudo systemctl daemon-reload` and `sudo systemctl enable --now agentmason-am020.service`. Check `systemctl status agentmason-am020.service` and `journalctl -u agentmason-am020.service`. Stop with `sudo systemctl disable --now agentmason-am020.service`. Never run the manual `poll` command concurrently with the unit. Do not acknowledge or discard an unknown backlog until its expected handling is clear.
+
+Report ingestion through stdin is not a verified connection to outgoing MCP notifications. Do not infer authorization or continuation from notification text.
 
 ## Browser fixture and Pi desktop prerequisites
 
@@ -81,7 +88,7 @@ On an owner-approved test environment with Python Playwright and a supported Chr
 
 The Pi Docker runner reports Debian 12 aarch64, Node 18.20.4 and npm 9.2.0. Chromium, TigerVNC and Openbox are running in the existing container; the persistent Chromium profile is separate from the AM-020 release directories. Current compose publishes VNC port 5920 on all host IPv4 interfaces, and TigerVNC listens on non-loopback container interfaces with `VncAuth`. A local RFB greeting is reachable through the host LAN and Tailscale addresses; no VNC authentication was attempted and remote-peer reachability/firewall policy was not assessed. Do not describe this binding as loopback-only or change ports/firewall/access settings without owner approval. Login and MFA remain manual. This is not a supported unattended continuation integration.
 
-A local preview was deployed on Pi, not a production release. Real Telegram command/report delivery, live browser search and live continuation are NOT RUN. The synthetic browser fixture is intended for local loopback HTTP; the previous administrator-blocked `file://` action is not repeated.
+The persistent Telegram report receiver runs under the host `agentmason-am020.service` and uses the existing `cli-runner` container/token/group. Two matching live AgentMason reports were stored in the private inventory; no Telegram reply or new test message was sent. Owner commands, live browser search and live continuation are NOT RUN. The synthetic browser fixture is intended for local loopback HTTP; the previous administrator-blocked `file://` action is not repeated.
 
 ## Manual conversation identity
 
@@ -119,4 +126,4 @@ Summary: Synthetic report
 Next step: Review
 ```
 
-The external producer's arbitrary plain-text output is not guaranteed to match either parser format. Actual message-body compatibility and end-to-end delivery remain NOT RUN; no group update was consumed. The optional stdio report MCP remains unregistered; the owner clarified that an additional outbound adapter is unnecessary. A06 must reconcile its disposition and the remaining integration requirements.
+The producer has no formal versioned envelope; the legacy four-line layout is accepted when it contains a supported status, summary and next-step field. On this Pi, two matching live AgentMason reports were parsed and persisted; other updates that did not satisfy the contract were not recorded as reports. The polling cursor was advanced after the backlog was handled, and the remaining pending count returned to zero. The optional stdio report MCP remains unregistered; the owner clarified that an additional outbound adapter is unnecessary. A06 retains integration and acceptance ownership.
