@@ -1,4 +1,7 @@
 import {applyReport,parseOwnerCommand,reconcileAgent} from './core.mjs';
+import {assessWaiting} from './assessment.mjs';
+import {localIdentity} from './identity.mjs';
+import {enqueueReport} from './unattended.mjs';
 
 export function validateProjects(projects){
   if(!projects || typeof projects!=='object' || Array.isArray(projects))throw new Error('Project mappings required');
@@ -28,19 +31,61 @@ export function validateConfig(config){
        String(source.userId)===String(config.owner.userId))
       throw new Error('Distinct group report bot identity required');
   }
+  validateBrowser(config.browser);
   return config;
+}
+
+// Optional supervised browser section. Every field is local and non-secret;
+// an explicit enabled session with an absolute persistent profile is required
+// before any browser action can be attempted.
+function validateBrowser(browser){
+  if(browser===undefined)return;
+  if(!browser||typeof browser!=='object'||Array.isArray(browser))throw new Error('Invalid browser configuration');
+  for(const name of ['enabled','headless','monitoringEnabled','profileEnabled'])
+    if(browser[name]!==undefined&&typeof browser[name]!=='boolean')throw new Error('Invalid browser configuration');
+  for(const name of ['profilePath','executable','python','pythonPath','display','xauthority','prompt']){
+    const value=browser[name];
+    if(value===undefined)continue;
+    if(typeof value!=='string'||!value.trim()||value.length>512||/[\0\r\n]/.test(value))
+      throw new Error('Invalid browser configuration');
+  }
+  if(browser.profilePath!==undefined&&!browser.profilePath.startsWith('/'))
+    throw new Error('Browser profile path must be absolute');
+  if(browser.enabled===true&&typeof browser.profilePath!=='string')
+    throw new Error('Browser profile path required');
+  if(browser.timeoutMs!==undefined&&
+     (!Number.isInteger(browser.timeoutMs)||browser.timeoutMs<5000||browser.timeoutMs>600000))
+    throw new Error('Invalid browser configuration');
+  if(browser.graceMs!==undefined&&
+     (!Number.isInteger(browser.graceMs)||browser.graceMs<0||browser.graceMs>600000))
+    throw new Error('Invalid browser configuration');
+  if(browser.challengeWaitMs!==undefined&&
+     (!Number.isInteger(browser.challengeWaitMs)||browser.challengeWaitMs<0||browser.challengeWaitMs>600000))
+    throw new Error('Invalid browser configuration');
 }
 
 // This function is called by explicitly configured report adapters.
 // Telegram messages from arbitrary senders are never routed here.
+// A recorded (non-duplicate) waiting report puts its agent into the
+// unattended continuation queue; duplicate reports never enqueue work.
 export async function ingestReport(store,report,receivedAt,config){
   if(!Object.hasOwn(config.projects,report?.project))throw new Error('Unknown project');
-  let duplicate;
+  let duplicate,eventId,key;
   await store.transact(state=>{
     const result=applyReport(state,report,receivedAt);
     duplicate=result.duplicate;
     return result.state;
   });
+  if(!duplicate){
+    const snapshot=store.snapshot();
+    eventId=report.eventId;
+    key=Object.keys(snapshot.agents).find(item=>{
+      const record=snapshot.agents[item];
+      return record?.report?.eventId===eventId&&
+             record?.report?.status==='Waiting for Continue';
+    })??null;
+    if(key)await enqueueReport(store,key,eventId);
+  }
   return {duplicate};
 }
 
@@ -72,14 +117,48 @@ export async function handleOwnerUpdate(store,update,config,adapters){
     if(command.action==='status')outcome={status:'completed',agents:await inventory(store,config,adapters.readQueue)};
     else if(command.action==='decisions')outcome={status:'completed',decisions:Object.values(store.snapshot().decisions)};
     else if(command.action==='check')outcome=await adapters.browser.check();
-    else {
-      const record=store.snapshot().agents[command.target];
-      outcome=record?await adapters.browser.open(command.target):{status:'unavailable',reason:'Unknown local agent'};
-    }
+    else if(command.action==='open')outcome=await openConversation(store,config,adapters,command.target);
+    else if(command.action==='continue')outcome=await continueConversation(store,config,adapters,command.target);
+    else outcome={status:'unavailable',reason:'Unsupported command'};
   }catch{outcome={status:'failed',reason:'Adapter operation failed'};}
   await store.transact(state=>{
     state.commands[command.id]={command,status:outcome.status};
     return state;
   });
   return outcome;
+}
+
+// Opening a conversation requires a resolved identity: an owner attestation or
+// a unique discovery. Page text is never used as an identity.
+async function openConversation(store,config,adapters,key){
+  const snapshot=store.snapshot();
+  if(!Object.hasOwn(snapshot.agents,key))return {status:'unavailable',reason:'Unknown local agent'};
+  const identity=localIdentity(snapshot,key);
+  if(!['owner-attested','discovered'].includes(identity.status))
+    return {status:'unavailable',reason:'Conversation identity unverified'};
+  return adapters.browser.open(key,identity.stableId);
+}
+
+// Sending a neutral continuation stays an owner command. It requires the same
+// evidence as the existing protocol: an explicit browser session, owner
+// attestations for the extension-side monitoring and profile flags, a fresh
+// matched GitHub status in an active package, a waiting report and an
+// attested conversation identity. Eligibility is not execution: the adapter
+// still reports unavailable, not-found or failed without pretending otherwise.
+async function continueConversation(store,config,adapters,key){
+  if(config.browser?.enabled!==true)return {status:'unavailable',reason:'Browser automation not enabled'};
+  const snapshot=store.snapshot();
+  if(!Object.hasOwn(snapshot.agents,key))return {status:'unavailable',reason:'Unknown local agent'};
+  const identity=localIdentity(snapshot,key);
+  const rows=await inventory(store,config,adapters.readQueue);
+  const row=rows.find(item=>item.key===key);
+  const assessment=assessWaiting(row||snapshot.agents[key],{
+    monitoringEnabled:config.browser?.monitoringEnabled===true,
+    profileEnabled:config.browser?.profileEnabled===true,
+    githubFresh:row?.githubAvailability==='matched',
+    identityVerified:['owner-attested','discovered'].includes(identity.status)
+  });
+  if(assessment.assessment!=='candidate-for-existing-protocol-check')
+    return {status:'refused',reason:assessment.reasons.join('; ')||'Not eligible for continuation'};
+  return adapters.browser.submit(key,identity.stableId,String(config.browser.prompt||'Pokračuj'));
 }

@@ -41,9 +41,9 @@ export function validateState(value) {
     const command=record?.command;
     const match=/^telegram:(0|[1-9][0-9]*)$/.exec(key);
     if(!object(record)||!object(command)||!match||!nonnegative(Number(match[1]))||
-       command.id!==key||!['status','decisions','open','check'].includes(command.action)||
-       (command.action==='open'?(typeof command.target!=='string'||!agentKey.test(command.target)):command.target!==null)||
-       !['received','completed','unavailable','failed'].includes(record.status)||
+       command.id!==key||!['status','decisions','open','check','continue'].includes(command.action)||
+       (['open','continue'].includes(command.action)?(typeof command.target!=='string'||!agentKey.test(command.target)):command.target!==null)||
+       !['received','completed','unavailable','failed','refused','available','opened','sent','not-found'].includes(record.status)||
        (Object.hasOwn(record,'replyStatus')&&record.replyStatus!=='failed'))invalid('commands');
   }
   if(Object.hasOwn(value,'identities')){
@@ -52,11 +52,54 @@ export function validateState(value) {
     for(const [key,item] of Object.entries(value.identities)){
       if(!Object.hasOwn(value.agents,key)||!object(item)||
          typeof item.stableId!=='string'||!/^[A-Za-z0-9_-]{1,128}$/.test(item.stableId)||
-         !timestamp(item.verifiedAt)||item.source!=='manual-supervisor'||seen.has(item.stableId))invalid('identities');
+         !timestamp(item.verifiedAt)||!['manual-supervisor','auto-discovery'].includes(item.source)||
+         seen.has(item.stableId))invalid('identities');
       seen.add(item.stableId);
     }
   }
   if(Object.hasOwn(value,'telegramOffset')&&!nonnegative(value.telegramOffset))invalid('telegramOffset');
+  if(Object.hasOwn(value,'autoContinue')){
+    if(!object(value.autoContinue))invalid('autoContinue');
+    const seen=new Set();
+    for(const [key,item] of Object.entries(value.autoContinue)){
+      if(!Object.hasOwn(value.agents,key)||!object(item)||!timestamp(item.at)||
+         !['available','opened','sent','not-found','failed','unavailable','refused'].includes(item.status)||
+         (Object.hasOwn(item,'reason')&&item.reason!==null&&typeof item.reason!=='string')||
+         (Object.hasOwn(item,'evidence')&&item.evidence!==null&&typeof item.evidence!=='string')||
+         (Object.hasOwn(item,'eventId')&&item.eventId!==null&&typeof item.eventId!=='string')||
+         (Object.hasOwn(item,'identitySource')&&item.identitySource!==null&&typeof item.identitySource!=='string')||
+         (Object.hasOwn(item,'githubStatus')&&item.githubStatus!==null&&typeof item.githubStatus!=='string')||
+         (Object.hasOwn(item,'detail')&&item.detail!==null&&typeof item.detail!=='string')||
+         (Object.hasOwn(item,'attempts')&&(!nonnegative(item.attempts)||item.attempts>1000))||
+         (Object.hasOwn(item,'retryAt')&&item.retryAt!==null&&!timestamp(item.retryAt))||
+         (Object.hasOwn(item,'retryable')&&typeof item.retryable!=='boolean')||
+         seen.has(key))invalid('autoContinue');
+      seen.add(key);
+    }
+  }
+  if(Object.hasOwn(value,'autoContinueLog')){
+    if(!Array.isArray(value.autoContinueLog)||value.autoContinueLog.length>100)
+      invalid('autoContinueLog');
+    for(const item of value.autoContinueLog){
+      if(!object(item)||!timestamp(item.at)||typeof item.key!=='string'||
+         !Object.hasOwn(value.agents,item.key)||!['attempt','skip'].includes(item.kind)||
+         (item.status!==null&&typeof item.status!=='string')||
+         (item.reason!==null&&typeof item.reason!=='string')||
+         (item.eventId!==null&&typeof item.eventId!=='string')||
+         (item.detail!==null&&typeof item.detail!=='string')||
+         (item.attempts!==null&&(!nonnegative(item.attempts)||item.attempts>1000))||
+         (item.retryAt!==null&&!timestamp(item.retryAt))||
+         (item.notified!==null&&typeof item.notified!=='boolean'))invalid('autoContinueLog');
+    }
+  }
+  if(Object.hasOwn(value,'autoContinueQueue')){
+    if(!Array.isArray(value.autoContinueQueue))invalid('autoContinueQueue');
+    const seen=new Set();
+    for(const [index,key] of value.autoContinueQueue.entries()){
+      if(typeof key!=='string'||!Object.hasOwn(value.agents,key)||seen.has(key))invalid('autoContinueQueue');
+      seen.add(key);
+    }
+  }
   if(Object.hasOwn(value,'lastBotReportOutcome')){
     const item=value.lastBotReportOutcome;
     if(!object(item)||!nonnegative(item.updateId)||
@@ -95,7 +138,7 @@ export async function openStore(path) {
         const next=await fn(structuredClone(state));
         await persist(next);
         state=structuredClone(next);
-        return structuredClone(state);
+        return state;
       });
       tail=work.catch(()=>{});
       return work;

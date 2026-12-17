@@ -44,8 +44,8 @@ function parseOwnerCommand(update, owner) {
       message.forward_date || message.via_bot) return null;
   if (!Number.isSafeInteger(update.update_id) || update.update_id<0 ||
       typeof message.text!=="string") return null;
-  const match=/^\/(status|decisions|open|check)(?: ([A-Za-z][A-Za-z0-9_-]{0,63}\/[A-Z]+-[0-9]+\/A[0-9]+))?$/.exec(message.text);
-  if (!match || (match[1]==="open" && !match[2]) ||
+  const match=/^\/(status|decisions|open|check|continue)(?: ([A-Za-z][A-Za-z0-9_-]{0,63}\/[A-Z]+-[0-9]+\/A[0-9]+))?$/.exec(message.text);
+  if (!match || (["open","continue"].includes(match[1]) && !match[2]) ||
       (["status","decisions","check"].includes(match[1]) && match[2])) return null;
   return {id:"telegram:"+update.update_id,action:match[1],target:match[2]||null};
 }
